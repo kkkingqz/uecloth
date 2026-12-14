@@ -56,6 +56,13 @@ struct FFitDisplay
         if (Next>0 && FMath::IsFinite(Next)) Zoom=Next;
     }
     float Target = 30, Measured = 0;
-    void View(bool Close) { Arm = Close; Angle = Elevation = 0; Zoom = 1; PanOffset = FVector::ZeroVector; }
+    void View(bool Close)
+    {
+        Arm = Close;
+        Angle = 0;
+        Elevation = Replay() && Arm && Selected==1 ? 29.f : 0.f;
+        Zoom = 1;
+        PanOffset = FVector::ZeroVector;
+    }
 };
 }

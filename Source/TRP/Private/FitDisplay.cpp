@@ -86,6 +86,13 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
     for (int32 K=0; K<M.Faces[0].Num(); K+=3)
         for (int32 J=0; J<3; ++J)
             Neighbors[M.Faces[0][K+J]].Add(M.Faces[0][K+(J+1)%3]);
+    if (Replay())
+    {
+        // Soften normal changes across the original faces, away from the head.
+        for (int32 I=0; I<BandStart; ++I)
+            if (M.Body[I].Z>55 && M.Body[I].Z<138 && !Neighbors[I].IsEmpty()) Moving.Add(I);
+        Smoothed.SetNumUninitialized(Moving.Num());
+    }
     // Turn the band back into the contact gap at both edges. These rounded
     // hems and the narrow ribs are display geometry, outside the solver.
     const int32 Bands=Replay()?3:1;
@@ -156,6 +163,9 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
         || !Light({5,133,0},2.6f,{.70f,.85f,1.f},false)
         || !Light({-20,-98,0},3.3f,{.75f,.89f,1.f},false)) return false;
     if (!Light({-9,86,0},1.7f,{.87f,.94f,1.f},false)) return false;
+    // Keep the underside of the forearm and the back visible when orbiting.
+    if (Replay() && (!Light({38,5,0},1.15f,{.94f,.96f,1.f},false)
+        || !Light({-24,-95,0},1.65f,{1.f,.94f,.90f},false))) return false;
     auto* Lens = Camera->GetCameraComponent();
     Lens->SetFieldOfView(42);
     Lens->bConstrainAspectRatio = false;
@@ -285,7 +295,7 @@ void FFitDisplay::Publish(bool First)
     // Subdivision preserves the original triangle planes. Filter only the
     // display normals to soften those edges, leaving measured positions intact.
     for (int32 I : Moving) Normals[I].Normalize();
-    for (int32 Pass=0; Pass<5; ++Pass)
+    for (int32 Pass=0; Pass<(Replay()?2:5); ++Pass)
     {
         for (int32 K=0; K<Moving.Num(); ++K)
         {
@@ -324,7 +334,9 @@ void FFitDisplay::UpdateCamera(UWorld* World, const FSceneModel& M)
     const FVector Up = Arm && !Replay() ? M.Axis[2] : FVector::UpVector;
     const FVector Front = Arm && !Replay() ? M.Axis[0] : FVector(0,-1,0);
     const FVector Focus = Arm ? (Replay()?Follow[Selected]:M.Center) : FVector(0,0,Region<0 && !Replay() ? 94 : 84);
-    const FVector Radial = Front.RotateAngleAxis(Angle,Up);
+    // Viewed head-on, the palm conceals the cuff at maximum elbow flexion.
+    const bool Forearm=Replay() && Arm && Selected==1;
+    const FVector Radial = Front.RotateAngleAxis(Angle-(Forearm?98.:0.),Up);
     const FVector Direction = Radial.RotateAngleAxis(Elevation,Radial ^ Up);
     const auto Rotation = FRotationMatrix::MakeFromXZ(-Direction, Up).Rotator();
     const double Detail = Replay() ? (Selected==1 ? 32. : 50.) : Region<0 ? 26. : FMath::Max(24.,Base*.58);
