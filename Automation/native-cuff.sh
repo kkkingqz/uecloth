@@ -15,7 +15,7 @@ cp "$input"/{arm-base.obj,cuff-base.obj} "$out/"
     git rev-parse HEAD
     git status --short
     cat "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor.version"
-    sha256sum Binaries/Linux/libUnrealEditor-TRPCylinder.so Source/TRPCylinder/Private/Native*
+    sha256sum Binaries/Linux/libUnrealEditor-TRPCylinder.so Source/TRPCylinder/Private/Native* Source/TRP/Private/NativeCloth.cpp Source/TRP/Public/NativeCuff.h
 } > "$out/environment.txt"
 timeout --kill-after=15s "${TRP_TIMEOUT:-300s}" "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" \
     "$PWD/TRP.uproject" -game "-TRPNative=$out" -nullrhi -nosound -unattended \

@@ -4,8 +4,16 @@ cd "$(dirname "$0")/.."
 source Automation/ue-env.sh
 source Automation/result-directory.sh
 label=TRP_Linux_x64_CubeDrop
+root=G0-08
+fit=false
+if [[ ${1:-} == --fit ]]; then
+    fit=true
+    root=CuffScene
+    label=TRP_Linux_x64_Anny_FullBody_Cuff_260_320mm
+    shift
+fi
 if [[ ${1:-} == --plan ]]; then label="${label}_Plan"; fi
-out=$(trp_result_directory "$PWD/Artifacts/G0-08" "$label")
+out=$(trp_result_directory "$PWD/Artifacts/$root" "$label")
 echo "$out"
 batch="$UE_ROOT/Engine/Build/BatchFiles"
 jobs=${TRP_JOBS:-4}
@@ -23,8 +31,12 @@ for path in sorted(pathlib.Path(sys.argv[1]).glob("*.json")):
 PY
     exit 0
 fi
-if (( $# )); then echo 'Usage: package-linux.sh [--plan]' >&2; exit 2; fi
+if (( $# )); then echo 'Usage: package-linux.sh [--fit] [--plan]' >&2; exit 2; fi
 ./Automation/build.sh
+if $fit; then
+    ./Automation/fit-check.sh >"$out/fit.log"
+    data=$(head -n1 "$out/fit.log")
+fi
 "$batch/RunUAT.sh" -NoCompileUAT -NoCompile BuildCookRun -project="$PWD/TRP.uproject" \
     -noP4 -unattended -platform=Linux -clientconfig=Development -build -skipbuildeditor \
     -ubtargs="-NoUBA -MaxParallelActions=$jobs" -cook -map=/Engine/Maps/Entry \
@@ -34,8 +46,16 @@ if (( $# )); then echo 'Usage: package-linux.sh [--plan]' >&2; exit 2; fi
 test -f "$out/Linux/TRP.sh"
 chmod +x "$out/Linux/TRP.sh"
 cp Automation/check-linux.sh "$out/Linux/check-linux.sh"
-cp Automation/run.sh Automation/result-directory.sh Automation/drop-report.py Experiments/G0-05/{config.json,README.md} "$out/Linux/"
+if $fit; then
+    cp "$data/Anny.trp" Experiments/CuffScene/{Anny.sh,README.md} "$out/Linux/"
+    mkdir -p "$out/Linux/Licenses"
+    cp .venv-anny/lib/python*/site-packages/anny-*.dist-info/licenses/LICENSE "$out/Linux/Licenses/Anny.txt"
+    cp .venv-anny/lib/python*/site-packages/anny/data/mpfb2/LICENSE.md "$out/Linux/Licenses/MakeHuman.md"
+else
+    cp Automation/run.sh Automation/result-directory.sh Automation/drop-report.py Experiments/G0-05/{config.json,README.md} "$out/Linux/"
+fi
 {
+    basename "$out"
     git rev-parse HEAD
     git status --short
     cat "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor.version"
@@ -45,8 +65,18 @@ cp Automation/run.sh Automation/result-directory.sh Automation/drop-report.py Ex
 (
     cd "$out"
     env -u LD_LIBRARY_PATH ./Linux/check-linux.sh -nullrhi
-    env -u LD_LIBRARY_PATH ./Linux/run.sh G0-05 --nullrhi
-    tar --exclude="Linux/TRP/Saved" --exclude="Linux/Engine/Saved" -czf TRP-Linux-x86_64.tar.gz Linux
+    if $fit; then
+        mkdir check
+        env -u LD_LIBRARY_PATH timeout 180 ./Linux/Anny.sh -nullrhi -unattended -stdout -FullStdOutLogOutput \
+            "-TRPFitCheck=$PWD/check" > check/run.log 2>&1
+        grep -F TRP_FIT_CHECK_COMPLETE check/run.log
+        "$OLDPWD/.venv-anny/bin/python" "$OLDPWD/Automation/fit-report.py" check > check/summary.txt
+        grep -Fq 'LogExit: Exiting.' check/run.log
+        if grep -m4 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' check/run.log; then exit 1; fi
+    else
+        env -u LD_LIBRARY_PATH ./Linux/run.sh G0-05 --nullrhi
+    fi
+    tar --exclude="Linux/TRP/Saved" --exclude="Linux/Engine/Saved" -cf - Linux | gzip -1 > TRP-Linux-x86_64.tar.gz
     sha256sum TRP-Linux-x86_64.tar.gz > TRP-Linux-x86_64.tar.gz.sha256
     sha256sum -c TRP-Linux-x86_64.tar.gz.sha256
 )

@@ -1,13 +1,16 @@
+#include "Private/CuffScene.h"
 #include "CoreMinimal.h"
 #include "Engine/World.h"
 #include "Modules/ModuleManager.h"
 
 class FTRPModule final : public FDefaultGameModuleImpl
 {
+    FString FitPath;
+    bool bActive = false;
 public:
     virtual void StartupModule() override
     {
-        if (FParse::Param(FCommandLine::Get(), TEXT("TRPSmoke")))
+        if (FParse::Value(FCommandLine::Get(), TEXT("TRPFit="), FitPath) || FParse::Param(FCommandLine::Get(), TEXT("TRPSmoke")))
         {
             FWorldDelegates::OnWorldTickStart.AddRaw(this, &FTRPModule::CheckWorld);
         }
@@ -16,6 +19,7 @@ public:
     virtual void ShutdownModule() override
     {
         FWorldDelegates::OnWorldTickStart.RemoveAll(this);
+        TRPNative::EndScene();
     }
 
 private:
@@ -23,6 +27,18 @@ private:
     {
         if (World && World->IsGameWorld() && World->HasBegunPlay() && !IsEngineExitRequested())
         {
+            if (!FitPath.IsEmpty())
+            {
+                if (!bActive && !TRPNative::StartScene(World, FitPath))
+                {
+                    UE_LOG(LogTemp, Error, TEXT("TRP_FIT_FAILED %s"), *FitPath);
+                    FPlatformMisc::RequestExitWithStatus(false, 1);
+                    return;
+                }
+                bActive = true;
+                TRPNative::TickScene(World, World->GetDeltaSeconds());
+                return;
+            }
             UE_LOG(LogTemp, Display, TEXT("TRP_SMOKE_READY map=%s"), *World->GetMapName());
             FPlatformMisc::RequestExit(false);
         }

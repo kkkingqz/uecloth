@@ -50,6 +50,6 @@ struct FTrial
         return true;
     }
 };
-bool RunCloth(const FTrial& Trial);
+TRP_API bool RunCloth(const FTrial& Trial);
 bool RunFlesh(const FTrial& Trial);
 }
