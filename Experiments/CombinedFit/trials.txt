@@ -1,0 +1,70 @@
+World-A-100-sport
+World-B-108-cotton
+World-E-94-sport
+WorldBare-A-100-sport -TRPShirtCarry=0
+Grip-B-116-cotton -TRPShirtFriction=.75
+Grip-A-100-stretch -TRPShirtFriction=.75
+Grip-E-116-stretch -TRPShirtFriction=.75
+Grip-D-94-stretch -TRPShirtFriction=.75
+Core-A-100-sport -TRPCore -TRPSlideMM=2
+Core-B-100-sport -TRPCore -TRPSlideMM=2
+Core-C-100-sport -TRPCore -TRPSlideMM=2
+Core-D-100-sport -TRPCore -TRPSlideMM=2
+Core-E-100-sport -TRPCore -TRPSlideMM=2
+Core-A-100-stretch -TRPCore -TRPSlideMM=2
+Core-B-100-stretch -TRPCore -TRPSlideMM=2
+Core-D-100-stretch -TRPCore -TRPSlideMM=2
+Core-A-108-sport -TRPCore -TRPSlideMM=2
+Core-A-116-sport -TRPCore -TRPSlideMM=2
+Core-A-94-sport -TRPCore -TRPSlideMM=2
+Core-B-108-sport -TRPCore -TRPSlideMM=2
+Core-B-116-sport -TRPCore -TRPSlideMM=2
+Core-B-94-sport -TRPCore -TRPSlideMM=2
+Core-C-108-sport -TRPCore -TRPSlideMM=2
+Core-C-116-sport -TRPCore -TRPSlideMM=2
+Core-C-94-sport -TRPCore -TRPSlideMM=2
+Core-D-108-sport -TRPCore -TRPSlideMM=2
+Core-D-116-sport -TRPCore -TRPSlideMM=2
+Core-D-94-sport -TRPCore -TRPSlideMM=2
+Core-E-108-sport -TRPCore -TRPSlideMM=2
+Core-E-116-sport -TRPCore -TRPSlideMM=2
+Core-E-94-sport -TRPCore -TRPSlideMM=2
+Core-A-108-stretch -TRPCore -TRPSlideMM=2
+Core-A-116-stretch -TRPCore -TRPSlideMM=2
+Core-B-108-cotton -TRPCore -TRPSlideMM=2
+Core-B-108-stretch -TRPCore -TRPSlideMM=2
+Core-B-116-cotton -TRPCore -TRPSlideMM=2
+Core-B-116-stretch -TRPCore -TRPSlideMM=2
+Core-B-94-stretch -TRPCore -TRPSlideMM=2
+Core-C-108-stretch -TRPCore -TRPSlideMM=2
+Core-C-116-stretch -TRPCore -TRPSlideMM=2
+Core-D-108-stretch -TRPCore -TRPSlideMM=2
+Core-D-116-stretch -TRPCore -TRPSlideMM=2
+Core-D-94-stretch -TRPCore -TRPSlideMM=2
+Core-E-116-stretch -TRPCore -TRPSlideMM=2
+Gravity-A-100-sport -TRPCore -TRPSlideMM=2 -TRPGravity
+CoreOnly-A-100-sport -TRPCore
+Upper-A-100-sport -TRPLowerScale=0
+Lower-A-100-sport -TRPUpperScale=0
+Gravity-E-94-sport -TRPCore -TRPSlideMM=2 -TRPGravity
+Gravity-D-116-sport -TRPCore -TRPSlideMM=2 -TRPGravity
+Gravity-B-108-cotton -TRPCore -TRPSlideMM=2 -TRPGravity
+Gravity-A-100-stretch -TRPCore -TRPSlideMM=2 -TRPGravity
+Repeat-E-94-sport -TRPCore -TRPSlideMM=2
+Repeat-D-116-sport -TRPCore -TRPSlideMM=2
+Repeat-B-108-sport -TRPCore -TRPSlideMM=2
+Repeat-A-100-sport -TRPCore -TRPSlideMM=2
+Friction-A-100-stretch -TRPShirtFriction=.5
+Friction-B-116-cotton -TRPShirtFriction=.5
+Friction-E-116-stretch -TRPShirtFriction=.5
+Friction-D-94-stretch -TRPShirtFriction=.5
+BandsCore -TRPCore -TRPSlideMM=2
+BandsBase
+BandsFree -TRPCore
+BandsSlide1 -TRPCore -TRPSlideMM=1
+BandsView25 -TRPCore -TRPSlideMM=2 -TRPReturn=.25 -TRPVisual
+BandsView50 -TRPCore -TRPSlideMM=2 -TRPReturn=.50 -TRPVisual
+BandsPush25 -TRPCore -TRPSlideMM=2 -TRPReturn=.25
+BandsPush50 -TRPCore -TRPSlideMM=2 -TRPReturn=.50
+BandsWeight -TRPCore -TRPSlideMM=2 -TRPGravity
+BandsSparse -TRPCore -TRPSlideMM=2

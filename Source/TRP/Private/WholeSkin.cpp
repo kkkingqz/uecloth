@@ -1,4 +1,5 @@
 #include "ClothMesh.h"
+#include "SkinLiner.h"
 #include "ForearmResponse.h"
 #include "ShirtMesh.h"
 #include "ShirtLimits.h"
@@ -22,6 +23,9 @@ namespace TRPNative
 struct FWholeState
 {
     FMesh Mesh;
+    FSkinLiner Liner;
+    bool MeshHasContact=false,UseCore=false,Gravity=false,Bands=false;
+    float UpperScale=1,LowerScale=1;
     FForearmResponse Arm;
     TUniquePtr<FWholeState> Unloaded;
     FForearmResponse* RecordFree=nullptr;
@@ -82,7 +86,7 @@ void FWholeState::TransferMotion(int32 Index)
         {
             return FVector3f(Next[Bone].TransformPosition(Q)-Next[Bone-Bones].TransformPosition(Q))/Dt;
         };
-        const FVector3f Target=FMath::Lerp(Velocity(W.Upper),Velocity(W.Lower),W.Mix);
+        const FVector3f Target=FMath::Lerp(UpperScale*Velocity(W.Upper),LowerScale*Velocity(W.Lower),W.Mix);
         auto& Speed=V[N+W.Particle];
         Speed+=(Target-FVector3f(Speed))*(Alpha*W.Strength);
     }
@@ -92,8 +96,25 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
 {
     constexpr int32 Cols=64, Belt=Cols*BandRows;
     const bool Sleeve=Motion && FParse::Param(FCommandLine::Get(),TEXT("TRPFullSleeve"));
-    Shirt=Motion && FParse::Param(FCommandLine::Get(),TEXT("TRPShirt"));
+    Shirt=Motion && !Bands && FParse::Param(FCommandLine::Get(),TEXT("TRPShirt"));
     FShirtMesh Pattern;
+    if (SizeFile.IsEmpty() && !Bands)
+    {
+        UseCore=FParse::Param(FCommandLine::Get(),TEXT("TRPCore"));
+        Gravity=FParse::Param(FCommandLine::Get(),TEXT("TRPGravity"));
+        FParse::Value(FCommandLine::Get(),TEXT("TRPUpperScale="),UpperScale);
+        FParse::Value(FCommandLine::Get(),TEXT("TRPLowerScale="),LowerScale);
+        FParse::Value(FCommandLine::Get(),TEXT("TRPReturn="),Liner.Return);
+        Liner.Visual=FParse::Param(FCommandLine::Get(),TEXT("TRPVisual"));
+        if (UseCore)
+        {
+            FBodyStiffness Map;
+            if (!Map.Load(Dir)) return false;
+            Liner.Thickness=Map.BakeThickness();
+            Liner.Slide=Arm.Slide;
+        }
+    }
+    if (!(Liner.Return>=0 && Liner.Return<=1 && Liner.Slide>=0 && Liner.Slide<=3)) return false;
     if (Shirt && (Sleeve || !Pattern.Load(Dir))) return false;
     const int32 ArmRows=Sleeve ? 41 : BandRows;
     const int32 ArmEnd=Belt+ArmRows*Sides;
@@ -133,6 +154,7 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
         if (Id<0 || Id>=N) return false;
         Mesh.Indices.Add(Id);
     }
+    if (UseCore && (Liner.Thickness.Num()!=N || !Liner.Init(Mesh.Indices,Mesh.Limits))) return false;
     TArray<uint8> Rig;
     int32 Influences=0, Samples=0;
     if (Motion)
@@ -256,6 +278,7 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
     }
     for (auto& V:Mesh.Normals) V.Normalize();
     auto* Settings=NewObject<UChaosClothConfig>();
+    MeshHasContact=Contact;
     Settings->bUseSelfCollisions=Contact;
     Settings->SelfCollisionThickness=.15f;
     Settings->SelfCollisionFriction=.5f;
@@ -306,7 +329,7 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
     Settings->EdgeStiffnessWeighted={Shirt ? Edge : 1.f,Shirt ? .78f : .55f};
     Settings->AreaStiffnessWeighted={Shirt ? .70f : 1.f,Shirt ? .82f : .55f};
     Settings->DampingCoefficient=.5f;
-    Settings->GravityScale=0;
+    Settings->GravityScale=Gravity?1.f:0.f;
     auto* Shared=NewObject<UChaosClothSharedSimConfig>();
     Shared->IterationCount=5;
     Shared->SubdivisionCount=2;
@@ -337,7 +360,7 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
     Config.Initialize(Settings,Shared,true);
     Cloth=MakeUnique<Chaos::FClothingSimulationCloth>(&Config,&Mesh,TArray<Chaos::FClothingSimulationCollider*>(),0);
     Solver=MakeUnique<Chaos::FClothingSimulationSolver>(&Config,false);
-    Solver->SetGravity(Chaos::TVec3<float>(0.f));
+    Solver->SetGravity(Chaos::TVec3<float>(0.f,0.f,Gravity?-981.f:0.f));
     Solver->AddCloth(Cloth.Get());
     Solver->Update(0.f);
     const int32 Id=Cloth->GetParticleRangeId(Solver.Get());
@@ -375,6 +398,9 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
         Unloaded->RecordFree=&Arm;
         UE_LOG(LogTemp,Display,TEXT("TRP_FOREARM sites=%d depth=%.2f slide=%.2f"),Arm.Sites.Num(),Arm.Depth,Arm.Slide);
     }
+    if (UseCore) Liner.Pose(X);
+    UE_LOG(LogTemp,Display,TEXT("TRP_LAYERS core=%d mobile=%d gravity=%d slide=%f return=%f visual=%d upper=%f lower=%f"),
+        int(UseCore),Liner.Mobile.Num(),int(Gravity),Liner.Slide,Liner.Return,int(Liner.Visual),UpperScale,LowerScale);
     Last=Motion ? Samples-1 : 180;
     return true;
 }
@@ -428,63 +454,101 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
                     Mesh.Matrices[J]=Next[J-Bones]*(1.f-Alpha)+Next[J]*Alpha;
             }
             if (Index>90 && Carry>0) TransferMotion(Index);
+            if (Gravity && !ToWorld.IsEmpty())
+                Solver->SetGravity(FVector3f(ToWorld[Index].InverseFast().TransformVector(FVector3f(0,0,-981.f))));
             Solver->Update(StepDt);
+            // In the unloaded gravity control the disconnected garment
+            // falls out of the scene. Hold only those dummy particles at
+            // their initial positions. The skin still sees full gravity.
+            if (Gravity && !MeshHasContact)
+            {
+                const int32 Id=Cloth->GetParticleRangeId(Solver.Get());
+                auto X=Solver->GetParticleXsView(Id);
+                auto P=Solver->GetParticlePandInvMsView(Id);
+                auto V=Solver->GetParticleVsView(Id);
+                for (int32 I=0; I<Start.Num(); ++I)
+                {
+                    X[N+I]=P[N+I].P=Start[I];
+                    V[N+I]=FVector3f::ZeroVector;
+                }
+            }
             if (RecordFree)
             {
                 const auto Points=Solver->GetParticleXsView(Cloth->GetParticleRangeId(Solver.Get()));
                 for (const auto& Site:RecordFree->Sites) SubstepSamples.Add(Points[Site.Id]);
             }
-            if (Unloaded && (Arm.Depth>0 || Arm.Slide>0))
+            if (UseCore || (Unloaded && (Arm.Depth>0 || Arm.Slide>0)))
             {
                 const int32 Range=Cloth->GetParticleRangeId(Solver.Get());
                 auto Current=Solver->GetParticleXsView(Range);
                 auto Predicted=Solver->GetParticlePandInvMsView(Range);
                 auto Speed=Solver->GetParticleVsView(Range);
-                const int32 Begin=N+320;
+                const int32 Begin=UseCore ? N : N+320;
+                const int32 Count=UseCore ? Start.Num() : 160;
                 TArray<FVector3f,TInlineAllocator<160>> Before;
-                for (int32 K=0; K<160; ++K) Before.Add(Current[Begin+K]);
-                int32 Slot=(Step-1)*Arm.Sites.Num();
-                for (const auto& Site:Arm.Sites)
+                if (UseCore)
                 {
-                    const int32 J=Site.Id;
-                    Arm.Free[J]=Unloaded->SubstepSamples[Slot++];
-                    if (Mesh.Limits[J]<=0) continue;
-                    const FVector3f DX=Arm.Bound(Site,Mesh.Matrices[FForearmResponse::ForearmBone],Current[J]);
-                    Current[J]+=DX;
-                    Predicted[J].P=Current[J];
-                    Speed[J]+=DX/StepDt;
+                    const auto Rest=Solver->GetAnimationPositionsView(Range);
+                    Before.Reserve(Liner.Mobile.Num());
+                    for (int32 J:Liner.Mobile) Before.Add(Current[J]);
+                    Liner.Solve(Current,Rest,Mesh.Limits);
+                    int32 K=0;
+                    for (int32 J:Liner.Mobile)
+                    {
+                        Predicted[J].P=Current[J];
+                        Speed[J]+=(Current[J]-Before[K++])/StepDt;
+                    }
                 }
-                // The displaced skin becomes a contact boundary for the band.
-                // Move only the cuff. Reuse the actual particle/triangle
-                // pairs and barycentric coordinates discovered by Chaos.
-                const auto* Contact=Solver->GetClothConstraints(Range).GetSelfCollisionConstraints().Get();
-                if (!Contact) return false;
-                const auto& Pairs=Contact->GetConstraints();
-                for (int32 Pass=0; Pass<4; ++Pass)
-                for (int32 K=0; K<Pairs.Num(); ++K)
+                else
                 {
-                    const auto& Q=Pairs[K];
-                    const bool Point=Q[0]>=Begin && Q[0]<Begin+160;
-                    const bool Face=Q[1]>=Begin && Q[1]<Begin+160;
-                    if (!(Point && Q[1]<N) && !(Face && Q[0]<N)) continue;
-                    const FVector3f B=Contact->GetBarys()[K];
-                    const FVector3f A0=Current[Q[0]], A1=Current[Q[1]], A2=Current[Q[2]], A3=Current[Q[3]];
-                    FVector3f Normal=(A2-A1)^(A3-A1);
-                    if (!Normal.Normalize()) continue;
-                    if (Contact->GetFlipNormals()[K]) Normal=-Normal;
-                    const FVector3f D=A0-(A1*B.X+A2*B.Y+A3*B.Z);
-                    if ((D|Normal)>0 && D.SizeSquared()>.0001f) Normal=D.GetSafeNormal();
-                    const float Correction=.98f*Contact->GetConstraintThickness(K)-(D|Normal);
-                    if (Correction<=0) continue;
-                    if (Point) Current[Q[0]]+=Normal*Correction;
-                    else for (int32 J=0; J<3; ++J)
-                        Current[Q[J+1]]-=Normal*(Correction*B[J]/B.SizeSquared());
+                    int32 Slot=(Step-1)*Arm.Sites.Num();
+                    for (const auto& Site:Arm.Sites)
+                    {
+                        const int32 J=Site.Id;
+                        Arm.Free[J]=Unloaded->SubstepSamples[Slot++];
+                        if (Mesh.Limits[J]<=0) continue;
+                        const FVector3f DX=Arm.Bound(Site,Mesh.Matrices[FForearmResponse::ForearmBone],Current[J]);
+                        Current[J]+=DX;
+                        Predicted[J].P=Current[J];
+                        Speed[J]+=DX/StepDt;
+                    }
                 }
-                for (int32 K=0; K<160; ++K)
+                if (MeshHasContact)
                 {
-                    const int32 J=Begin+K;
-                    Predicted[J].P=Current[J];
-                    Speed[J]+=(Current[J]-Before[K])/StepDt;
+                    Before.Reset(Count);
+                    for (int32 K=0; K<Count; ++K) Before.Add(Current[Begin+K]);
+                    // The displaced skin becomes a contact boundary for the band.
+                    // Move only clothing. Reuse the actual particle/triangle
+                    // pairs and barycentric coordinates discovered by Chaos.
+                    const auto* Contact=Solver->GetClothConstraints(Range).GetSelfCollisionConstraints().Get();
+                    if (!Contact) return false;
+                    const auto& Pairs=Contact->GetConstraints();
+                    for (int32 Pass=0; Pass<(UseCore?1:4); ++Pass)
+                    for (int32 K=0; K<Pairs.Num(); ++K)
+                    {
+                        const auto& Q=Pairs[K];
+                        const bool Point=Q[0]>=Begin && Q[0]<Begin+Count;
+                        const bool Face=Q[1]>=Begin && Q[1]<Begin+Count;
+                        if (!(Point && Q[1]<N) && !(Face && Q[0]<N)) continue;
+                        const FVector3f B=Contact->GetBarys()[K];
+                        const FVector3f A0=Current[Q[0]], A1=Current[Q[1]], A2=Current[Q[2]], A3=Current[Q[3]];
+                        FVector3f Normal=(A2-A1)^(A3-A1);
+                        if (!Normal.Normalize()) continue;
+                        if (Contact->GetFlipNormals()[K]) Normal=-Normal;
+                        const FVector3f D=A0-(A1*B.X+A2*B.Y+A3*B.Z);
+                        if ((D|Normal)>0 && D.SizeSquared()>.0001f) Normal=D.GetSafeNormal();
+                        const float Correction=.98f*Contact->GetConstraintThickness(K)-(D|Normal);
+                        if (Correction<=0) continue;
+                        if (Point) Current[Q[0]]+=Normal*Correction;
+                        else for (int32 J=0; J<3; ++J)
+                            Current[Q[J+1]]-=Normal*(Correction*B[J]/B.SizeSquared());
+                    }
+                    for (int32 K=0; K<Count; ++K)
+                    {
+                        const int32 J=Begin+K;
+                        Predicted[J].P=Current[J];
+                        Speed[J]+=(Current[J]-Before[K])/StepDt;
+                    }
                 }
             }
             if (!Shirt) continue;
@@ -518,11 +582,17 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
         }
     }
     const auto X=Cloth->GetParticlePositions(Solver.Get());
+    TArray<FSkinLiner::FPoint> DisplayOnly;
+    if (UseCore && Liner.Visual && Index>0)
+    {
+        for (const auto& V:X) DisplayOnly.Add(V);
+        Liner.Redistribute(DisplayOnly,Solver->GetAnimationPositionsView(Cloth->GetParticleRangeId(Solver.Get())),Mesh.Limits);
+    }
     if (X.Num()!=N+Start.Num()) return false;
     Positions.Reset(X.Num());
     for (const auto& V:X)
     {
-        FVector3f Q(V);
+        FVector3f Q(DisplayOnly.IsEmpty()?FVector3f(V):FVector3f(DisplayOnly[Positions.Num()]));
         if (!ToWorld.IsEmpty()) Q=FVector3f(ToWorld[Index].TransformPosition(Q));
         if (Q.ContainsNaN() || Q.SizeSquared()>40000.f) return false;
         Positions.Add(Q);
@@ -540,16 +610,29 @@ static bool WholeTrial(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
     Sim.Arm.Depth=.1f*Depth;
     Sim.Arm.Slide=.1f*Slide;
     if (!Sim.Init(Dir,Contact,Motion,Levels)) return false;
-    TArray<uint8> Frames;
+    TArray<uint8> Frames,CoreSamples;
     TArray<FVector3f> X;
     Frames.Reserve(12*(Sim.N+Sim.Start.Num())*(Motion ? Sim.Last+1 : 37));
     const double Begin=FPlatformTime::Seconds();
     for (int32 Step=0; Step<=Sim.Last; ++Step)
     {
         if (!Sim.Step(Step,X)) return false;
+        if (Contact && Sim.UseCore && Step%30==0)
+        {
+            for (auto V:Sim.Liner.Points)
+            {
+                if (!Sim.ToWorld.IsEmpty()) V=FVector3f(Sim.ToWorld[Step].TransformPosition(V));
+                CoreSamples.Append(reinterpret_cast<const uint8*>(&V),12);
+            }
+        }
         if (Motion || Step%5==0) Frames.Append(reinterpret_cast<const uint8*>(X.GetData()),12*X.Num());
     }
     UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE contact=%d time=%.3f"),int(Contact),FPlatformTime::Seconds()-Begin);
+    if (Sim.UseCore)
+    {
+        UE_LOG(LogTemp,Display,TEXT("TRP_CORE hits=%lld depth_cm=%f slide_cm=%f"),Sim.Liner.Hits,Sim.Liner.MaxDepth,Sim.Liner.MaxSlide);
+        if (Contact && !FFileHelper::SaveArrayToFile(CoreSamples,*(Dir/TEXT("core.raw")))) return false;
+    }
     if (Sim.Unloaded)
     {
         FString CSV=TEXT("frame,loss_ml,quarter_cm,half_cm\n");
@@ -637,9 +720,33 @@ bool FBodyTuning::Load(const FString& Path)
             FParse::Value(FCommandLine::Get(),TEXT("TRPShirtFriction="),Friction);
         }
     }
+    Combined=FParse::Param(FCommandLine::Get(),TEXT("TRPCombined"));
+    if (Combined)
+    {
+        if (Sizes.IsEmpty()) return false;
+        Bands=FPaths::GetCleanFilename(Dir)==TEXT("Bands");
+        SlideMM=2;
+        if (FPaths::FileExists(Sizes/TEXT("thickness-mm.txt")))
+        {
+            DepthMode=true;
+            Store(false);
+            DepthMode=false;
+        }
+    }
     CuffStudy=FParse::Param(FCommandLine::Get(),TEXT("TRPCuffStudy"));
     if (FPaths::FileExists(ProfilePath())) Store(false);
     return !R.IsError() && Restart() && State->N==Keep.Num()-Detached;
+}
+
+FString FBodyTuning::FitPath(int32 Fabric,int32 Cut) const
+{
+    const TCHAR* Prefix=Fabric==1?TEXT("stretch-"):Fabric==2?TEXT("cotton-"):Fabric==3?TEXT("woven-"):TEXT("");
+    return Dir/FString::Printf(TEXT("fit-%swidth-%d.bin"),Prefix,Cut);
+}
+
+bool FBodyTuning::Available(int32 Fabric,int32 Cut) const
+{
+    return FPaths::FileExists(FitPath(Fabric,Cut));
 }
 
 bool FBodyTuning::Restart()
@@ -653,7 +760,22 @@ bool FBodyTuning::Restart()
     State->Friction=Friction;
     FString RigDir=Dir;
     FParse::Value(FCommandLine::Get(),TEXT("TRPRig="),RigDir);
-    const FString SizeFile=Sizes.IsEmpty()?FString():Sizes/FString::Printf(TEXT("width-%d.bin"),Width);
+    FString SizeFile;
+    if (!Sizes.IsEmpty() && !Bands)
+    {
+        if (!Available(Material,Width)) return false;
+        SizeFile=Sizes/FPaths::GetCleanFilename(FitPath(Material,Width)).RightChop(4);
+    }
+    if (Combined)
+    {
+        State->Bands=Bands;
+        State->UseCore=Core;
+        State->Gravity=Gravity;
+        State->Liner.Thickness=Map.BakeThickness();
+        State->Liner.Slide=.1f*SlideMM;
+        State->Liner.Return=Response==0?0.f:Response%2?.25f:.5f;
+        State->Liner.Visual=Response==1 || Response==2;
+    }
     if (!State->Init(RigDir,true,true,Applied,SizeFile)) return false;
     Dirty=false;
     Frame=0;
@@ -680,9 +802,9 @@ bool FBodyTuning::Advance(float Seconds,bool Play,TArray<FVector3f>& Output)
         TArray<FVector3f> Sample;
         if (!State->Step(Index,Sample))
         {
-            if (History.IsEmpty() || !State->Shirt) return false;
+            if (History.IsEmpty() || (!State->Shirt && !Combined)) return false;
             Blocked=true;
-            Status=TEXT("Сбой посадки. Измените размер или жёсткость");
+            Status=TEXT("Сбой расчёта. Измените параметры");
             break;
         }
         History.Add(MoveTemp(Sample));
@@ -713,7 +835,11 @@ bool FBodyTuning::Advance(float Seconds,bool Play,TArray<FVector3f>& Output)
     int32 I=0, J=Frame*Detached;
     for (uint8 K:Keep)
     {
-        if (Rebuild) Surface.Add(K && State->Mesh.Limits[I]>0 ? Applied[I] : 0);
+        if (Rebuild)
+        {
+            const bool Active=K && State->Mesh.Limits[I]>0;
+            Surface.Add(Active ? (DepthMode ? 9.f+6.f*(State->Liner.Thickness[I]*10-1)/14 : Applied[I]) : 0);
+        }
         if (K)
         {
             Output.Add(Rotate(X[I]-State->Mesh.Points[I]));

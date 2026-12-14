@@ -30,6 +30,15 @@ bool FBodyStiffness::Load(const FString& Dir)
         Defaults.Add(FCString::Atoi(*Level));
     }
     Levels=Defaults;
+    // Experimental depths in mm, independently adjustable from AnimDrive.
+    const TMap<FString,int32> Values={
+        {TEXT("abdomen"),12},{TEXT("flank"),9},{TEXT("back"),6},{TEXT("spine"),2},
+        {TEXT("ribcage"),4},{TEXT("breast"),14},{TEXT("sternum"),2},{TEXT("pelvis"),4},
+        {TEXT("gluteal"),13},{TEXT("shoulder"),4},{TEXT("upperarm"),8},{TEXT("elbow"),2},
+        {TEXT("innerarm"),6},{TEXT("outerarm"),4},{TEXT("frontthigh"),8},{TEXT("backthigh"),11},
+        {TEXT("knee"),2},{TEXT("shin"),2},{TEXT("calf"),7}};
+    for (const auto& Key:Keys) DefaultDepths.Add(Values.Contains(Key)?Values[Key]:5);
+    Depths=DefaultDepths;
     Weights.SetNumUninitialized(N*K);
     Input.Serialize(Weights.GetData(),4*N*K);
     for (int32 I=0; I<N; ++I)
@@ -84,9 +93,23 @@ TArray<uint8> FBodyStiffness::Bake() const
     return Result;
 }
 
+TArray<float> FBodyStiffness::BakeThickness() const
+{
+    TArray<float> Values;
+    const int32 K=Depths.Num();
+    for (int32 I=0; I<Weights.Num(); I+=K)
+    {
+        float Value=0;
+        for (int32 J=0; J<K; ++J) Value+=Weights[I+J]*Depths[J];
+        Values.Add(.1f*Value);
+    }
+    return Values;
+}
+
 void FBodyTuning::Edit(int32 Level)
 {
-    Map.Levels[Zone]=FMath::Clamp(Level,FBodyStiffness::Minimum,FBodyStiffness::Maximum);
+    if (DepthMode) { Map.Depths[Zone]=FMath::Clamp(Level,1,15); Core=true; }
+    else Map.Levels[Zone]=FMath::Clamp(Level,FBodyStiffness::Minimum,FBodyStiffness::Maximum);
     Baseline=false;
     Status.Reset();
     Dirty=true;
@@ -103,6 +126,34 @@ void FBodyTuning::Preset(bool Flat)
 
 void FBodyTuning::Store(bool Write)
 {
+    if (DepthMode)
+    {
+        const FString Path=Sizes/TEXT("thickness-mm.txt");
+        if (Write)
+        {
+            FString Text;
+            for (int32 I=0; I<Map.Keys.Num(); ++I) Text.Appendf(TEXT("%s=%d\n"),*Map.Keys[I],Map.Depths[I]);
+            Status=FFileHelper::SaveStringToFile(Text,*Path,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)?
+                TEXT("Толщина сохранена"):TEXT("Ошибка записи");
+            return;
+        }
+        TArray<FString> Lines;
+        Status=TEXT("Профиль толщины недоступен");
+        if (!FFileHelper::LoadFileToStringArray(Lines,*Path) || Lines.Num()!=Map.Keys.Num()) return;
+        TArray<int32> Values;
+        for (int32 I=0; I<Lines.Num(); ++I)
+        {
+            FString Key,Value;
+            if (!Lines[I].Split(TEXT("="),&Key,&Value) || Key!=Map.Keys[I]) return;
+            int32 MM=FCString::Atoi(*Value);
+            if (MM<1 || MM>15 || Value!=FString::FromInt(MM)) return;
+            Values.Add(MM);
+        }
+        Map.Depths=MoveTemp(Values);
+        Preset(Baseline);
+        Status=TEXT("Толщина загружена");
+        return;
+    }
     const FString File=ProfilePath();
     if (Write)
     {

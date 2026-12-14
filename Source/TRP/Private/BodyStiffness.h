@@ -10,6 +10,8 @@ struct FBodyStiffness
     TArray<int32> Defaults, Levels;
     TArray<float> Weights;
     bool Load(const FString& Dir);
+    TArray<int32> Depths,DefaultDepths;
+    TArray<float> BakeThickness() const;
     bool Read(const FString& Path);
     bool Save(const FString& Path) const;
     TArray<uint8> Bake() const;
@@ -24,6 +26,10 @@ struct FBodyTuning
     FBodyStiffness Map;
     FString Dir, Status, Sizes, NextBody;
     TArray<TArray<FVector3f>> History;
+    bool Combined=false,Core=true,Gravity=false,DepthMode=false,Bands=false;
+    int32 Material=0,Response=0;
+    FString FitPath(int32 Fabric,int32 Cut) const;
+    bool Available(int32 Fabric,int32 Cut) const;
     bool Blocked=false, CuffStudy=false;
     int32 Recovery=0, DepthMM=0, SlideMM=0, ShownRecovery=-1;
     float LostML=0, RimMM=0;

@@ -11,6 +11,16 @@ motion=false
 sleeve=false
 tune=false
 shirts=false
+combined=false
+if [[ ${1:-} == --combined ]]; then
+    combined=true
+    shirts=true
+    fit=true
+    root=GarmentIntegration
+    label=TRP_Linux_x64_Combined_Anny_A_to_E_Skin_Shirts_and_Bands
+    data=$(realpath "${2:?Specify the combined-data.sh output directory}")
+    shift 2
+fi
 response=false
 if [[ ${1:-} == --response ]]; then
     response=true
@@ -87,7 +97,7 @@ for path in sorted(pathlib.Path(sys.argv[1]).glob("*.json")):
 PY
     exit 0
 fi
-if (( $# )); then echo 'Usage: package-linux.sh [--response DIR | --shirts DIR | --fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR | --tune DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
+if (( $# )); then echo 'Usage: package-linux.sh [--combined DIR | --response DIR | --shirts DIR | --fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR | --tune DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
 ./Automation/build.sh
 if $fit; then
     if $response; then
@@ -143,7 +153,11 @@ if $fit; then
         mkdir "$out/Linux/Shirts"
         (cd "$data/Shirts"; cut -c67- SHA256SUMS | xargs cp --parents -t "$out/Linux/Shirts")
         cp "$data/Shirts/SHA256SUMS" "$out/Linux/Shirts/"
-        cp Experiments/ShirtDemo/{Anny.sh,README.md} "$out/Linux/"
+        if $combined; then
+            cp Experiments/CombinedFit/{Anny.sh,README.md} "$out/Linux/"
+        else
+            cp Experiments/ShirtDemo/{Anny.sh,README.md} "$out/Linux/"
+        fi
     elif $tune; then
         cp "$data/links.bin" "$trial"/{regions.bin,regions.txt,display.bin,rig.bin,whole.bin} "$out/Linux/"
         if [[ -f "$trial/fold.bin" ]]; then cp "$trial/fold.bin" "$out/Linux/"; fi
@@ -199,13 +213,23 @@ fi
             done
         elif $shirts; then
             ./Linux/Anny.sh --check >check/data.log
-            env -u LD_LIBRARY_PATH timeout 480 ./Linux/Anny.sh -nullrhi -unattended -stdout -FullStdOutLogOutput \
+            env -u LD_LIBRARY_PATH timeout 900 ./Linux/Anny.sh -nullrhi -unattended -stdout -FullStdOutLogOutput \
                 -TRPGridCheck "-TRPFitPreview=$PWD/check" >check/grid.log 2>&1
             for body in A B C D E; do
                 for size in 94 100 108 116; do
                     grep -Fq "TRP_GRID_VIEW body=$body width=$size step=90" check/grid.log
                 done
             done
+            if $combined; then
+                env -u LD_LIBRARY_PATH timeout 480 ./Linux/Anny.sh -nullrhi -unattended -stdout -FullStdOutLogOutput \
+                    -TRPLayerCheck "-TRPFitPreview=$PWD/check" >check/layers.log 2>&1
+                test "$(grep -c 'TRP_LAYER_VIEW .*step=90' check/layers.log)" = 10
+                grep -Fq 'index=1 step=90 body=A fabric=0 core=1 slide=2 volume=0 gravity=0 heat=1 depth=10' check/layers.log
+                grep -Fq 'index=6 step=90 body=Bands fabric=0 core=1 slide=2 volume=3' check/layers.log
+                grep -Fq 'index=9 step=90 body=B fabric=2 core=1 slide=1 volume=3 gravity=1' check/layers.log
+                grep -Fq 'LogExit: Exiting.' check/layers.log
+                if grep -m4 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' check/layers.log; then exit 1; fi
+            fi
             grep -Fq 'LogExit: Exiting.' check/grid.log
             if grep -m4 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' check/grid.log; then exit 1; fi
         elif $tune; then

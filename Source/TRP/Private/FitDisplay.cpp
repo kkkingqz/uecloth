@@ -145,6 +145,18 @@ bool FFitDisplay::SwitchBody(FSceneModel& M,const FString& Path)
     // sections but retain the two objects referenced by Slate callbacks.
     auto& Live=*Next.Tuning;
     Live.Width=Tuning->Width;
+    Live.Material=(Tuning->Bands || Live.Bands)?0:Tuning->Material;
+    if (!Live.Bands && !Live.Available(Live.Material,Live.Width))
+    {
+        Tuning->Status=TEXT("Для этой фигуры нет посадки");
+        return false;
+    }
+    Live.Gravity=Tuning->Gravity;
+    Live.Core=Tuning->Core;
+    Live.Response=Tuning->Response;
+    Live.SlideMM=Tuning->SlideMM;
+    Live.Map.Depths=Tuning->Map.Depths;
+    Live.DepthMode=Tuning->DepthMode;
     Live.Carry=Tuning->Carry;
     Live.Friction=Tuning->Friction;
     Live.Zone=Tuning->Zone;
@@ -287,7 +299,7 @@ bool FFitDisplay::LoadTuning(const FString& Dir,int32 Count)
     if (!Tuning->Load(Dir) || !Tuning->Advance(0,false,Frames)) return false;
     Stride=Frames.Num();
     Playhead=Tuning->Frame;
-    if (FParse::Param(FCommandLine::Get(),TEXT("TRPShirt")))
+    if (!Tuning->Bands && FParse::Param(FCommandLine::Get(),TEXT("TRPShirt")))
         return Shirt.Load(Dir) && Stride==Originals+Shirt.Count && LoadLinks(Dir,Count);
     return (Stride==Originals+640 || HasSleeve()) && LoadLinks(Dir,Count);
 }

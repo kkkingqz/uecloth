@@ -160,10 +160,22 @@ void TickScene(UWorld* World, float Seconds)
             const FString Requested=MoveTemp(Live.NextBody);
             Live.NextBody.Reset();
             Display->Playing=false;
+            const bool WasBands=Live.Bands;
+            if (!Live.Bands && Live.Material && FPaths::GetCleanFilename(Requested)!=TEXT("Bands") &&
+                !FPaths::FileExists(Requested/FPaths::GetCleanFilename(Live.FitPath(Live.Material,Live.Width))))
+            {
+                Live.Status=TEXT("Нет посадки. Смените ткань");
+                return;
+            }
             if (!Display->SwitchBody(*Model,Requested))
             {
                 Live.Status=TEXT("Не удалось загрузить фигуру");
                 UE_LOG(LogTemp,Error,TEXT("TRP_SHIRT_SWITCH_FAILED %s"),*Requested);
+            }
+            else if (WasBands!=Live.Bands)
+            {
+                World->GetGameViewport()->RemoveViewportWidgetContent(Panel.ToSharedRef());
+                Panel=AddFitPanel(World,Display.Get());
             }
         }
         if (!Live.Advance(Seconds,Display->Playing,Display->Frames))
@@ -220,6 +232,35 @@ void TickScene(UWorld* World, float Seconds)
         {
             auto& Live=*Display->Tuning;
             if (Live.Frame!=Live.Target || Live.Dirty) { --Frame; return; }
+            if (Live.Combined && FParse::Param(FCommandLine::Get(),TEXT("TRPLayerCheck")))
+            {
+                const int32 I=(Frame-1)/3;
+                if (Frame%3==1)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("TRP_LAYER_VIEW index=%d step=%d body=%s fabric=%d core=%d slide=%d volume=%d gravity=%d heat=%d depth=%d"),
+                        I,Live.Frame,*FPaths::GetCleanFilename(Live.Dir),Live.Material,int(Live.Core),Live.SlideMM,
+                        Live.Response,int(Live.Gravity),int(Live.ShowMap),Live.Map.Depths[0]);
+                    FScreenshotRequest::RequestScreenshot(Preview/FString::Printf(TEXT("layer%d.png"),I),true,false);
+                }
+                if (Frame%3==0)
+                {
+                    Display->Rendered=INDEX_NONE;
+                    switch (I)
+                    {
+                        case 0: Live.DepthMode=true; Live.ShowMap=true; Live.Edit(10); break;
+                        case 1: Live.ShowMap=false; Live.Core=false; Live.Preset(false); break;
+                        case 2: Live.Core=true; Live.Material=1; Live.Preset(false); break;
+                        case 3: Live.NextBody=Live.Sizes/TEXT("Bands"); break;
+                        case 4: Live.Response=1; Live.Preset(false); Display->Selected=1; Display->View(true); break;
+                        case 5: Live.Response=3; Live.Preset(false); break;
+                        case 6: Live.Gravity=true; Live.SlideMM=1; Live.Preset(false); break;
+                        case 7: Live.NextBody=Live.Sizes/TEXT("B"); Display->View(false); break;
+                        case 8: Live.Width=108; Live.Material=2; Live.Preset(false); break;
+                        case 9: FPlatformMisc::RequestExit(false); break;
+                    }
+                }
+                return;
+            }
             if (Live.CuffStudy)
             {
                 if (Frame%3==1)
