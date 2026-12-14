@@ -9,17 +9,18 @@ if [[ $series == layers-* ]]; then
     out=$(trp_result_directory "$PWD/Artifacts/SleeveLayers" "Anny_ChaosCloth_CuffedSleeve_Shoulder_Elbow_$series")
 else
     [[ $series == range || $series == refine || $series == mount || $series == curved || $series == compare || $series == flexion || $series == limit || $series == bend || $series == repeat || $series == finalists ]] || exit 2
-    angles=45_100deg
-    if [[ $series == flexion ]]; then angles=45_to_75_90_100deg; fi
-    out=$(trp_result_directory "$PWD/Artifacts/Sleeve" "Anny_ChaosCloth_Elbow_${angles}_Tight_Loose_$series")
+    angles=Delta55deg
+    if [[ $series == flexion ]]; then angles=Delta30_45_55deg; fi
+    out=$(trp_result_directory "$PWD/Artifacts/Sleeve" "Anny_ChaosCloth_Elbow_${angles}_Narrow_Wide_$series")
 fi
 echo "$out"
 if [[ -n ${1:-} ]]; then input=$1; else
-    TRP_ARM_ROWS=49 ./Automation/anny.sh >"$out/export.log"
+    ./Automation/anny-women.sh --model >"$out/export.log"
     input=$(head -n1 "$out/export.log")
 fi
 (cd "$input" && sha256sum --quiet -c SHA256SUMS)
 {
+    if [[ -f "$input/profile.txt" ]]; then echo "Anny profile $(cat "$input/profile.txt")"; fi
     git rev-parse HEAD
     git status --short
     sha256sum "$input/"{base,topology}.npz Source/TRP/Private/{ClothMesh.h,SleeveMotion.cpp} Automation/sleeve-model.py Binaries/Linux/libUnrealEditor-TRP.so

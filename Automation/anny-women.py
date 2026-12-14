@@ -27,13 +27,13 @@ np.savez_compressed(out/'topology.npz',faces=tri,indices=m.vertex_bone_indices.n
     weights=m.vertex_bone_weights.numpy(),labels=labels,parents=m.bone_parents,
     uv=m.texture_coordinates.numpy(),uv_faces=m.face_texture_coordinate_indices.numpy())
 
-# Centimetres, followed by Anny controls. Local changes are dimensionless.
-styles=[
-    ('A','Сбалансированная',168,.45,.44,.42,.54,.58,{'measure-waist-circ-incr':-.09}),
-    ('B','Миниатюрная',160,.27,.36,.5,.32,.56,{'chin-width-incr':-.14,'measure-waist-circ-incr':-.08}),
-    ('C','Спортивная',175,.43,.85,.30,.42,.64,{'measure-shoulder-dist-incr':.17,'torso-vshape-incr':.18,'measure-upperarm-circ-incr':.1}),
-    ('D','Широкие бёдра',166,.57,.4,.45,.43,.57,{'measure-hips-circ-incr':.20,'measure-waist-circ-incr':-.16,'buttocks-volume-incr':.16,'measure-thigh-circ-incr':.1}),
-    ('E','Полная',170,.80,.36,.50,.64,.48,{'measure-waist-circ-incr':-.06,'measure-hips-circ-incr':.08})]
+config=json.loads((exporter.SOURCE/'women.json').read_text())
+styles=config['profiles']
+selected=sys.argv[2] if len(sys.argv)>2 else config['primary']
+if selected not in styles:
+    raise ValueError(f'Unknown Anny profile {selected}')
+if len(sys.argv)>2:
+    styles={selected:styles[selected]}
 
 def circumference_section(vertices,h):
     # Trace the central contour of the torso by connectivity of cut mesh edges.
@@ -72,8 +72,12 @@ def circumference_section(vertices,h):
     return np.linalg.norm(hull-np.roll(hull,1,axis=0),axis=1).sum()
 
 summary={}
-for name,description,height,weight,muscle,proportions,cupsize,firmness,local in styles:
-    params=dict(age=age,gender=1.,weight=weight,muscle=muscle,proportions=proportions,cupsize=cupsize,firmness=firmness)
+for name,style in styles.items():
+    description=style['description']
+    height=style['height_cm']
+    local=style['local_changes']
+    params=dict(age=age,gender=1.)
+    params.update((k,style[k]) for k in ('weight','muscle','proportions','cupsize','firmness'))
     def compute(h):
         return m(phenotype_kwargs={**params,'height':h},local_changes_kwargs=local)
     low,high=(float(measure.height(compute(t)['rest_vertices']))*100 for t in (0.,1.))
@@ -107,3 +111,7 @@ with (out/'measurements.csv').open('w') as f:
     writer=csv.writer(f)
     writer.writerow(['id','description',*dims])
     for name,g in summary.items(): writer.writerow([name,g['description'],*g['measures_cm'].values()])
+
+# Keep an independent copy so that a later experiment cannot edit the source preset.
+(out/'base.npz').write_bytes((out/f'{selected}.npz').read_bytes())
+(out/'profile.txt').write_text(selected+'\n')

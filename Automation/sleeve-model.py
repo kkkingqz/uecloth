@@ -143,7 +143,7 @@ with (out/'trials.csv').open('w') as f:
             for k in [1.,.995 if fit=='close' else .95]:
                 for delta in [55,45,30]:
                     for untangle in [0,1]:
-                        label='k%04d-%d-u%d'%(k*1000,45+delta,untangle)
+                        label='k%04d-%d-u%d'%(k*1000,round(np.degrees(angle))+delta,untangle)
                         trial(label,k,.82,.45,6,4,delta,1,.91,40,.20,1,untangle)
             trial('control',1.,.82,.45,6,4,55,0,.91,40,.20,1)
         elif series == 'limit':

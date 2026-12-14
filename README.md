@@ -2,7 +2,7 @@
 
 Техническое исследование персонажей, одежды, физики и движения. Этап G0 проверяет автоматизацию на Linux. В проекте есть проверка запуска G0-02 и [эксперимент с падением куба G0-05](Experiments/G0-05/README.md) на базе C++ плагина TRPDrop.
 
-[План](Docs/Plan/TRP_Plan.md) · [Проверки G0](Docs/Plan/TRP_D_Agents.md) · [Среда](Docs/Decisions/001-g0.md) · [Запуск](Docs/Reports/G0-01-02.md) · [Результаты падения](Docs/Reports/G0-03-05.md)
+[План](Docs/Plan/TRP_Plan.md) · [Что уже проверено](Docs/Reports/Progress.md) · [Проверки G0](Docs/Plan/TRP_D_Agents.md) · [Среда](Docs/Decisions/001-g0.md) · [Запуск](Docs/Reports/G0-01-02.md) · [Результаты падения](Docs/Reports/G0-03-05.md)
 
 [Опыт с оболочкой и полосой](Experiments/Cylinder/README.md) · [Результаты сравнения](Docs/Reports/Cylinder.md) · [План проверки Flesh и Cloth](Tasks/FleshCloth.md)
 

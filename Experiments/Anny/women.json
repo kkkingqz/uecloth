@@ -1,0 +1,72 @@
+{
+  "primary": "A",
+  "profiles": {
+    "A": {
+      "description": "Сбалансированная",
+      "height_cm": 168,
+      "weight": 0.45,
+      "muscle": 0.44,
+      "proportions": 0.42,
+      "cupsize": 0.54,
+      "firmness": 0.58,
+      "local_changes": {
+        "measure-waist-circ-incr": -0.09
+      }
+    },
+    "B": {
+      "description": "Миниатюрная",
+      "height_cm": 160,
+      "weight": 0.27,
+      "muscle": 0.36,
+      "proportions": 0.5,
+      "cupsize": 0.32,
+      "firmness": 0.56,
+      "local_changes": {
+        "chin-width-incr": -0.14,
+        "measure-waist-circ-incr": -0.08
+      }
+    },
+    "C": {
+      "description": "Спортивная",
+      "height_cm": 175,
+      "weight": 0.43,
+      "muscle": 0.85,
+      "proportions": 0.3,
+      "cupsize": 0.42,
+      "firmness": 0.64,
+      "local_changes": {
+        "measure-shoulder-dist-incr": 0.17,
+        "torso-vshape-incr": 0.18,
+        "measure-upperarm-circ-incr": 0.1
+      }
+    },
+    "D": {
+      "description": "Широкие бёдра",
+      "height_cm": 166,
+      "weight": 0.57,
+      "muscle": 0.4,
+      "proportions": 0.45,
+      "cupsize": 0.43,
+      "firmness": 0.57,
+      "local_changes": {
+        "measure-hips-circ-incr": 0.2,
+        "measure-waist-circ-incr": -0.16,
+        "buttocks-volume-incr": 0.16,
+        "measure-thigh-circ-incr": 0.1
+      }
+    },
+    "E": {
+      "description": "Полная",
+      "height_cm": 170,
+      "weight": 0.8,
+      "muscle": 0.36,
+      "proportions": 0.5,
+      "cupsize": 0.64,
+      "firmness": 0.48,
+      "local_changes": {
+        "measure-waist-circ-incr": -0.06,
+        "measure-hips-circ-incr": 0.08
+      }
+    }
+  }
+}

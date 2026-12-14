@@ -48,7 +48,7 @@ def panel(frame):
             value='' if i==3 else f"Обхват {float(motion[tag,frame]['band_mm']):.0f} мм"
         else:
             engine.render(raw,buf,2*W,2*H,int(mode=='reverse'))
-            name='Облегающий' if meta['fit']=='close' else 'Свободный'
+            name='Узкий крой' if meta['fit']=='close' else 'Широкий крой'
             value=f"Жёсткость  {float(meta['stretch']):.3f}".replace('.',',')
         picture=Image.frombytes('RGB',(2*W,2*H),buf.raw).resize((W,H),Image.Resampling.LANCZOS)
         x,y=14+i%2*(W+14),58+i//2*(H+50)
