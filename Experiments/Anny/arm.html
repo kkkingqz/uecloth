@@ -16,18 +16,22 @@ p{color:#b0c1cd;font-size:14px}output{display:block;margin:10px 0}
 <main>
 <canvas aria-label="Образец поверхности левого плеча"></canvas>
 <section><small>TRP　/　ANNY</small>
-<h1>Левое плечо</h1>
+<h1>Плечо и манжета</h1>
 <label>Телосложение<select id="shape">
 <option value="base">Базовое</option><option value="slim">Худощавое</option>
 <option value="muscle">Мускулистое</option><option value="full">Полное</option></select></label>
 <output id="girth"></output>
+<label>Манжета<select id="cuff">
+<option value="1">Трикотаж</option><option value="2">Сетка треугольников</option>
+<option value="0">Скрыть</option></select></label>
+<p id="dimensions"></p>
 <label>Материал<select id="mode">
 <option value="0">Кожа</option><option value="1">Сетка</option><option value="2">Матовая поверхность</option>
 </select></label>
 <label>Поворот<input id="yaw" type="range" min="-180" max="180" value="0"></label>
 <label>Боковой свет<input id="light" type="range" min="-100" max="100" value="-55"></label>
 <p>Потяни мышью для поворота. Вверх по оси руки — к плечевому суставу. Высота участка 12 см. Поперечные линии идут через 1 см вдоль оси, продольные делят окружность на 32 сектора.</p>
-<p>Исходная форма без нагрузки. Здесь нет симуляции тканей. Освещение условное.</p>
+<p>Показано начальное положение перед симуляцией. Обжатие и складки ещё не рассчитаны.</p>
 <output id="status" role="status">Загрузка…</output></section></main>
 <script>
 const model = @MODEL@;
@@ -67,6 +71,7 @@ async function start() {
   uniform sampler2D pigment, detail, roughness;
   uniform float light;
   uniform int mode;
+  uniform int cloth;
   out vec4 color;
   void main(){
     vec3 N=normalize(n);
@@ -74,7 +79,24 @@ async function start() {
     vec3 H=normalize(L+vec3(0,0,1));
     vec3 albedo=vec3(.31,.4,.45);
     float rough=.65;
-    if(mode==0){
+    if(cloth!=0){
+      vec2 cell=st*vec2(${model.cols}.0,${model.cuff.rows-1}.0);
+      if(cloth==2){
+        vec3 grid=vec3(cell,cell.x+cell.y);
+        vec3 d=abs(fract(grid+.5)-.5)/max(fwidth(grid),vec3(.0001));
+        albedo=mix(vec3(.02,.05,.1),vec3(.95,.54,.13),1.-smoothstep(.35,1.1,min(d.z,min(d.x,d.y))));
+      }else{
+        float rim=min(st.y,1.-st.y);
+        float rib=cos(cell.x*12.56637);
+        float knit=sin(cell.y*12.56637+1.4*rib);
+        albedo=vec3(.026,.083,.15);
+        if(rim<.055) albedo=vec3(.012,.028,.06);
+        if(abs(rim-.118)<.019) albedo=vec3(.95,.28,.058);
+        if(abs(rim-.175)<.010) albedo=vec3(.88,.78,.54);
+        albedo*=1.+.19*rib+.055*knit;
+      }
+      rough=.88;
+    }else if(mode==0){
       vec2 uv=st*vec2(4.,.1);
       albedo=pow(texture(pigment,uv).rgb,vec3(2.2));
       rough=texture(roughness,uv).r;
@@ -111,17 +133,14 @@ async function start() {
     gl.uniform1i(loc(['pigment','detail','roughness'][i]),i);
   }));
   const nx=model.cols, ny=model.rows, indices=[];
-  for(let j=0;j<ny-1;j++) for(let i=0;i<nx;i++){
+  const nc=model.cuff.rows;
+  for(let j=0;j<Math.max(ny,nc)-1;j++) for(let i=0;i<nx;i++){
     const a=j*(nx+1)+i,b=a+nx+1;
     indices.push(a,a+1,b,b,a+1,b+1);
   }
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-  [3,3,2].forEach((size,i)=>{
-    gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(i,size,gl.FLOAT,false,32,i*12);
-  });
+  const skinBuffer=gl.createBuffer(),cuffBuffer=gl.createBuffer();
   gl.enable(gl.DEPTH_TEST);
   function mesh(){
     const shape=model.shapes[$('shape').value], vertices=[];
@@ -138,8 +157,21 @@ async function start() {
       const [x,y,z]=sub(point(i,j+1),point(i,j-1));
       vertices.push(...p,b*z-c*y,c*x-a*z,a*y-b*x,i/nx,6-p[1]);
     }
+    gl.bindBuffer(gl.ARRAY_BUFFER,skinBuffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+    const cloth=[];
+    for(let j=0;j<nc;j++) for(let i=0;i<=nx;i++){
+      const [x,z]=shape.ring[i%nx];
+      const [dx,dz]=sub(shape.ring[(i+1)%nx],shape.ring[(i+nx-1)%nx]);
+      const v=j/(nc-1);
+      cloth.push(x,(v-.5)*model.cuff.width_cm,z,-dz,0,dx,i/nx,v);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER,cuffBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cloth),gl.STATIC_DRAW);
     $('girth').textContent='Обхват в центре '+shape.upper_arm_cm.toFixed(2).replace('.',',')+' см';
+    $('dimensions').textContent='Ширина '+model.cuff.width_cm+' см. Обхват в покое '+
+      model.cuff.rest_perimeter_cm+' см, на старте '+shape.cuff_start_cm.toFixed(2).replace('.',',')+
+      ' см. Минимальный зазор '+shape.cuff_gap_mm+' мм.';
     draw();
   }
   function draw(){
@@ -153,10 +185,20 @@ async function start() {
     gl.uniform1f(loc('light'),$('light').value*.015);
     gl.uniform1i(loc('mode'),Number($('mode').value));
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
+    function surface(buffer,rows,cloth){
+      gl.uniform1i(loc('cloth'),cloth);
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      [3,3,2].forEach((size,i)=>{
+        gl.enableVertexAttribArray(i);
+        gl.vertexAttribPointer(i,size,gl.FLOAT,false,32,i*12);
+      });
+      gl.drawElements(gl.TRIANGLES,6*nx*(rows-1),gl.UNSIGNED_SHORT,0);
+    }
+    surface(skinBuffer,ny,0);
+    if(Number($('cuff').value))surface(cuffBuffer,nc,Number($('cuff').value));
   }
   $('shape').onchange=mesh;
-  for(const key of ['mode','light','yaw']) $(key).oninput=draw;
+  for(const key of ['mode','light','yaw','cuff']) $(key).oninput=draw;
   window.onresize=draw;
   let x;
   canvas.onpointerdown=e=>{x=e.clientX;canvas.setPointerCapture(e.pointerId)};

@@ -8,6 +8,7 @@ import sys
 import anny
 import numpy as np
 import torch
+import cuff
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "Experiments/Anny"
@@ -121,6 +122,7 @@ def export(out):
                      preview_max_girth_error_mm=round(float(abs(sampled-perimeters).max())*10, 3))
         print(name, stats)
         info["shapes"][name] = stats
+    cuff.make(out, info, json.loads((out/"cuff.json").read_text()))
     (out/"summary.json").write_text(json.dumps(info, indent=2)+"\n")
     return info
 
@@ -129,6 +131,8 @@ def viewer(out, info):
     for name, stats in info["shapes"].items():
         r = np.load(out/f"{name}.npz")["arm_radius_cm"]
         stats["radius"] = r.round(5).ravel().tolist()
+        ring = np.load(out/f"cuff-{name}.npz")["local_cm"][:COLS, ::2]
+        stats["ring"] = ring.round(6).tolist()
     html = (SOURCE/"arm.html").read_text().replace("@MODEL@", json.dumps(info))
     for key in ("BaseColor", "Normal_DX", "Roughness"):
         raw = (SOURCE/"Materials"/f"T_Skin_{key}.png").read_bytes()

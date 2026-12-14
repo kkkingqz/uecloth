@@ -43,3 +43,7 @@ g++ -O2 -std=c++17 -I"$UE_ROOT/Engine/Source/ThirdParty/astcenc/5.0.1/Source/Thi
     Experiments/Anny/skin-detail.cpp -o Artifacts/Anny/detail/generate
 (cd Artifacts/Anny/detail && ./generate)
 ```
+
+## Манжета
+
+В просмотр добавлена [тестовая манжета](Cuff.md). В том же каталоге экспорта лежит `Anny-Cuff.zip` с парными OBJ, выкройкой, положениями манжеты и просмотром. Полные тела остаются в локальном каталоге экспорта.
