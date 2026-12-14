@@ -18,6 +18,8 @@
 
 [Коррекция локтя и сравнение облегающих рукавов](Docs/Reports/FittedSleeve.md) · [Управление новой сценой](Experiments/FittedSleeve/README.md)
 
+[Карта жёсткости тела и посадка рукава у локтя](Docs/Reports/BodyStiffness.md) · [Настройка 19 зон в демосцене](Experiments/BodyStiffness/README.md)
+
 ## Сборка и проверка на хосте
 
 Требуется уже собранный UnrealEditor со штатным SDK Linux. Путь по умолчанию — `$HOME/UE5/UnrealEngine-5.9.0`. Для другой копии той же версии задай `UE_ROOT`. Число параллельных задач по умолчанию равно четырём, настройка через `TRP_JOBS`.
