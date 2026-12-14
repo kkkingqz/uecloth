@@ -26,9 +26,11 @@ p{color:#b0c1cd;font-size:14px}output{display:block;margin:10px 0}
 <option value="muscle">Мускулистое</option><option value="full">Полное</option></select></label>
 <output id="girth"></output>
 <div id="experiment" hidden>
-<label>Обхват, зазор и коррекция объёма<select id="case"></select></label>
+<label><span id="caseTitle">Обхват, зазор и коррекция объёма</span><select id="case"></select></label>
 <label>Опора<select id="support"><option value="soft">Мягкая оболочка</option>
 <option value="rigid">Жёсткая рука</option></select></label>
+<div id="chartChoice" hidden><label>График<select id="chart">
+<option value="profile">Профиль вдоль руки</option><option value="response">Сдавливание во времени</option></select></label></div>
 <label>Шаг UE<select id="step"><option value="180">180 · 3 с</option>
 <option value="90">90 · 1,5 с</option><option value="30">30 · 0,5 с</option>
 <option value="0">0 · Начало</option></select></label>
@@ -85,6 +87,7 @@ async function start() {
   uniform float light;
   uniform int mode;
   uniform int cloth;
+  uniform float clothBands;
   out vec4 color;
   void main(){
     vec3 N=normalize(n);
@@ -93,7 +96,7 @@ async function start() {
     vec3 albedo=vec3(.31,.4,.45);
     float rough=.65;
     if(cloth!=0){
-      vec2 cell=st*vec2(${model.cols}.0,${model.cuff.rows-1}.0);
+      vec2 cell=st*vec2(${model.cols}.0,clothBands);
       if(cloth==2){
         vec3 grid=vec3(cell,cell.x+cell.y);
         vec3 d=abs(fract(grid+.5)-.5)/max(fwidth(grid),vec3(.0001));
@@ -101,7 +104,7 @@ async function start() {
       }else{
         float rim=min(st.y,1.-st.y);
         float rib=cos(cell.x*12.56637);
-        float knit=sin(cell.y*12.56637+1.4*rib);
+        float knit=sin(st.y*16.*12.56637+1.4*rib);
         albedo=vec3(.026,.083,.15);
         if(rim<.055) albedo=vec3(.012,.028,.06);
         if(abs(rim-.118)<.019) albedo=vec3(.95,.28,.058);
@@ -145,15 +148,29 @@ async function start() {
     gl.generateMipmap(target);
     gl.uniform1i(loc(['pigment','detail','roughness'][i]),i);
   }));
-  const nx=model.cols, ny=model.rows, indices=[];
-  const nc=model.cuff.rows;
+  const nx=model.cols, indices=[];
+  let ny=model.rows,nc=model.cuff.rows;
+  const spacing=run=>String(120/(run.rows-1)).replace('.',',')+' мм';
+  const gridLabel=run=>spacing(run)+(run.cycle?(run.ramp===1?' · скачок':' · '+String(run.ramp/60).replace('.',',')+' с'):'');
+  const varyGrid=runs.some(run=>run.rows!==model.rows||run.ramp!==model.ramp);
+  if(model.cycle){
+    $('chartChoice').hidden=false;
+    $('chart').onchange=graph;
+    $('caseTitle').textContent='Шаг сетки и время регулировки';
+    $('step').innerHTML='';
+    for(const step of [0,180,210,240,360,390,420,540]){
+      const label=step===0?'старт':step<=180?'до сжатия':step<=240?'сжатие':step<=360?'после сжатия':step<=420?'ослабление':'возврат';
+      $('step').add(new Option(String(step/60).replace('.',',')+' с · '+label,step));
+    }
+    $('step').value='360';
+  }
   const labels={global:'Общая',weighted:'По сжатию',regional:'По участкам',free:'Вне контакта'};
   const colors={global:'#7ee5d6',weighted:'#ffad79',regional:'#bcabff',free:'#f6d66b'};
   let extent=.5;
   if(model.shapes.base.frames){
     runs.forEach((run,i)=>{
       const method=labels[run.volume]+(run.volume!=='global'?' · σ '+run.sigma+' мм':'');
-      $('case').add(new Option(run.cuff.rest_perimeter_cm+' см · '+String(run.gap).replace('.',',')+' мм · '+method,i));
+      $('case').add(new Option(model.cycle?gridLabel(run):run.cuff.rest_perimeter_cm+' см · '+String(run.gap).replace('.',',')+' мм · '+method,i));
       for(const shape of Object.values(run.shapes))
         for(const frame of Object.values(shape.frames))
           extent=Math.max(extent,...frame.profile.map(Math.abs));
@@ -164,36 +181,48 @@ async function start() {
     const panel=$('plot');
     const active=runs[Number($('case').value)||0];
     const matches=runs.filter(run=>run.gap===active.gap&&run.cuff.rest_perimeter_cm===active.cuff.rest_perimeter_cm);
+    const time=model.cycle&&$('chart').value==='response';
     const varySigma=matches.length>1&&matches.every(run=>run.volume===active.volume);
-    const color=run=>varySigma ? Object.values(colors)[matches.indexOf(run)%4] : colors[run.volume];
-    const key=run=>varySigma ? 'σ '+run.sigma+' мм' : labels[run.volume];
+    const color=run=>(varyGrid||varySigma) ? Object.values(colors)[matches.indexOf(run)%4] : colors[run.volume];
+    const key=run=>varyGrid?gridLabel(run):varySigma ? 'σ '+run.sigma+' мм' : labels[run.volume];
     const drawOrder=matches.filter(run=>run!==active).concat(active);
     const curves=drawOrder.map(run=>{
       const selected=run===active;
-      const profile=run.shapes[$('shape').value].frames[$('support').value+'-'+$('step').value].profile;
-      const points=profile.map((v,j)=>(54+540*j/(ny-1))+','+(88-v*58/extent)).join(' ');
+      const body=run.shapes[$('shape').value];
+      const profile=time ? body.center[$('support').value].slice(180) :
+        body.frames[$('support').value+'-'+$('step').value].profile;
+      const points=profile.map((v,j)=>(54+540*j/(profile.length-1))+','+
+        (time?146-v*116/extent:88-v*58/extent)).join(' ');
       return `<polyline points="${points}" fill="none" stroke="${color(run)}" stroke-width="${selected?3:1.9}" stroke-dasharray="${selected?'none':'5 3'}"/>`;
     }).join('');
     const legend=matches.map((run,i)=>
       `<text x="${54+i*140}" y="197" fill="${color(run)}" font-weight="${run===active?700:400}" font-size="15">${run===active?'● ':'○ '}${key(run)}</text>`
     ).join('');
     const width=540*model.cuff.width_cm/12;
+    const title=time?'Углубление в центре, мм':'Среднее смещение, мм';
+    const cue=time?'Затягивание и ослабление':'Цветом выделена манжета';
+    const highlight=time?
+      `<rect x="54" y="30" width="${active.ramp*1.5}" height="116" fill="#ffb34e" opacity=".14"/>
+       <rect x="324" y="30" width="${active.ramp*1.5}" height="116" fill="#ffb34e" opacity=".14"/>
+       <path d="M${54+(Math.max(180,Number($('step').value))-180)*1.5} 30v116" stroke="#e2eff7"/>`:
+      `<rect x="${324-width/2}" y="30" width="${width}" height="116" fill="#ffb34e" opacity=".14"/>`;
     const max=String(extent).replace('.',',');
     panel.hidden=false;
-    panel.innerHTML=`<svg viewBox="0 0 620 206" role="img" aria-label="Среднее радиальное смещение вдоль плеча">
+    panel.innerHTML=`<svg viewBox="0 0 620 206" role="img" aria-label="${title}">
       <g font-size="14" fill="#c9d7de">
-        <text x="54" y="17">Среднее смещение, мм</text>
-        <rect x="${324-width/2}" y="30" width="${width}" height="116" fill="#ffb34e" opacity=".14"/>
-        <text x="594" y="17" text-anchor="end" fill="#ffbd72">Цветом выделена манжета</text>
+        <text x="54" y="17">${title}</text>
+        ${highlight}
+        <text x="594" y="17" text-anchor="end" fill="#ffbd72">${cue}</text>
         <path d="M54 30H594 M54 146H594" stroke="#3e5364"/>
         <path d="M54 88H594 M324 30V146" stroke="#718397" stroke-dasharray="3 4"/>
-        <text x="4" y="35">+${max}</text><text x="24" y="92">0</text><text x="4" y="151">−${max}</text>
-        <text x="54" y="171">−6 см · локоть</text><text x="324" y="171" text-anchor="middle">0</text>
-        <text x="594" y="171" text-anchor="end">+6 см · плечо</text>
+        <text x="4" y="35">+${max}</text><text x="24" y="92">${time?extent/2:0}</text><text x="4" y="151">${time?'0':'−'+max}</text>
+        <text x="54" y="171">${time?'3 с':'−6 см · локоть'}</text><text x="324" y="171" text-anchor="middle">${time?'6 с':'0'}</text>
+        <text x="594" y="171" text-anchor="end">${time?'9 с':'+6 см · плечо'}</text>
         ${curves}${legend}
       </g></svg>`;
   }
-  for(let j=0;j<Math.max(ny,nc)-1;j++) for(let i=0;i<nx;i++){
+  const maxRows=Math.max(...runs.map(run=>Math.max(run.rows,run.cuff.rows)));
+  for(let j=0;j<maxRows-1;j++) for(let i=0;i<nx;i++){
     const a=j*(nx+1)+i,b=a+nx+1;
     indices.push(a,a+1,b,b,a+1,b+1);
   }
@@ -202,7 +231,10 @@ async function start() {
   const skinBuffer=gl.createBuffer(),cuffBuffer=gl.createBuffer();
   gl.enable(gl.DEPTH_TEST);
   function mesh(){
-    const shape=runs[Number($('case').value)||0].shapes[$('shape').value], vertices=[];
+    const active=runs[Number($('case').value)||0];
+    ny=active.rows;
+    nc=active.cuff.rows;
+    const shape=active.shapes[$('shape').value], vertices=[];
     const frame=shape.frames?.[$('support').value+'-'+$('step').value];
     const point=(i,j)=>{
       i=(i+nx)%nx;
@@ -244,6 +276,8 @@ async function start() {
         f('min_radial_mm')+' мм. Изменение объёма '+f('volume_pct')+' %.';
       if(frame.metrics.elbow_peak_at_mm!=null && frame.metrics.shoulder_peak_at_mm!=null)
         $('dimensions').textContent+=' Пик от края к локтю '+f('elbow_peak_at_mm')+' мм, к плечу '+f('shoulder_peak_at_mm')+' мм.';
+      if(model.cycle)
+        $('dimensions').textContent='Обхват в покое '+f('target_cm')+' см. '+$('dimensions').textContent;
       $('note').textContent='Снимки расчёта UE Chaos. Скольжение вдоль руки заблокировано. Время модельное.';
     }
     draw();
@@ -257,6 +291,7 @@ async function start() {
     gl.uniform2f(loc('scale'),k/canvas.width,k/canvas.height);
     gl.uniform1f(loc('angle'),$('yaw').value*Math.PI/180);
     gl.uniform1f(loc('light'),$('light').value*.015);
+    gl.uniform1f(loc('clothBands'),nc-1);
     gl.uniform1i(loc('mode'),Number($('mode').value));
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     function surface(buffer,rows,cloth){
