@@ -1,0 +1,9 @@
+using UnrealBuildTool;
+
+public class TRP : ModuleRules
+{
+    public TRP(ReadOnlyTargetRules target) : base(target)
+    {
+        PrivateDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine" });
+    }
+}

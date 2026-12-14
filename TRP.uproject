@@ -1,0 +1,8 @@
+{
+    "FileVersion": 3,
+    "EngineAssociation": "",
+    "Description": "Technology Research Prototype",
+    "Modules": [
+        { "Name": "TRP", "Type": "Runtime", "LoadingPhase": "Default" }
+    ]
+}

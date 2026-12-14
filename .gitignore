@@ -1,0 +1,12 @@
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Artifacts/
+.vscode/
+.idea/
+*.code-workspace
+*.sln
+*.user
+*.log
+__pycache__/
