@@ -57,7 +57,7 @@ struct FCuffSimulation::FImpl
         {
             const auto Surface = Trial.ArmPoint(I + (SkinSize - BandSize) / 2);
             const FVector3f X0 = Surface + Surface.GetSafeNormal2D() * (Torso ? .4f : StartRadius - ArmRadius);
-            P[SkinSize + I].P = X[SkinSize + I] = X0;
+            P[SkinSize + I].P = X[SkinSize + I] = X0 + Mesh.SolverOffset;
         }
         Ready = true;
     }
@@ -73,7 +73,7 @@ TConstArrayView<FVector3f> FCuffSimulation::Positions() const
 {
     const auto X = Impl->Cloth->GetParticlePositions(Impl->Solver.Get());
     Impl->Snapshot.SetNumUninitialized(X.Num());
-    for (int32 I = 0; I < X.Num(); ++I) Impl->Snapshot[I] = FVector3f(X[I]);
+    for (int32 I = 0; I < X.Num(); ++I) Impl->Snapshot[I] = FVector3f(X[I]) - Impl->Mesh.SolverOffset;
     return Impl->Snapshot;
 }
 

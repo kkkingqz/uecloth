@@ -15,11 +15,14 @@ struct FMesh final : Chaos::FClothingSimulationMesh
 
     int32 Cols = Sides;
     float OffsetZ = 6;
+    // Keep the 1 cm rings off integer cell boundaries in Chaos' float spatial hash.
+    // Translate both layers equally and undo the translation when recording positions.
+    FVector3f SolverOffset = FVector3f::ZeroVector;
     void Resize(float Cm)
     {
         const float Radius = Cm / (2 * Cols * FMath::Sin(UE_PI / Cols));
         for (int32 I = 0; I < (BandRows*Cols); ++I)
-            Deltas[I] = Point(I, BandRows, Radius, Cols) + FVector3f(0, 0, OffsetZ) - Points[(SkinRows*Cols) + I];
+            Deltas[I] = Point(I, BandRows, Radius, Cols) + FVector3f(0, 0, OffsetZ) + SolverOffset - Points[(SkinRows*Cols) + I];
     }
     int32 FindMorphTargetByName(int32, const FString& Name) const override { return Names.IndexOfByKey(Name); }
     TConstArrayView<FString> GetAllMorphTargetNames(int32) const override { return Names; }
@@ -36,7 +39,11 @@ struct FMesh final : Chaos::FClothingSimulationMesh
     explicit FMesh(const FTrial& Trial) : FClothingSimulationMesh(TEXT("TRP Cuff"))
     {
         Cols = Trial.Columns();
-        if (Trial.Region) OffsetZ = 18;
+        if (Trial.Region)
+        {
+            OffsetZ = 18;
+            SolverOffset = FVector3f(.23f,.41f,.37f);
+        }
         AddSheet(Trial, SkinRows, true);
         AddSheet(Trial, BandRows, false);
         Deltas.SetNumZeroed((BandRows*Cols));
@@ -50,6 +57,7 @@ struct FMesh final : Chaos::FClothingSimulationMesh
         {
             // Keep the two relaxed surfaces apart for the reference collision filter.
             Points.Add(bArm ? Trial.ArmPoint(I) : Point(I, Rows, Trial.Radius(), Cols) + FVector3f(0, 0, OffsetZ));
+            Points.Last() += SolverOffset;
             Normals.Add(Point(I % Cols, 1, 1, Cols));
             const bool Fixed = bArm && (I / Cols == 0 || I / Cols == Rows - 1);
             Limits.Add(Fixed ? 0.f : (Trial.Region && !bArm ? 40.f : 10.f));
