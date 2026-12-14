@@ -15,6 +15,8 @@ constexpr int32 Iterations = 4;
 constexpr float Dt = 1.f / 60.f;
 
 using FPoints = TArray<FSolverVec3>;
+using FSections = TStaticArray<double, SkinRows>;
+enum class EVolume { Global, Weighted, Regional };
 
 // The paired OBJ exporter specifies the row order. Reconstruct triangles
 // below to avoid splitting simulation vertices at the texture seam.
@@ -46,6 +48,9 @@ struct FTrial
     TArray<int32> Layers;
     TArray<Chaos::TVec2<int32>> Links;
     TArray<float> Shift;
+    EVolume Volume = EVolume::Global;
+    FSections RestAreas{};
+    TArray<FSections> Kernel;
     int32 Count = 0;
 
     bool Load(const FString& Dir, const FString& Shape)
@@ -101,6 +106,38 @@ struct FTrial
         return Result;
     }
 
+    // Twice the signed polygon area. End rows are pinned, so only interior
+    // rows contribute to the change in the trapezoidal volume estimate.
+    double Section(int32 Row, bool bInitial) const
+    {
+        double Area = 0;
+        for (int32 I=Row*N; I<(Row+1)*N; ++I)
+        {
+            const int32 J = Side(I,1);
+            const auto A = bInitial ? Initial[I] : P.P(I);
+            const auto B = bInitial ? Initial[J] : P.P(J);
+            Area += double(A.Z)*B.X - double(A.X)*B.Z;
+        }
+        return Area;
+    }
+
+    void PrepareKernel(double SigmaCm)
+    {
+        Kernel.SetNum(SkinRows);
+        for (int32 R=1; R<SkinRows-1; ++R)
+        {
+            RestAreas[R] = Section(R,true);
+            double Sum = 0;
+            for (int32 S=1; S<SkinRows-1; ++S)
+            {
+                const double D = (Initial[R*N].Y-Initial[S*N].Y)/SigmaCm;
+                Kernel[R][S] = FMath::Exp(-.5*D*D);
+                Sum += Kernel[R][S];
+            }
+            for (int32 S=1; S<SkinRows-1; ++S) Kernel[R][S] /= Sum;
+        }
+    }
+
     void Support(bool bSoft, double Target)
     {
         if (!bSoft) return;
@@ -111,14 +148,46 @@ struct FTrial
             const float Laplace = Shift[I-N]+Shift[I+N]+Shift[Side(I,-1)]+Shift[Side(I,1)]-4*Shift[I];
             P.P(I) += Radial[I] * (.12f*Laplace - .008f*Shift[I]);
         }
-        double Slope = 0;
+        FSections Weight{};
+        if (Volume != EVolume::Global)
+        {
+            FSections Deficit{};
+            for (int32 R=1; R<SkinRows-1; ++R)
+            {
+                const double Diff = RestAreas[R]-Section(R,false);
+                Deficit[R] = Volume==EVolume::Weighted ? FMath::Max(0.,Diff) : Diff;
+            }
+            for (int32 R=1; R<SkinRows-1; ++R)
+                for (int32 S=1; S<SkinRows-1; ++S)
+                    Weight[R] += Kernel[R][S]*Deficit[S];
+        }
+        double Slope = 0, WeightedSlope = 0;
+        FSections RowSlope{};
         for (int32 I=N; I<SkinCount-N; ++I)
         {
             const auto D = P.P(Side(I,1)) - P.P(Side(I,-1));
-            Slope += Radial[I].Z*D.X - Radial[I].X*D.Z;
+            const double G = Radial[I].Z*D.X - Radial[I].X*D.Z;
+            Slope += G;
+            RowSlope[I/N] += G;
         }
-        const float Correction = float((Target - AreaSum(false))/Slope);
-        for (int32 I=N; I<SkinCount-N; ++I) P.P(I) += Radial[I]*Correction;
+        if (Volume==EVolume::Regional)
+        {
+            // Restore a fraction of the neighborhood's signed area error.
+            // The global projection below removes the remaining volume error.
+            for (int32 R=1; R<SkinRows-1; ++R)
+            {
+                const float Local = float(.05*Weight[R]/RowSlope[R]);
+                for (int32 I=R*N; I<(R+1)*N; ++I) P.P(I) += Radial[I]*Local;
+            }
+        }
+        const double Error = Target - AreaSum(false);
+        if (Volume==EVolume::Weighted && Error>0)
+            for (int32 R=1; R<SkinRows-1; ++R) WeightedSlope += RowSlope[R]*Weight[R];
+        for (int32 R=1; R<SkinRows-1; ++R)
+        {
+            const float Correction = float(WeightedSlope>0 ? Error*Weight[R]/WeightedSlope : Error/Slope);
+            for (int32 I=R*N; I<(R+1)*N; ++I) P.P(I) += Radial[I]*Correction;
+        }
     }
 
     bool Run(const FString& Dir, const FString& Name, bool bSoft, float Thickness, int32 Neighbors, FString& Trace)
@@ -202,6 +271,13 @@ bool Capture(const FString& Dir)
 {
     float GapMm = 3.6f;
     int32 Neighbors = 4;
+    FString Mode = TEXT("global");
+    float SigmaMm = 10.f;
+    FParse::Value(FCommandLine::Get(),TEXT("TRPCuffVolume="),Mode);
+    FParse::Value(FCommandLine::Get(),TEXT("TRPCuffSigmaMm="),SigmaMm);
+    if (!FMath::IsFinite(SigmaMm) || SigmaMm<=0 ||
+        (Mode!=TEXT("global") && Mode!=TEXT("weighted") && Mode!=TEXT("regional"))) return false;
+    UE_LOG(LogTemp,Display,TEXT("TRP_CUFF_VOLUME mode=%s sigma_mm=%f"),*Mode,SigmaMm);
     FParse::Value(FCommandLine::Get(),TEXT("TRPCuffGapMm="),GapMm);
     FParse::Value(FCommandLine::Get(),TEXT("TRPCuffNeighbors="),Neighbors);
     if (!FMath::IsFinite(GapMm) || GapMm<=0 || (Neighbors!=2 && Neighbors!=4)) return false;
@@ -212,7 +288,11 @@ bool Capture(const FString& Dir)
         for (bool bSoft : {false,true})
         {
             FTrial Trial;
-            if (!Trial.Load(Dir,Shape) || !Trial.Run(Dir,Shape+(bSoft ? TEXT("-soft") : TEXT("-rigid")),bSoft,.05f*GapMm,Neighbors,Trace)) return false;
+            if (!Trial.Load(Dir,Shape)) return false;
+            if (Mode==TEXT("weighted")) Trial.Volume=EVolume::Weighted;
+            if (Mode==TEXT("regional")) Trial.Volume=EVolume::Regional;
+            if (bSoft && Trial.Volume!=EVolume::Global) Trial.PrepareKernel(.1*SigmaMm);
+            if (!Trial.Run(Dir,Shape+(bSoft ? TEXT("-soft") : TEXT("-rigid")),bSoft,.05f*GapMm,Neighbors,Trace)) return false;
         }
     }
     return FFileHelper::SaveStringToFile(Trace,*(Dir / TEXT("trace.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
