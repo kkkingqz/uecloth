@@ -10,6 +10,8 @@
 
 [Примерка Anny в полный рост](Docs/Reports/CuffScene.md) · [Управление сценой и ползунком](Experiments/CuffScene/README.md) · [Растяжимость и сгибание рукава в Chaos Cloth](Docs/Reports/Sleeve.md)
 
+[Пять женских фигур Anny](Experiments/Anny/Women.md) · [Манжета и два слоя при движении плеча и локтя](Docs/Reports/SleeveLayers.md)
+
 ## Сборка и проверка на хосте
 
 Требуется уже собранный UnrealEditor со штатным SDK Linux. Путь по умолчанию — `$HOME/UE5/UnrealEngine-5.9.0`. Для другой копии той же версии задай `UE_ROOT`. Число параллельных задач по умолчанию равно четырём, настройка через `TRP_JOBS`.
