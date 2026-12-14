@@ -27,8 +27,8 @@ case "$mode" in
     *) echo 'Expected --nullrhi or --window' >&2; exit 2 ;;
 esac
 stamp=$(date -u +%Y%m%dT%H%M%S%NZ)
-out="$root/Artifacts/G0-05/$stamp"
-mkdir -p "$out"
+source "$here/result-directory.sh"
+out=$(trp_result_directory "$root/Artifacts/G0-05" "Chaos_CubeDrop_${mode#--}")
 echo "$out"
 cp "$config" "$out/config.json"
 {

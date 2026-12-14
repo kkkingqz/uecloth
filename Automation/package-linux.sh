@@ -2,8 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source Automation/ue-env.sh
-out="$PWD/Artifacts/G0-08/$(date -u +%Y%m%dT%H%M%S%NZ)"
-mkdir -p "$out"
+source Automation/result-directory.sh
+label=TRP_Linux_x64_CubeDrop
+if [[ ${1:-} == --plan ]]; then label="${label}_Plan"; fi
+out=$(trp_result_directory "$PWD/Artifacts/G0-08" "$label")
 echo "$out"
 batch="$UE_ROOT/Engine/Build/BatchFiles"
 jobs=${TRP_JOBS:-4}
@@ -32,7 +34,7 @@ if (( $# )); then echo 'Usage: package-linux.sh [--plan]' >&2; exit 2; fi
 test -f "$out/Linux/TRP.sh"
 chmod +x "$out/Linux/TRP.sh"
 cp Automation/check-linux.sh "$out/Linux/check-linux.sh"
-cp Automation/run.sh Automation/drop-report.py Experiments/G0-05/{config.json,README.md} "$out/Linux/"
+cp Automation/run.sh Automation/result-directory.sh Automation/drop-report.py Experiments/G0-05/{config.json,README.md} "$out/Linux/"
 {
     git rev-parse HEAD
     git status --short
