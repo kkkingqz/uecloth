@@ -27,7 +27,7 @@ for _ in range(10):
 # to the original mesh. The animated area has no separate boundary vertices.
 for _ in range(3):
     local = (v-center) @ axes.T
-    near = (np.abs(local[:, 2]) < 7.5) & (np.linalg.norm(local[:, :2], axis=1) < 8.6)
+    near = (np.abs(local[:, 2]) < 11) & (np.linalg.norm(local[:, :2], axis=1) < 9.5)
     pts = v.tolist()
     mids, result = {}, []
     for tri in faces:
@@ -56,6 +56,18 @@ for _ in range(3):
         else:
             result.append((x,y,z))
     v, faces = np.array(pts), np.array(result)
+    # Relax the faceted display mesh outside the central rings. Taper the
+    # smoothing at both ends, independent of the cloth's fixed boundaries.
+    local = (v-center) @ axes.T
+    z = np.abs(local[:, 2])
+    mask = np.clip((z-3.5)/1.75, 0, 1)*np.clip((11-z)/2.5, 0, 1)
+    mask *= np.clip((9.5-np.linalg.norm(local[:, :2],axis=1))/1.5, 0, 1)
+    i, j = np.concatenate([faces[:, (0,1)], faces[:, (1,2)], faces[:, (2,0)]]).T
+    degree = np.maximum(1, np.bincount(i, minlength=len(v)))[:, None]
+    for scale in (0.48, -0.34, 0.48, -0.34, 0.35):
+        total = np.zeros_like(v)
+        np.add.at(total, i, v[j])
+        v += scale*mask[:, None]*(total/degree - v)
 
 # Fit a navy training suit, sleeveless teal top and contrasting piping.
 # Each cut is shared by adjacent faces, including across material slots.
