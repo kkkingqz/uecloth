@@ -8,7 +8,7 @@
 
 [Геометрия Anny и материалы плеча](Experiments/Anny/README.md) · [Проверка сечений](Docs/Reports/Anny.md) · [Опыты с манжетой в UE](Docs/Reports/Cuff.md) · [Перераспределение объёма под манжетой](Docs/Reports/CuffVolume.md) · [Изменение размера манжеты](Docs/Reports/CuffDensity.md) · [Штатные Chaos Cloth и Chaos Flesh](Docs/Reports/NativeCuff.md)
 
-[Примерка Anny в полный рост](Docs/Reports/CuffScene.md) · [Управление сценой и ползунком](Experiments/CuffScene/README.md)
+[Примерка Anny в полный рост](Docs/Reports/CuffScene.md) · [Управление сценой и ползунком](Experiments/CuffScene/README.md) · [Растяжимость и сгибание рукава в Chaos Cloth](Docs/Reports/Sleeve.md)
 
 ## Сборка и проверка на хосте
 

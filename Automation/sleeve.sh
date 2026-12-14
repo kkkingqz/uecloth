@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source Automation/ue-env.sh
+source Automation/result-directory.sh
+series=${2:-compare}
+[[ $series == range || $series == refine || $series == mount || $series == curved || $series == compare || $series == flexion || $series == limit || $series == bend || $series == repeat || $series == finalists ]] || exit 2
+angles=45_100deg
+if [[ $series == flexion ]]; then angles=45_to_75_90_100deg; fi
+out=$(trp_result_directory "$PWD/Artifacts/Sleeve" "Anny_ChaosCloth_Elbow_${angles}_Tight_Loose_$series")
+echo "$out"
+if [[ -n ${1:-} ]]; then input=$1; else
+    TRP_ARM_ROWS=49 ./Automation/anny.sh >"$out/export.log"
+    input=$(head -n1 "$out/export.log")
+fi
+(cd "$input" && sha256sum --quiet -c SHA256SUMS)
+{
+    git rev-parse HEAD
+    git status --short
+    sha256sum "$input/"{base,topology}.npz Source/TRP/Private/{ClothMesh.h,SleeveMotion.cpp} Automation/sleeve-model.py Binaries/Linux/libUnrealEditor-TRP.so
+} > "$out/environment.txt"
+.venv-anny/bin/python Automation/sleeve-model.py "$input" "$out" "$series" >"$out/model.log"
+timeout --kill-after=15s "${TRP_TIMEOUT:-600s}" "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/TRP.uproject" -game \
+    "-TRPSleeve=$out" -nullrhi -nosound -unattended -nosplash -nop4 -NoCrashDialog \
+    -stdout -FullStdOutLogOutput -NoLogTimes -NoZenAutoLaunch "-ddc=(Local)" -LocalDataCachePath="$PWD/DerivedDataCache" \
+    "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" > "$out/run.log" 2>&1
+grep -F 'TRP_SLEEVE_COMPLETE' "$out/run.log"
+grep -Fq 'LogExit: Exiting.' "$out/run.log"
+if grep -m4 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:|too large dx size)' "$out/run.log"; then exit 1; fi
+(cd "$out" && sha256sum *.f32 *.bin *.npz trials.csv >SHA256SUMS)

@@ -1,16 +1,18 @@
 #include "Private/CuffScene.h"
+#include "Private/SleeveMotion.h"
 #include "CoreMinimal.h"
 #include "Engine/World.h"
 #include "Modules/ModuleManager.h"
 
 class FTRPModule final : public FDefaultGameModuleImpl
 {
-    FString FitPath;
+    FString FitPath, SleevePath;
     bool bActive = false;
 public:
     virtual void StartupModule() override
     {
-        if (FParse::Value(FCommandLine::Get(), TEXT("TRPFit="), FitPath) || FParse::Param(FCommandLine::Get(), TEXT("TRPSmoke")))
+        if (FParse::Value(FCommandLine::Get(), TEXT("TRPSleeve="), SleevePath) ||
+            FParse::Value(FCommandLine::Get(), TEXT("TRPFit="), FitPath) || FParse::Param(FCommandLine::Get(), TEXT("TRPSmoke")))
         {
             FWorldDelegates::OnWorldTickStart.AddRaw(this, &FTRPModule::CheckWorld);
         }
@@ -27,6 +29,14 @@ private:
     {
         if (World && World->IsGameWorld() && World->HasBegunPlay() && !IsEngineExitRequested())
         {
+            if (!SleevePath.IsEmpty())
+            {
+                const bool Success = TRPNative::RunSleeveMotion(SleevePath);
+                if (Success) { UE_LOG(LogTemp, Display, TEXT("TRP_SLEEVE_COMPLETE")); }
+                else { UE_LOG(LogTemp, Error, TEXT("TRP_SLEEVE_FAILED")); }
+                FPlatformMisc::RequestExitWithStatus(false, Success ? 0 : 1);
+                return;
+            }
             if (!FitPath.IsEmpty())
             {
                 if (!bActive && !TRPNative::StartScene(World, FitPath))
