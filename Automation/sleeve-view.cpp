@@ -13,18 +13,25 @@ struct Vec {
     Vec unit()const{return *this*(1/sqrtf(max(1e-12f,dot(*this))));}
 };
 struct Face {int a,b,c;};
-extern "C" void render(const Vec* raw, unsigned char* pixels, int w, int h, int reverse) {
-    Vec p[1200],normal[1200]{};
+static void draw(const Vec* raw, unsigned char* pixels, int w, int h, int reverse,
+                 int count, bool shoulder, bool cuff, bool hideOuter) {
+    Vec p[1704],normal[1704]{};
     vector<Face> faces;
     const float scale=w/53.f;
     const float direction=reverse ? -1.f:1.f;
-    for(int i=0;i<1200;i++) {
+    for(int i=0;i<count;i++) {
         Vec v=raw[i];
         // Elbow plane in profile. A small tilt reveals the fold depth.
         float up=v.x*.9578f - v.y*.2874f;
         p[i]={w*.5f+scale*(v.z*.866f+up*.5f+1.f), h*.61f+scale*(v.z*.5f-up*.866f+2.f),
               direction*scale*(v.y*.9578f+v.x*.2874f)};
-        if(i/24==28 || i/24==49) continue;
+        if(shoulder) {
+            const float a=.8f*v.z+.6f*v.x, b=.8f*v.x-.6f*v.z;
+            p[i]={w*.5f+scale*(a-1.f),h*.5f-scale*(.866f*b-.5f*v.y-10.f),
+                  direction*scale*(.866f*v.y+.5f*b)};
+        }
+        if(i/24==28 || i/24==49 || i/24==70) continue;
+        if(hideOuter && i>=696 && i<1200) continue;
         int j=i%24==23?i-23:i+1;
         faces.push_back({i,j,j+24});
         faces.push_back({i,j+24,i+24});
@@ -65,8 +72,26 @@ extern "C" void render(const Vec* raw, unsigned char* pixels, int w, int h, int 
                 if(edge<.86f)base={16,98,111};
                 if(abs(edge-.65f)<.105f || abs(edge-1.15f)<.09f)base={255,185,94};
                 if(abs(row-39)<.06f)base={90,211,194};
+                if(cuff && row>46.95f) {
+                    base={237,121,52};
+                    if(abs(row-47.20f)<.07f || abs(row-48.77f)<.07f)base={255,212,136};
+                }
+                if(a>=1200){
+                    base={129,118,215};
+                    if(row>69.35f || row<50.65f)base={83,74,162};
+                    if(abs(row-69.60f)<.08f)base={199,190,255};
+                }
             }
             color(k*3,base*light+Vec{shine,shine,shine});
         }
     }
+}
+
+extern "C" void render(const Vec* raw, unsigned char* pixels, int w, int h, int reverse) {
+    draw(raw,pixels,w,h,reverse,1200,false,false,false);
+}
+
+extern "C" void render_layers(const Vec* raw, unsigned char* pixels, int w, int h, int reverse,
+                              int count, int cuff, int hideOuter) {
+    draw(raw,pixels,w,h,reverse,count,true,cuff,hideOuter);
 }

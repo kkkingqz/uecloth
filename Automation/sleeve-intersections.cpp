@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <vector>
 using namespace std;
 
@@ -75,18 +76,33 @@ int pairs(const vector<Patch>& a,const vector<Patch>& b) {
     return count;
 }
 int main(int argc,char** argv) {
-    for(int arg=1;arg<argc;arg++) {
+    const bool layers=argc>1 && strcmp(argv[1],"--layers")==0;
+    for(int arg=layers?2:1;arg<argc;arg++) {
         FILE* file=fopen(argv[arg],"rb");
-        vector<float> points(356*1200*3);
+        if(!file || fseek(file,0,SEEK_END)) return 1;
+        const bool inner=layers && ftell(file)==356*1704*3*sizeof(float);
+        rewind(file);
+        const int stride=(inner?1704:1200)*3;
+        vector<float> points(356*stride);
         if(!file || fread(points.data(),sizeof(float),points.size(),file)!=points.size() || fgetc(file)!=EOF) return 1;
         fclose(file);
-        array<array<int,3>,356> result;
+        array<array<int,6>,356> result{};
         #pragma omp parallel for
         for(int frame=0;frame<356;frame++) {
-            auto data=&points[frame*1200*3];
+            auto data=&points[frame*stride];
             auto skin=surface(data,0,29), cloth=surface(data,29,21);
             result[frame]={pairs(skin,cloth),pairs(cloth,cloth),pairs(skin,skin)};
+            if(inner) {
+                auto liner=surface(data,50,21);
+                result[frame][3]=pairs(skin,liner);
+                result[frame][4]=pairs(liner,cloth);
+                result[frame][5]=pairs(liner,liner);
+            }
         }
-        for(auto& n:result) printf("%s,%d,%d,%d\n",argv[arg],n[0],n[1],n[2]);
+        for(auto& n:result) {
+            printf("%s,%d,%d,%d",argv[arg],n[0],n[1],n[2]);
+            if(layers) printf(",%d,%d,%d",n[3],n[4],n[5]);
+            putchar('\n');
+        }
     }
 }

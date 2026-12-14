@@ -16,7 +16,10 @@ struct FArm
     FMesh Mesh;
     FVector3f Gravity;
     TArray<FVector3f> Start;
-    int32 Skin = 0;
+    int32 Skin = 0, Inner = 0;
+
+    // Opposite reference offsets keep the two garments out of the proximity filter.
+    FVector3f Shift(int32 I) const { return FVector3f(0, I < Inner ? -32 : 32, 0); }
 
     bool Load(const FString& File, bool Separate)
     {
@@ -25,12 +28,13 @@ struct FArm
         FMemoryReader Reader(Data);
         int32 Columns = 0, Rows = 0, Fabric = 0;
         Reader << Columns << Rows << Fabric << Gravity;
-        if (Columns != 24 || Rows != 29 || Fabric != 21 ||
+        if (Columns != 24 || Rows != 29 || (Fabric != 21 && Fabric != 42) ||
             Data.Num() != 24 + 32 * Columns * (Rows + Fabric)) return false;
         Skin = Columns * Rows;
-        Mesh.Map = {0, 1, 2};
-        Mesh.Transforms.Init(FTransform::Identity, 3);
-        Mesh.Matrices.Init(FMatrix44f::Identity, 3);
+        Inner = Skin + 21 * Columns;
+        Mesh.Map = {0, 1, 2, 3};
+        Mesh.Transforms.Init(FTransform::Identity, 4);
+        Mesh.Matrices.Init(FMatrix44f::Identity, 4);
         for (int32 I = 0; I < Columns * (Rows + Fabric); ++I)
         {
             const bool Arm = I < Skin;
@@ -46,16 +50,18 @@ struct FArm
             Bone.NumInfluences = Arm ? 2 : 1;
             // The reference proximity filter uses animation positions. Only
             // bring the pinned ring's target to the arm in the separated test.
-            Bone.BoneIndices[0] = Arm || (Separate && Limit > 0.f) ? 0 : 2;
+            Bone.BoneIndices[0] = Arm || (Separate && Limit > 0.f) ? 0 : (I < Inner ? 2 : 3);
             Bone.BoneWeights[0] = Arm ? 1-W : 1;
             Bone.BoneIndices[1] = 1;
             Bone.BoneWeights[1] = W;
-            if (I + Columns < (Arm ? Skin : Columns * (Rows + Fabric)))
+            const int32 End = Arm ? Skin : (I < Inner ? Inner : Columns * (Rows + Fabric));
+            if (I + Columns < End)
             {
                 const uint32 A = I, B = I % Columns == Columns-1 ? I+1-Columns : I+1;
                 Mesh.Indices.Append({A, B, uint32(B+Columns), A, uint32(B+Columns), uint32(A+Columns)});
             }
         }
+        if (Mesh.Indices.Num() != 6 * Columns * (Rows - 1 + Fabric - Fabric / 21)) return false;
         Mesh.Normals.Init(FVector3f::ZeroVector, Start.Num());
         for (int32 I = 0; I < Mesh.Indices.Num(); I += 3)
         {
@@ -117,12 +123,12 @@ bool Simulate(const FString& Folder, const TArray<FString>& Trial)
     if (X.Num() != Arm.Start.Num()) return false;
     // Bring the rest tube onto the bent arm after constraints were created.
     // Only the top ring follows the fixed yoke. The other cloth vertices have no drive.
-    const FVector3f Shift(0,-32,0);
-    Arm.Mesh.Matrices[2].SetOrigin(Shift);
+    const float Raise = Trial.Num() == 16 ? FMath::DegreesToRadians(FCString::Atof(*Trial[14])) : 0.f;
+    const FVector3f Pivot(0, 0, Trial.Num() == 16 ? -FCString::Atof(*Trial[15]) : 0.f);
     for (int32 I = Arm.Skin; I < X.Num(); ++I)
     {
         P[I].P = X[I] = Arm.Start[I];
-        if (!Separate || Arm.Mesh.Limits[I] == 0.f) Targets[I] += Shift;
+        if (!Separate || Arm.Mesh.Limits[I] == 0.f) Targets[I] += Arm.Shift(I);
     }
     TUniquePtr<FArchive> File(IFileManager::Get().CreateFileWriter(*(Folder / (Trial[0]+TEXT(".f32")))));
     if (!File) return false;
@@ -138,13 +144,18 @@ bool Simulate(const FString& Folder, const TArray<FString>& Trial)
     for (int32 Frame = 0; Frame <= 355; ++Frame)
     {
         const FQuat4f Rotation(FVector3f(0,1,0), Fraction(Frame)*Delta);
-        Arm.Mesh.Matrices[1] = FTransform3f(Rotation).ToMatrixNoScale();
+        const FQuat4f Lift(FVector3f(1,0,0), Fraction(Frame)*Raise);
+        const FVector3f Origin = Pivot-Lift.RotateVector(Pivot);
+        Arm.Mesh.Matrices[0] = FTransform3f(Lift, Origin).ToMatrixNoScale();
+        Arm.Mesh.Matrices[1] = FTransform3f(Lift*Rotation, Origin).ToMatrixNoScale();
+        Arm.Mesh.Matrices[2] = FTransform3f(Lift, Origin+Lift.RotateVector(Arm.Shift(Arm.Skin))).ToMatrixNoScale();
+        Arm.Mesh.Matrices[3] = FTransform3f(Lift, Origin+Lift.RotateVector(Arm.Shift(Arm.Inner))).ToMatrixNoScale();
         // Gradually relax from the fitted shape to the specified pattern.
         if (Frame && Frame <= Mount)
         {
             const float T = float(Frame) / Mount;
             for (int32 I = Arm.Skin; I < X.Num(); ++I)
-                Arm.Mesh.Deltas[I-Arm.Skin] = (1-T) * (Arm.Start[I]-Shift-Arm.Mesh.Points[I]);
+                Arm.Mesh.Deltas[I-Arm.Skin] = (1-T) * (Arm.Start[I]-Arm.Shift(I)-Arm.Mesh.Points[I]);
             Cloth.ResetRestLengthsWithMorphTarget(TEXT("CuffSize"));
             Solver.SetGravity(Arm.Gravity * T);
         }
@@ -169,8 +180,8 @@ bool RunSleeveMotion(const FString& Folder)
     {
         TArray<FString> Trial;
         Lines[I].ParseIntoArray(Trial, TEXT(","));
-        if (Trial.Num() != 14 || Trial[0] != FPaths::GetCleanFilename(Trial[0]) ||
-            (Trial[1] != TEXT("close") && Trial[1] != TEXT("loose")) ||
+        if ((Trial.Num() != 14 && Trial.Num() != 16) || Trial[0] != FPaths::GetCleanFilename(Trial[0]) ||
+            Trial[1] != FPaths::GetCleanFilename(Trial[1]) ||
             !Sleeve::Simulate(Folder, Trial)) return false;
     }
     return true;

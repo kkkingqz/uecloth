@@ -83,7 +83,8 @@ for fit, sizes in [('close',(29,25)), ('loose',(41,37))]:
         np.array([sides,len(rows),len(surface)],'<i4').tofile(f)
         np.array([-981*basis[:,2]],'<f4').tofile(f)
         np.concatenate([rest,placed,skin[...,None],limits[...,None]],-1).astype('<f4').tofile(f)
-    np.savez(out/(fit+'.npz'),rest=rest,placed=placed,weights=weights,basis=basis,angle=angle,elbow=elbow)
+    np.savez(out/(fit+'.npz'),rest=rest,placed=placed,weights=weights,basis=basis,angle=angle,elbow=elbow,
+             centers=centers,normals=normals,upper_cm=np.linalg.norm(elbow-shoulder))
 
 with (out/'trials.csv').open('w') as f:
     writer=csv.writer(f,lineterminator='\n')

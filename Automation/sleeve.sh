@@ -4,10 +4,15 @@ cd "$(dirname "$0")/.."
 source Automation/ue-env.sh
 source Automation/result-directory.sh
 series=${2:-compare}
-[[ $series == range || $series == refine || $series == mount || $series == curved || $series == compare || $series == flexion || $series == limit || $series == bend || $series == repeat || $series == finalists ]] || exit 2
-angles=45_100deg
-if [[ $series == flexion ]]; then angles=45_to_75_90_100deg; fi
-out=$(trp_result_directory "$PWD/Artifacts/Sleeve" "Anny_ChaosCloth_Elbow_${angles}_Tight_Loose_$series")
+if [[ $series == layers-* ]]; then
+    [[ $series == layers-survey || $series == layers-tune || $series == layers-repeat ]] || exit 2
+    out=$(trp_result_directory "$PWD/Artifacts/SleeveLayers" "Anny_ChaosCloth_CuffedSleeve_Shoulder_Elbow_$series")
+else
+    [[ $series == range || $series == refine || $series == mount || $series == curved || $series == compare || $series == flexion || $series == limit || $series == bend || $series == repeat || $series == finalists ]] || exit 2
+    angles=45_100deg
+    if [[ $series == flexion ]]; then angles=45_to_75_90_100deg; fi
+    out=$(trp_result_directory "$PWD/Artifacts/Sleeve" "Anny_ChaosCloth_Elbow_${angles}_Tight_Loose_$series")
+fi
 echo "$out"
 if [[ -n ${1:-} ]]; then input=$1; else
     TRP_ARM_ROWS=49 ./Automation/anny.sh >"$out/export.log"
@@ -19,7 +24,13 @@ fi
     git status --short
     sha256sum "$input/"{base,topology}.npz Source/TRP/Private/{ClothMesh.h,SleeveMotion.cpp} Automation/sleeve-model.py Binaries/Linux/libUnrealEditor-TRP.so
 } > "$out/environment.txt"
-.venv-anny/bin/python Automation/sleeve-model.py "$input" "$out" "$series" >"$out/model.log"
+if [[ $series == layers-* ]]; then
+    sha256sum Automation/sleeve-layers.py >> "$out/environment.txt"
+    .venv-anny/bin/python Automation/sleeve-model.py "$input" "$out" finalists >"$out/model.log"
+    .venv-anny/bin/python Automation/sleeve-layers.py "$out" "${series#layers-}" >>"$out/model.log"
+else
+    .venv-anny/bin/python Automation/sleeve-model.py "$input" "$out" "$series" >"$out/model.log"
+fi
 timeout --kill-after=15s "${TRP_TIMEOUT:-600s}" "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/TRP.uproject" -game \
     "-TRPSleeve=$out" -nullrhi -nosound -unattended -nosplash -nop4 -NoCrashDialog \
     -stdout -FullStdOutLogOutput -NoLogTimes -NoZenAutoLaunch "-ddc=(Local)" -LocalDataCachePath="$PWD/DerivedDataCache" \
