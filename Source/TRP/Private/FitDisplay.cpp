@@ -21,10 +21,11 @@ static FVector Interpolate(const FVector& A, const FVector& B, const FVector& C,
 }
 static FVector Surface(TConstArrayView<FVector3f> X, int32 Rows, double U, double V)
 {
+    const int32 Cols = X.Num()/Rows;
     const int32 I = FMath::FloorToInt(U), J = FMath::Min(Rows-2, FMath::FloorToInt(V));
     const auto Ring = [&](int32 Row)
     {
-        auto P = [&](int32 N) { return FVector(X[Row*Sides + (N + Sides) % Sides]); };
+        auto P = [&](int32 N) { return FVector(X[Row*Cols + (N + Cols) % Cols]); };
         return Interpolate(P(I-1), P(I), P(I+1), P(I+2), U-I);
     };
     const auto B = Ring(J), C = Ring(J+1);
@@ -38,6 +39,32 @@ static const FLinearColor Colors[] = {
     {0.60f,0.325f,0.20f}, {0.025f,0.042f,0.074f}, {0.025f,0.145f,0.19f}, {0.15f,0.58f,0.56f},
     {0.75f,0.105f,0.028f}, {0.97f,0.52f,0.17f}, {0.29f,0.029f,0.012f}
 };
+
+bool FFitDisplay::Rebind(const FSceneModel& M)
+{
+    Moving.Reset();
+    Coordinates.Reset();
+    if (!M.Regions.IsEmpty())
+    {
+        Region=M.Active;
+        Target=Base=M.Regions[Region].Length;
+    }
+    for (int32 I=0; I<BandStart; ++I)
+    {
+        Points[I]=M.Body[I];
+        const FVector D=Points[I]-M.Center;
+        const double X=D|M.Axis[0], Y=D|M.Axis[1], Z=D|M.Axis[2];
+        if (FMath::Abs(Z)>=6) continue;
+        const double U=FMath::Atan2(Y,X)*(M.Pose.Num()/SkinRows)/(2*UE_DOUBLE_PI);
+        // Exclude other limbs crossing the same plane.
+        if (Region<0 ? X*X+Y*Y>=8.5*8.5 :
+            FMath::Abs(Surface(M.Pose,SkinRows,U,Z+6).Size2D()-FMath::Sqrt(X*X+Y*Y))>1.2) continue;
+        Moving.Add(I);
+        Coordinates.Emplace(U,Z+6,FMath::SmoothStep(0.,1.75,6.-FMath::Abs(Z)));
+    }
+    Smoothed.SetNumUninitialized(Moving.Num());
+    return !Moving.IsEmpty();
+}
 
 bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulation& Simulation)
 {
@@ -53,20 +80,8 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
     Actor->SetActorLocation(CenterOffset);
     Points = M.Body;
     BandStart = Points.Num();
-    for (int32 I=0; I<BandStart; ++I)
-    {
-        const FVector D = Points[I]-M.Center;
-        const double X = D | M.Axis[0], Y = D | M.Axis[1], Z = D | M.Axis[2];
-        if (FMath::Abs(Z) < 6 && X*X+Y*Y < 8.5*8.5)
-        {
-            Moving.Add(I);
-            Coordinates.Emplace(FMath::Atan2(Y,X)*Sides/(2*UE_DOUBLE_PI), Z+6,
-                FMath::SmoothStep(0., 1.75, 6.-FMath::Abs(Z)));
-        }
-    }
-    if (Moving.IsEmpty()) return false;
+    if (!Rebind(M)) return false;
     Neighbors.SetNum(BandStart);
-    Smoothed.SetNumUninitialized(Moving.Num());
     for (int32 K=0; K<M.Faces[0].Num(); K+=3)
         for (int32 J=0; J<3; ++J)
             Neighbors[M.Faces[0][K+J]].Add(M.Faces[0][K+(J+1)%3]);
@@ -161,17 +176,18 @@ void FFitDisplay::UpdateMesh(const FSceneModel& M, const FCuffSimulation& Simula
     {
         const auto T = Coordinates[K];
         const int32 I = Moving[K];
-        const FVector New = M.World(Surface(P,SkinRows,T.X,T.Y));
+        const FVector New = M.World(Surface(P.Slice(0,M.Pose.Num()),SkinRows,T.X,T.Y));
         Points[I] = FMath::Lerp(M.Body[I],New,T.Z);
     }
-    const auto Band = P.Slice(SkinCount,BandCount);
+    const int32 Cols = M.Pose.Num()/SkinRows;
+    const auto Band = P.Slice(M.Pose.Num(),BandRows*Cols);
     for (int32 R=-2; R<=Across+2; ++R)
     {
         const int32 Side = FMath::Min(R,Across-R);
         const double V = FMath::Clamp(R,0,Across)*(BandRows-1.)/Across;
         for (int32 I=0; I<Around; ++I)
         {
-            FVector Q = Surface(Band,BandRows,I*double(Sides)/Around,V);
+            FVector Q = Surface(Band,BandRows,I*double(Cols)/Around,V);
             const double Rib = Side > 0 ? 0.009*FMath::Cos(UE_DOUBLE_PI*I/2) : 0.;
             Q += Q.GetSafeNormal2D() * (Side == -2 ? -.175 : Side == -1 ? -.075 : .025 + Rib);
             if (Side == -1) Q.Z += R<0 ? -.032 : .032;
@@ -205,7 +221,7 @@ void FFitDisplay::UpdateMesh(const FSceneModel& M, const FCuffSimulation& Simula
     }
     for (int32 S=0; S<7; ++S)
     {
-        if (!First && S>0 && S<4) continue;
+        if (!First && S>0 && S<4 && Region<0) continue;
         auto& Part = Parts[S];
         for (int32 I=0; I<Part.Source.Num(); ++I)
         {
@@ -224,11 +240,12 @@ void FFitDisplay::UpdateCamera(UWorld* World, const FSceneModel& M)
     const double Aspect = H>0 ? double(W)/H : 16./9.;
     const FVector Up = Arm ? M.Axis[2] : FVector::UpVector;
     const FVector Front = Arm ? M.Axis[0] : FVector(0,-1,0);
-    const FVector Focus = Arm ? M.Center : FVector(0,0,94);
+    const FVector Focus = Arm ? M.Center : FVector(0,0,Region<0 ? 94 : 84);
     const FVector Radial = Front.RotateAngleAxis(Angle,Up);
     const FVector Direction = Radial.RotateAngleAxis(Elevation,Radial ^ Up);
     const auto Rotation = FRotationMatrix::MakeFromXZ(-Direction, Up).Rotator();
-    const double Height = (Arm ? 26. : 272.)*Zoom;
+    const double Detail = Region<0 ? 26. : FMath::Max(24.,Base*.58);
+    const double Height = (Arm ? Detail : (Region<0 ? 272. : 250.))*Zoom;
     const double Distance = FMath::Max(Arm ? 20. : 125.,Height*Aspect/(2*FMath::Tan(FMath::DegreesToRadians(21.))));
     Camera->SetActorLocationAndRotation(CenterOffset+Focus-Up*(Height*.049)+Direction*Distance,Rotation);
 }

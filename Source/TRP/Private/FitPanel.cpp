@@ -30,6 +30,46 @@ class SFitPanel : public SCompoundWidget
             .OnClicked_Lambda([Click] { Click(); return FReply::Handled(); })
             [Label(Text,11,FLinearColor::White)];
     }
+    TSharedRef<SWidget> Regions()
+    {
+        if (State->Region<0) return SNullWidget::NullWidget;
+        const TCHAR* Names[]={TEXT("Плечо"),TEXT("Предплечье"),TEXT("Бедро"),TEXT("Талия"),TEXT("Живот")};
+        auto Row=SNew(SHorizontalBox);
+        for (int32 I=0; I<5; ++I)
+        {
+            Row->AddSlot().FillWidth(1).Padding(2,0)
+            [
+                SNew(SButton).HAlign(HAlign_Center).ContentPadding(FMargin(3,6))
+                .ButtonColorAndOpacity_Lambda([this,I] {
+                    return State->Region==I ? FLinearColor(.04f,.41f,.39f) : FLinearColor(.095f,.145f,.20f);
+                })
+                .OnClicked_Lambda([this,I] { State->Region=I; return FReply::Handled(); })
+                [Label(Names[I],11,FLinearColor::White)]
+            ];
+        }
+        return SNew(SBox).Padding(FMargin(0,0,0,9))[Row];
+    }
+    TSharedRef<SWidget> Softness()
+    {
+        if (State->Region<0) return SNullWidget::NullWidget;
+        return SNew(SHorizontalBox)
+            +SHorizontalBox::Slot().AutoWidth()[Label(TEXT("Плотнее"),11,Muted)]
+            +SHorizontalBox::Slot().FillWidth(1).Padding(12,0)
+            [
+                SNew(SSlider).SliderBarColor(Muted).SliderHandleColor(FLinearColor(.21f,.85f,.78f))
+                .Value_Lambda([this]{return (.90f-State->Drive)/.35f;})
+                .OnValueChanged_Lambda([this](float V){State->Drive=.90f-.35f*V;})
+                .PreventThrottling(true)
+            ]
+            +SHorizontalBox::Slot().AutoWidth()[Label(TEXT("Мягче"),11,Muted)];
+    }
+    TSharedRef<SWidget> LimitLabel(bool Max)
+    {
+        return SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),11))
+            .ColorAndOpacity(Muted).Text_Lambda([this,Max]{
+                return FText::AsNumber(FMath::RoundToInt(10*(Max?State->Maximum():State->Minimum())));
+            });
+    }
 public:
     SLATE_BEGIN_ARGS(SFitPanel) {}
     SLATE_END_ARGS()
@@ -45,13 +85,13 @@ public:
             [
                 SNew(SVerticalBox)
                 +SVerticalBox::Slot().AutoHeight()[Label(TEXT("TRP    /    ANNY"),14,Accent)]
-                +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(TEXT("Левая рука   ·   Chaos Cloth"),11,Muted)]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(State->Region<0 ? TEXT("Левая рука   ·   Chaos Cloth") : TEXT("Модель A   ·   Chaos Cloth"),11,Muted)]
             ]
             +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(22,18)
             [
                 SNew(SHorizontalBox)
                 +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("В полный рост"),[this]{ State->View(false); })]
-                +SHorizontalBox::Slot().AutoWidth().Padding(6,0)[Button(TEXT("Манжета"),[this]{ State->View(true); })]
+                +SHorizontalBox::Slot().AutoWidth().Padding(6,0)[Button(TEXT("Крупно"),[this]{ State->View(true); })]
                 +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Выход"),[]{ FPlatformMisc::RequestExit(false); })]
             ]
             +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(12,12)
@@ -61,6 +101,7 @@ public:
                     SNew(SBorder).BorderImage(White).BorderBackgroundColor(Background).Padding(FMargin(20,12))
                     [
                         SNew(SVerticalBox)
+                        +SVerticalBox::Slot().AutoHeight()[Regions()]
                         +SVerticalBox::Slot().AutoHeight()
                         [
                             SNew(SHorizontalBox)
@@ -75,24 +116,27 @@ public:
                             [
                                 SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),12))
                                 .ColorAndOpacity(FLinearColor::White).Text_Lambda([this] {
-                                    return FText::FromString(FString::Printf(TEXT("На руке   %.0f мм"),State->Measured*10));
+                                    return FText::FromString(FString::Printf(TEXT("На теле   %.0f мм"),State->Measured*10));
                                 })
                             ]
-                            +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Сброс"),[this]{ State->Target=30; State->View(State->Arm); })]
+                            +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Сброс"),[this]{ State->ResetFit(); })]
                         ]
                         +SVerticalBox::Slot().AutoHeight().Padding(0,8)
                         [
                             SNew(SHorizontalBox)
-                            +SHorizontalBox::Slot().AutoWidth()[Label(TEXT("260"),11,Muted)]
+                            +SHorizontalBox::Slot().AutoWidth()[LimitLabel(false)]
                             +SHorizontalBox::Slot().Padding(12,0).FillWidth(1)
                             [
                                 SNew(SSlider).SliderHandleColor(Accent).SliderBarColor(Muted)
-                                .MinValue(26.f).MaxValue(32.f).StepSize(.1f).PreventThrottling(true)
-                                .Value_Lambda([this]{ return State->Target; })
-                                .OnValueChanged_Lambda([this](float V){ State->Target=FMath::RoundToFloat(V*10)/10; })
+                                .PreventThrottling(true)
+                                .Value_Lambda([this]{return (State->Target-State->Minimum())/(State->Maximum()-State->Minimum());})
+                                .OnValueChanged_Lambda([this](float V){
+                                    State->Target=FMath::RoundToFloat(10*FMath::Lerp(State->Minimum(),State->Maximum(),V))/10;
+                                })
                             ]
-                            +SHorizontalBox::Slot().AutoWidth()[Label(TEXT("320"),11,Muted)]
+                            +SHorizontalBox::Slot().AutoWidth()[LimitLabel(true)]
                         ]
+                        +SVerticalBox::Slot().AutoHeight()[Softness()]
                         +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
                         [Label(TEXT("Перетаскивание мышью — поворот     ·     Колесо — масштаб"),10,Muted)]
                     ]

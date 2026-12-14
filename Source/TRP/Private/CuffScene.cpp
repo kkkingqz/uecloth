@@ -70,13 +70,44 @@ static TUniquePtr<FFitDisplay> Display;
 static TUniquePtr<FSceneModel> Model;
 static TUniquePtr<FCuffSimulation> Sim;
 
+bool RunWholeSkin(const FString& Dir);
+static bool CreateBand()
+{
+    const bool Zones=!Model->Regions.IsEmpty();
+    const float Size=Zones ? Model->Regions[Model->Active].Length : 30.f;
+    FString Unused;
+    Sim=MakeUnique<FCuffSimulation>(FTrial{TEXT("cloth"), Size, true, Unused, Model->Pose, Zones});
+    if (!Sim->IsReady()) return false;
+    if (Zones) Sim->SetDrive(Display ? Display->Drive : .74f);
+    return true;
+}
+
+bool CheckRegions(FSceneModel& M,const FString& Dir);
+
 bool StartScene(UWorld* World, const FString& File)
 {
     Model = MakeUnique<FSceneModel>();
     if (!Model->Load(File)) return false;
-    FString Unused;
-    Sim = MakeUnique<FCuffSimulation>(FTrial{TEXT("cloth"), 30, true, Unused, Model->Pose});
-    if (!Sim->IsReady()) return false;
+    FString FileZones, CheckDir;
+    if (FParse::Value(FCommandLine::Get(), TEXT("TRPWhole="), CheckDir))
+    {
+        if (!RunWholeSkin(CheckDir)) return false;
+        UE_LOG(LogTemp, Display, TEXT("TRP_WHOLE_COMPLETE"));
+        FPlatformMisc::RequestExit(false);
+        return true;
+    }
+    if (FParse::Value(FCommandLine::Get(), TEXT("TRPZones="), FileZones))
+    {
+        if (!Model->LoadZones(FileZones)) return false;
+        if (FParse::Value(FCommandLine::Get(), TEXT("TRPFitCheck="), CheckDir))
+        {
+            if (!CheckRegions(*Model,CheckDir)) return false;
+            UE_LOG(LogTemp, Display, TEXT("TRP_ZONES_COMPLETE"));
+            FPlatformMisc::RequestExit(false);
+            return true;
+        }
+    }
+    if (!CreateBand()) return false;
     Display = MakeUnique<FFitDisplay>();
     if (!Display->Setup(World,*Model,*Sim)) return false;
     FString Dir;
@@ -90,7 +121,7 @@ bool StartScene(UWorld* World, const FString& File)
     }
     else
     {
-        for (int32 I=0; I<60; ++I) Sim->Step(30);
+        for (int32 I=0; I<60; ++I) Sim->Step(Display->Base);
         Display->UpdateMesh(*Model,*Sim);
         Viewport = World->GetGameViewport();
         Panel = AddFitPanel(World,Display.Get());
@@ -103,10 +134,23 @@ bool StartScene(UWorld* World, const FString& File)
 void TickScene(UWorld* World, float Seconds)
 {
     if (!Panel || IsEngineExitRequested()) return;
+    if (Display->Region>=0 && Display->Region!=Model->Active)
+    {
+        Model->Select(Display->Region);
+        if (!CreateBand() || !Display->Rebind(*Model))
+        {
+            UE_LOG(LogTemp,Error,TEXT("TRP_REGION_SWITCH_FAILED"));
+            FPlatformMisc::RequestExitWithStatus(false,1);
+            return;
+        }
+        Display->View(Display->Arm);
+        UE_LOG(LogTemp,Display,TEXT("TRP_REGION_ACTIVE %d moving=%d"),Model->Active,Display->Moving.Num());
+    }
     static float Accumulator = 0;
     Accumulator = FMath::Min(Accumulator + Seconds, Dt*6);
     if (Accumulator >= Dt)
     {
+        if (Display->Region>=0) Sim->SetDrive(Display->Drive);
         while (Accumulator >= Dt)
         {
             Sim->Step(NextSize(Sim->SizeCm(),Display->Target));
@@ -121,6 +165,19 @@ void TickScene(UWorld* World, float Seconds)
     {
         static int32 Frame = 0;
         ++Frame;
+        if (Display->Region>=0)
+        {
+            if (Frame==7) FScreenshotRequest::RequestScreenshot(Preview/TEXT("body.png"),true,false);
+            if (Frame>=9)
+            {
+                const int32 Phase=(Frame-9)%19, Index=(Frame-9)/19;
+                if (Index>=5) { FPlatformMisc::RequestExit(false); return; }
+                if (!Phase) { Display->Region=Index; Display->View(true); }
+                if (Phase==2) Display->Target=Display->Minimum();
+                if (Phase==16) FScreenshotRequest::RequestScreenshot(Preview/FString::Printf(TEXT("zone%d.png"),Index),true,false);
+            }
+            return;
+        }
         if (Frame==10 || Frame==26)
             FScreenshotRequest::RequestScreenshot(Preview/(Frame==10 ? TEXT("body.png") : TEXT("arm.png")),true,false);
         if (Frame==13) { Display->View(true); Display->Target=27; }

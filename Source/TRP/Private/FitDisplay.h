@@ -22,6 +22,12 @@ struct FFitDisplay
     };
     FSection Parts[7];
     int32 BandStart = 0;
+    int32 Region = -1;
+    float Base = 30, Drive = .74f;
+    bool Rebind(const FSceneModel& Model);
+    float Minimum() const { return Region<0 ? 26.f : FMath::CeilToFloat(Base*.82f*10)/10; }
+    float Maximum() const { return Region<0 ? 32.f : FMath::FloorToFloat(Base*1.06f*10)/10; }
+    void ResetFit() { Target=Base; Drive=.74f; View(Arm); }
     bool Setup(UWorld* World, const FSceneModel& Model, const FCuffSimulation& Sim);
     void UpdateMesh(const FSceneModel& Model, const FCuffSimulation& Sim, bool First = false);
     void UpdateCamera(UWorld* World, const FSceneModel& Model);

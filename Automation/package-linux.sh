@@ -6,6 +6,14 @@ source Automation/result-directory.sh
 label=TRP_Linux_x64_CubeDrop
 root=G0-08
 fit=false
+zones=false
+if [[ ${1:-} == --zones ]]; then
+    zones=true
+    fit=true
+    root=SkinZones
+    label=TRP_Linux_x64_Anny_A_Five_Regions_ChaosCloth
+    shift
+fi
 if [[ ${1:-} == --fit ]]; then
     fit=true
     root=CuffScene
@@ -31,10 +39,14 @@ for path in sorted(pathlib.Path(sys.argv[1]).glob("*.json")):
 PY
     exit 0
 fi
-if (( $# )); then echo 'Usage: package-linux.sh [--fit] [--plan]' >&2; exit 2; fi
+if (( $# )); then echo 'Usage: package-linux.sh [--fit | --zones] [--plan]' >&2; exit 2; fi
 ./Automation/build.sh
 if $fit; then
-    ./Automation/fit-check.sh >"$out/fit.log"
+    if $zones; then
+        ./Automation/skin-check.sh >"$out/fit.log"
+    else
+        ./Automation/fit-check.sh >"$out/fit.log"
+    fi
     data=$(head -n1 "$out/fit.log")
 fi
 "$batch/RunUAT.sh" -NoCompileUAT -NoCompile BuildCookRun -project="$PWD/TRP.uproject" \
@@ -47,7 +59,12 @@ test -f "$out/Linux/TRP.sh"
 chmod +x "$out/Linux/TRP.sh"
 cp Automation/check-linux.sh "$out/Linux/check-linux.sh"
 if $fit; then
-    cp "$data/Anny.trp" Experiments/CuffScene/{Anny.sh,README.md} "$out/Linux/"
+    cp "$data/Anny.trp" "$out/Linux/"
+    if $zones; then
+        cp "$data/Anny.zones" Experiments/SkinZones/{Anny.sh,README.md} "$out/Linux/"
+    else
+        cp Experiments/CuffScene/{Anny.sh,README.md} "$out/Linux/"
+    fi
     mkdir -p "$out/Linux/Licenses"
     cp .venv-anny/lib/python*/site-packages/anny-*.dist-info/licenses/LICENSE "$out/Linux/Licenses/Anny.txt"
     cp .venv-anny/lib/python*/site-packages/anny/data/mpfb2/LICENSE.md "$out/Linux/Licenses/MakeHuman.md"
@@ -69,8 +86,14 @@ fi
         mkdir check
         env -u LD_LIBRARY_PATH timeout 180 ./Linux/Anny.sh -nullrhi -unattended -stdout -FullStdOutLogOutput \
             "-TRPFitCheck=$PWD/check" > check/run.log 2>&1
-        grep -F TRP_FIT_CHECK_COMPLETE check/run.log
-        "$OLDPWD/.venv-anny/bin/python" "$OLDPWD/Automation/fit-report.py" check > check/summary.txt
+        if $zones; then
+            grep -F TRP_ZONES_COMPLETE check/run.log
+            (cd check && sha256sum *.f32 > SHA256SUMS)
+            OMP_NUM_THREADS=6 "$OLDPWD/.venv-anny/bin/python" "$OLDPWD/Automation/skin-report.py" check > check/summary.txt
+        else
+            grep -F TRP_FIT_CHECK_COMPLETE check/run.log
+            "$OLDPWD/.venv-anny/bin/python" "$OLDPWD/Automation/fit-report.py" check > check/summary.txt
+        fi
         grep -Fq 'LogExit: Exiting.' check/run.log
         if grep -m4 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' check/run.log; then exit 1; fi
     else

@@ -46,15 +46,17 @@ struct Tri {
         return false;
     }
 };
-struct Patch {Box box; Tri faces[12];};
-vector<Patch> surface(const float* x,int first,int rows) {
+struct Patch {Box box; Tri faces[32]; int size=0;};
+vector<Patch> surface(const float* x,int first,int rows,int sides=24) {
+    const int span=sides/4;
     vector<Patch> patches((rows-1)*4);
-    for(int r=0;r<rows-1;r++) for(int i=0;i<24;i++) {
-        int a=(r+first)*24+i, b=(r+first)*24+(i+1)%24;
-        int ids[]={a,b,b+24,a,b+24,a+24};
-        auto& group=patches[4*r+i/6];
+    for(int r=0;r<rows-1;r++) for(int i=0;i<sides;i++) {
+        int a=(r+first)*sides+i, b=(r+first)*sides+(i+1)%sides;
+        int ids[]={a,b,b+sides,a,b+sides,a+sides};
+        auto& group=patches[4*r+i/span];
+        group.size=2*span;
         for(int j=0;j<6;j++) {
-            auto& tri=group.faces[2*(i%6)+j/3];
+            auto& tri=group.faces[2*(i%span)+j/3];
             int k=ids[j];
             V v{x[k*3],x[k*3+1],x[k*3+2]};
             tri.index[j%3]=k;
@@ -70,27 +72,31 @@ int pairs(const vector<Patch>& a,const vector<Patch>& b) {
     bool same=&a==&b;
     for(const auto& s:a) for(const auto& t:b) {
         if((same && &s>&t) || !s.box.overlaps(t.box)) continue;
-        for(auto& f:s.faces) if(f.box.overlaps(t.box))
-            for(auto& g:t.faces) if((&s!=&t || &f<&g) && f.intersects(g,same)) ++count;
+        for(int i=0;i<s.size;i++) if(s.faces[i].box.overlaps(t.box))
+            for(int j=(&s==&t?i+1:0);j<t.size;j++) if(s.faces[i].intersects(t.faces[j],same)) ++count;
     }
     return count;
 }
 int main(int argc,char** argv) {
     const bool layers=argc>1 && strcmp(argv[1],"--layers")==0;
-    for(int arg=layers?2:1;arg<argc;arg++) {
+    const bool zones=argc>1 && strcmp(argv[1],"--zones")==0;
+    const int frames=zones?421:356;
+    for(int arg=(layers||zones)?2:1;arg<argc;arg++) {
         FILE* file=fopen(argv[arg],"rb");
         if(!file || fseek(file,0,SEEK_END)) return 1;
         const bool inner=layers && ftell(file)==356*1704*3*sizeof(float);
+        const int cols=zones && ftell(file)==421*18*64*3*sizeof(float)?64:32;
         rewind(file);
-        const int stride=(inner?1704:1200)*3;
-        vector<float> points(356*stride);
+        const int stride=(zones?18*cols:inner?1704:1200)*3;
+        vector<float> points(frames*stride);
         if(!file || fread(points.data(),sizeof(float),points.size(),file)!=points.size() || fgetc(file)!=EOF) return 1;
         fclose(file);
-        array<array<int,6>,356> result{};
+        vector<array<int,6>> result(frames);
         #pragma omp parallel for
-        for(int frame=0;frame<356;frame++) {
+        for(int frame=0;frame<frames;frame++) {
             auto data=&points[frame*stride];
-            auto skin=surface(data,0,29), cloth=surface(data,29,21);
+            auto skin=zones?surface(data,0,13,cols):surface(data,0,29);
+            auto cloth=zones?surface(data,13,5,cols):surface(data,29,21);
             result[frame]={pairs(skin,cloth),pairs(cloth,cloth),pairs(skin,skin)};
             if(inner) {
                 auto liner=surface(data,50,21);

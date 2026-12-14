@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source Automation/ue-env.sh
+source Automation/result-directory.sh
+src=$(realpath "$1")
+out=$(trp_result_directory "$PWD/Artifacts/SkinZones" "Anny_A_WholeBody_Waist_ChaosCloth_645mm")
+echo "$out"
+cp "$src"/{Anny.zones,Anny.trp,input.txt} "$out/"
+.venv-anny/bin/python Automation/skin-whole.py "$(cat "$out/input.txt")" "$out" | tee "$out/model.log"
+timeout --kill-after=15s 300 "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/TRP.uproject" -game \
+    "-TRPFit=$out/Anny.trp" "-TRPWhole=$out" -nullrhi -nosound -unattended -nosplash -nop4 -NoCrashDialog \
+    -stdout -FullStdOutLogOutput -NoLogTimes -NoZenAutoLaunch "-ddc=(Local)" -LocalDataCachePath="$PWD/DerivedDataCache" \
+    "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False" > "$out/run.log" 2>&1
+grep -F TRP_WHOLE "$out/run.log"
+grep -Fq TRP_WHOLE_COMPLETE "$out/run.log"
+grep -Fq 'LogExit: Exiting.' "$out/run.log"
+if grep -m4 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:|too large dx size)' "$out/run.log"; then exit 1; fi
+(cd "$out" && sha256sum Anny.* *.bin *.raw > SHA256SUMS)

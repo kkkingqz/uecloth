@@ -24,7 +24,7 @@ def cross2(a, b):
     return a[..., 0]*b[..., 1] - a[..., 1]*b[..., 0]
 
 
-def arm(vertices, faces, shoulder, elbow):
+def arm(vertices, faces, shoulder, elbow, *, envelope=False):
     """Intersect the original triangles with planes then rays. Units are cm."""
     center = (shoulder + elbow) / 2
     up = shoulder - elbow
@@ -76,7 +76,13 @@ def arm(vertices, faces, shoulder, elbow):
                 if len(neighbors) != 2:
                     raise ValueError(f"Open contour at {y} cm")
                 pending.extend(neighbors)
-        if not closed.issuperset(hits.argmin(1)) or not np.all(
+        if envelope:
+            # A belt spans the navel and spinal groove. Trace only the torso loop.
+            ids = sorted(closed)
+            radius = np.where(valid[:,ids], distance[:,ids], -np.inf).max(axis=1)
+            if not np.isfinite(radius).all():
+                raise ValueError(f"Incomplete torso at {y} cm")
+        elif not closed.issuperset(hits.argmin(1)) or not np.all(
                 valid[:, list(closed)].sum(1) == 1):
             raise ValueError(f"Arm is not a single radial contour at {y} cm")
         perimeters.append(np.linalg.norm(edge[sorted(closed)], axis=1).sum())

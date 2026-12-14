@@ -1,4 +1,5 @@
 #include "CuffSimulation.h"
+#include "Chaos/PBDAnimDriveConstraint.h"
 #include "ChaosCloth/ChaosClothConfig.h"
 #include "ClothMesh.h"
 #include "ChaosCloth/ChaosClothingSimulationCloth.h"
@@ -20,7 +21,8 @@ struct FCuffSimulation::FImpl
     {
         auto* Settings = NewObject<UChaosClothConfig>();
         Settings->bUseSelfCollisions = Trial.Contact;
-        Settings->SelfCollisionThickness = 0.1f;
+        const bool Torso = Mesh.Cols > Sides;
+        Settings->SelfCollisionThickness = Torso ? .15f : .1f;
         Settings->SelfCollisionFriction = 0.5f;
         Settings->AnimDriveStiffness = {0.f, 0.74f};
         Settings->AnimDriveDamping = {0.f, 0.f};
@@ -48,13 +50,14 @@ struct FCuffSimulation::FImpl
         if (Id == INDEX_NONE) return;
         auto X = Solver->GetParticleXsView(Id);
         auto P = Solver->GetParticlePandInvMsView(Id);
-        if (X.Num() != SkinCount + BandCount) return;
+        const int32 SkinSize=SkinRows*Mesh.Cols, BandSize=BandRows*Mesh.Cols;
+        if (X.Num() != SkinSize + BandSize) return;
         // Stretch the relaxed band over the arm just once, after rest shape setup.
-        for (int32 I = 0; I < BandCount; ++I)
+        for (int32 I = 0; I < BandSize; ++I)
         {
-            const auto Surface = Trial.ArmPoint(I + (SkinCount - BandCount) / 2);
-            const FVector3f X0 = Surface + Surface.GetSafeNormal2D() * (StartRadius - ArmRadius);
-            P[SkinCount + I].P = X[SkinCount + I] = X0;
+            const auto Surface = Trial.ArmPoint(I + (SkinSize - BandSize) / 2);
+            const FVector3f X0 = Surface + Surface.GetSafeNormal2D() * (Torso ? .4f : StartRadius - ArmRadius);
+            P[SkinSize + I].P = X[SkinSize + I] = X0;
         }
         Ready = true;
     }
@@ -74,6 +77,12 @@ TConstArrayView<FVector3f> FCuffSimulation::Positions() const
     return Impl->Snapshot;
 }
 
+void FCuffSimulation::SetDrive(float Strength)
+{
+    Impl->Config.GetProperties().SetWeightedFloatValue(
+        Chaos::Softs::FPBDAnimDriveConstraint::AnimDriveStiffnessName, FVector2f(0, Strength));
+}
+
 void FCuffSimulation::Step(float RequestedCm)
 {
     if (RequestedCm != Size)
@@ -88,10 +97,11 @@ void FCuffSimulation::Step(float RequestedCm)
 float FCuffSimulation::PerimeterCm() const
 {
     const auto X = Positions();
-    const int32 Base = SkinCount + BandRows / 2 * Sides;
+    const int32 Cols = Impl->Mesh.Cols;
+    const int32 Base = (SkinRows + BandRows / 2) * Cols;
     float Length = 0;
-    for (int32 I = 0; I < Sides; ++I)
-        Length += FVector3f::Distance(X[Base + I], X[Base + (I + 1) % Sides]);
+    for (int32 I = 0; I < Cols; ++I)
+        Length += FVector3f::Distance(X[Base + I], X[Base + (I + 1) % Cols]);
     return Length;
 }
 

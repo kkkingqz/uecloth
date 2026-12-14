@@ -5,7 +5,13 @@ from pathlib import Path
 import numpy as np
 import swimwear
 
-source, output = map(Path, sys.argv[1:])
+source, output = map(Path, sys.argv[1:3])
+zones = []
+if len(sys.argv)>3:
+    with open(sys.argv[3],'rb') as stream:
+        for cols in (32,32,32,64,64):
+            zones.append(np.fromfile(stream,'<f4',(13*cols+4)*3).reshape(-1,3))
+        assert not stream.read()
 a = np.load(source / "base.npz")
 v = a["vertices_cm"].copy()
 topology = np.load(source / "topology.npz")
@@ -32,6 +38,10 @@ if not women:
 for _ in range(3):
     local = (v-center) @ axes.T
     near = (np.abs(local[:, 2]) < 11) & (np.linalg.norm(local[:, :2], axis=1) < 9.5)
+    for zone in zones:
+        ue = v*[-1,1,1]-[0,0,v[:,2].min()]
+        loc = (ue-zone[0]) @ zone[1:4].T
+        near |= (abs(loc[:,2])<7.5)&(np.linalg.norm(loc[:,:2],axis=1)<np.linalg.norm(zone[4:,:2],axis=1).max()+1)
     pts = v.tolist()
     mids, result = {}, []
     for tri in faces:

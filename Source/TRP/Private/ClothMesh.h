@@ -13,11 +13,13 @@ struct FMesh final : Chaos::FClothingSimulationMesh
     TArray<int32> MorphIndices;
     TArray<FString> Names{TEXT("CuffSize")};
 
+    int32 Cols = Sides;
+    float OffsetZ = 6;
     void Resize(float Cm)
     {
-        const float Radius = Cm / (2 * Sides * FMath::Sin(UE_PI / Sides));
-        for (int32 I = 0; I < BandCount; ++I)
-            Deltas[I] = Point(I, BandRows, Radius) + FVector3f(0, 0, 6) - Points[SkinCount + I];
+        const float Radius = Cm / (2 * Cols * FMath::Sin(UE_PI / Cols));
+        for (int32 I = 0; I < (BandRows*Cols); ++I)
+            Deltas[I] = Point(I, BandRows, Radius, Cols) + FVector3f(0, 0, OffsetZ) - Points[(SkinRows*Cols) + I];
     }
     int32 FindMorphTargetByName(int32, const FString& Name) const override { return Names.IndexOfByKey(Name); }
     TConstArrayView<FString> GetAllMorphTargetNames(int32) const override { return Names; }
@@ -33,32 +35,34 @@ struct FMesh final : Chaos::FClothingSimulationMesh
     FMesh() : FClothingSimulationMesh(TEXT("TRP Sleeve")) {}
     explicit FMesh(const FTrial& Trial) : FClothingSimulationMesh(TEXT("TRP Cuff"))
     {
+        Cols = Trial.Columns();
+        if (Trial.Region) OffsetZ = 18;
         AddSheet(Trial, SkinRows, true);
         AddSheet(Trial, BandRows, false);
-        Deltas.SetNumZeroed(BandCount);
-        NormalDeltas.SetNumZeroed(BandCount);
-        for (int32 I = 0; I < BandCount; ++I) MorphIndices.Add(SkinCount + I);
+        Deltas.SetNumZeroed((BandRows*Cols));
+        NormalDeltas.SetNumZeroed((BandRows*Cols));
+        for (int32 I = 0; I < (BandRows*Cols); ++I) MorphIndices.Add((SkinRows*Cols) + I);
     }
     void AddSheet(const FTrial& Trial, int32 Rows, bool bArm)
     {
         const int32 Offset = Points.Num();
-        for (int32 I = 0; I < Rows * Sides; ++I)
+        for (int32 I = 0; I < Rows * Cols; ++I)
         {
             // Keep the two relaxed surfaces apart for the reference collision filter.
-            Points.Add(bArm ? Trial.ArmPoint(I) : Point(I, Rows, Trial.Radius()) + FVector3f(0, 0, 6));
-            Normals.Add(Point(I % Sides, 1, 1));
-            const bool Fixed = bArm && (I / Sides == 0 || I / Sides == Rows - 1);
-            Limits.Add(Fixed ? 0.f : 10.f);
+            Points.Add(bArm ? Trial.ArmPoint(I) : Point(I, Rows, Trial.Radius(), Cols) + FVector3f(0, 0, OffsetZ));
+            Normals.Add(Point(I % Cols, 1, 1, Cols));
+            const bool Fixed = bArm && (I / Cols == 0 || I / Cols == Rows - 1);
+            Limits.Add(Fixed ? 0.f : (Trial.Region && !bArm ? 40.f : 10.f));
             Drive.Add(bArm ? 1.f : 0.f);
             auto& Bone = Bones.AddDefaulted_GetRef();
             Bone.NumInfluences = 1;
             Bone.BoneIndices[0] = 0;
             Bone.BoneWeights[0] = 1;
-            if (I / Sides < Rows - 1)
+            if (I / Cols < Rows - 1)
             {
                 const uint32 A = Offset + I;
-                const uint32 B = (I % Sides == Sides - 1) ? A + 1 - Sides : A + 1;
-                Indices.Append({A, B, B + Sides, A, B + Sides, A + Sides});
+                const uint32 B = (I % Cols == Cols - 1) ? A + 1 - Cols : A + 1;
+                Indices.Append({A, B, B + uint32(Cols), A, B + uint32(Cols), A + uint32(Cols)});
             }
         }
     }
