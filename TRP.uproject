@@ -4,6 +4,8 @@
     "Description": "Technology Research Prototype",
     "Plugins": [
         { "Name": "TRPDrop", "Enabled": true },
+        { "Name": "ChaosCloth", "Enabled": true, "TargetAllowList": ["Editor"] },
+        { "Name": "ChaosFlesh", "Enabled": true, "TargetAllowList": ["Editor"] },
         { "Name": "AndroidFileServer", "Enabled": false }
     ],
     "Modules": [

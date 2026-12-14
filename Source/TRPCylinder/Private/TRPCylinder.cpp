@@ -205,17 +205,20 @@ bool Capture(const FString& Path)
 }
 }
 
+namespace TRPNative { bool Capture(const FString& Dir); }
 namespace TRPCuff { bool Capture(const FString& Dir); }
 
 class FTRPCylinderModule final : public IModuleInterface
 {
     FString Path;
     bool bCuff = false;
+    bool bNative = false;
 public:
     virtual void StartupModule() override
     {
         bCuff = FParse::Value(FCommandLine::Get(), TEXT("TRPCuff="), Path);
-        if (bCuff || FParse::Value(FCommandLine::Get(), TEXT("TRPCylinder="), Path))
+        bNative = FParse::Value(FCommandLine::Get(), TEXT("TRPNative="), Path);
+        if (bNative || bCuff || FParse::Value(FCommandLine::Get(), TEXT("TRPCylinder="), Path))
             FWorldDelegates::OnWorldTickStart.AddRaw(this, &FTRPCylinderModule::Run);
     }
     virtual void ShutdownModule() override
@@ -225,8 +228,8 @@ public:
     void Run(UWorld* World, ELevelTick, float)
     {
         if (!World || !World->IsGameWorld() || !World->HasBegunPlay() || IsEngineExitRequested()) return;
-        const bool bOK = bCuff ? TRPCuff::Capture(Path) : TRPCylinder::Capture(Path);
-        UE_LOG(LogTemp, Display, TEXT("TRP_%s_%s"), bCuff ? TEXT("CUFF") : TEXT("CYLINDER"),
+        const bool bOK = bNative ? TRPNative::Capture(Path) : bCuff ? TRPCuff::Capture(Path) : TRPCylinder::Capture(Path);
+        UE_LOG(LogTemp, Display, TEXT("TRP_%s_%s"), bNative ? TEXT("NATIVE") : bCuff ? TEXT("CUFF") : TEXT("CYLINDER"),
             bOK ? TEXT("COMPLETE") : TEXT("FAILED"));
         FPlatformMisc::RequestExitWithStatus(false, bOK ? 0 : 1);
     }

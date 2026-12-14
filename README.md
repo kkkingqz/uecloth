@@ -4,9 +4,9 @@
 
 [План](Docs/Plan/TRP_Plan.md) · [Проверки G0](Docs/Plan/TRP_D_Agents.md) · [Среда](Docs/Decisions/001-g0.md) · [Запуск](Docs/Reports/G0-01-02.md) · [Результаты падения](Docs/Reports/G0-03-05.md)
 
-[Опыт с оболочкой и полосой](Experiments/Cylinder/README.md) · [Результаты сравнения](Docs/Reports/Cylinder.md) · [Запланированная проверка Flesh и Cloth](Tasks/FleshCloth.md)
+[Опыт с оболочкой и полосой](Experiments/Cylinder/README.md) · [Результаты сравнения](Docs/Reports/Cylinder.md) · [План проверки Flesh и Cloth](Tasks/FleshCloth.md)
 
-[Геометрия Anny и материалы плеча](Experiments/Anny/README.md) · [Проверка сечений](Docs/Reports/Anny.md) · [Опыты с манжетой в UE](Docs/Reports/Cuff.md) · [Перераспределение объёма под манжетой](Docs/Reports/CuffVolume.md) · [Изменение размера манжеты](Docs/Reports/CuffDensity.md)
+[Геометрия Anny и материалы плеча](Experiments/Anny/README.md) · [Проверка сечений](Docs/Reports/Anny.md) · [Опыты с манжетой в UE](Docs/Reports/Cuff.md) · [Перераспределение объёма под манжетой](Docs/Reports/CuffVolume.md) · [Изменение размера манжеты](Docs/Reports/CuffDensity.md) · [Штатные Chaos Cloth и Chaos Flesh](Docs/Reports/NativeCuff.md)
 
 ## Сборка и проверка на хосте
 
