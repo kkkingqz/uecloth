@@ -8,6 +8,8 @@
 
 [Геометрия Anny и материалы плеча](Experiments/Anny/README.md) · [Проверка сечений](Docs/Reports/Anny.md) · [Опыты с манжетой в UE](Docs/Reports/Cuff.md) · [Перераспределение объёма под манжетой](Docs/Reports/CuffVolume.md) · [Изменение размера манжеты](Docs/Reports/CuffDensity.md) · [Штатные Chaos Cloth и Chaos Flesh](Docs/Reports/NativeCuff.md)
 
+[Примерка Anny в полный рост](Docs/Reports/CuffScene.md) · [Управление сценой и ползунком](Experiments/CuffScene/README.md)
+
 ## Сборка и проверка на хосте
 
 Требуется уже собранный UnrealEditor со штатным SDK Linux. Путь по умолчанию — `$HOME/UE5/UnrealEngine-5.9.0`. Для другой копии той же версии задай `UE_ROOT`. Число параллельных задач по умолчанию равно четырём, настройка через `TRP_JOBS`.
