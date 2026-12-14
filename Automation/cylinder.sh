@@ -2,8 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source Automation/ue-env.sh
-out="$PWD/Artifacts/Cylinder/$(date -u +%Y%m%dT%H%M%S%NZ)"
-mkdir -p "$out"
+source Automation/result-directory.sh
+out=$(trp_result_directory "$PWD/Artifacts/Cylinder" "Chaos_Cylinder_Band")
 echo "$out"
 {
     git rev-parse HEAD

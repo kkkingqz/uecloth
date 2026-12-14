@@ -4,8 +4,15 @@ cd "$(dirname "$0")/.."
 if (( $# > 1 )); then echo "Usage: $0 [cuff.json]" >&2; exit 2; fi
 config=${1:-Experiments/Anny/cuff.json}
 python="$PWD/.venv-anny/bin/python"
-out="$PWD/Artifacts/Anny/$(date -u +%Y%m%dT%H%M%S%NZ)"
-mkdir -p "$out"
+source Automation/result-directory.sh
+size=$("$python" - "$config" <<'PYTHON'
+import json, sys
+with open(sys.argv[1]) as source:
+    config = json.load(source)
+print(f"{float(config['rest_perimeter_cm']):g}x{float(config['width_cm']):g}cm")
+PYTHON
+)
+out=$(trp_result_directory "$PWD/Artifacts/Anny" "Anny_Arm_Cuff_$size")
 echo "$out"
 {
     "$python" --version
