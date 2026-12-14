@@ -4,6 +4,8 @@
 
 [План](Docs/Plan/TRP_Plan.md) · [Проверки G0](Docs/Plan/TRP_D_Agents.md) · [Среда](Docs/Decisions/001-g0.md) · [Запуск](Docs/Reports/G0-01-02.md) · [Результаты падения](Docs/Reports/G0-03-05.md)
 
+[Опыт с оболочкой и полосой](Experiments/Cylinder/README.md) · [Результаты сравнения](Docs/Reports/Cylinder.md) · [Запланированная проверка Flesh и Cloth](Tasks/FleshCloth.md)
+
 ## Сборка и проверка на хосте
 
 Требуется уже собранный UnrealEditor со штатным SDK Linux. Путь по умолчанию — `$HOME/UE5/UnrealEngine-5.9.0`. Для другой копии той же версии задай `UE_ROOT`. Число параллельных задач по умолчанию равно четырём, настройка через `TRP_JOBS`.

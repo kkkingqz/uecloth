@@ -7,6 +7,7 @@
         { "Name": "AndroidFileServer", "Enabled": false }
     ],
     "Modules": [
+        { "Name": "TRPCylinder", "Type": "UncookedOnly", "LoadingPhase": "Default" },
         { "Name": "TRP", "Type": "Runtime", "LoadingPhase": "Default" }
     ]
 }
