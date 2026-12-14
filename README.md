@@ -6,7 +6,7 @@
 
 [Опыт с оболочкой и полосой](Experiments/Cylinder/README.md) · [Результаты сравнения](Docs/Reports/Cylinder.md) · [Запланированная проверка Flesh и Cloth](Tasks/FleshCloth.md)
 
-[Геометрия Anny и материалы плеча](Experiments/Anny/README.md) · [Проверка сечений](Docs/Reports/Anny.md) · [Опыты с манжетой в UE](Docs/Reports/Cuff.md)
+[Геометрия Anny и материалы плеча](Experiments/Anny/README.md) · [Проверка сечений](Docs/Reports/Anny.md) · [Опыты с манжетой в UE](Docs/Reports/Cuff.md) · [Перераспределение объёма под манжетой](Docs/Reports/CuffVolume.md)
 
 ## Сборка и проверка на хосте
 

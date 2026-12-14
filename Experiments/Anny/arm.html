@@ -164,15 +164,18 @@ async function start() {
     const panel=$('plot');
     const active=runs[Number($('case').value)||0];
     const matches=runs.filter(run=>run.gap===active.gap&&run.cuff.rest_perimeter_cm===active.cuff.rest_perimeter_cm);
+    const varySigma=matches.length>1&&matches.every(run=>run.volume===active.volume);
+    const color=run=>varySigma ? Object.values(colors)[matches.indexOf(run)%4] : colors[run.volume];
+    const key=run=>varySigma ? 'σ '+run.sigma+' мм' : labels[run.volume];
     const drawOrder=matches.filter(run=>run!==active).concat(active);
     const curves=drawOrder.map(run=>{
       const selected=run===active;
       const profile=run.shapes[$('shape').value].frames[$('support').value+'-'+$('step').value].profile;
       const points=profile.map((v,j)=>(54+540*j/(ny-1))+','+(88-v*58/extent)).join(' ');
-      return `<polyline points="${points}" fill="none" stroke="${colors[run.volume]}" stroke-width="${selected?3:1.9}" stroke-dasharray="${selected?'none':'5 3'}"/>`;
+      return `<polyline points="${points}" fill="none" stroke="${color(run)}" stroke-width="${selected?3:1.9}" stroke-dasharray="${selected?'none':'5 3'}"/>`;
     }).join('');
     const legend=matches.map((run,i)=>
-      `<text x="${54+i*140}" y="197" fill="${colors[run.volume]}" font-weight="${run===active?700:400}" font-size="15">${run===active?'● ':'○ '}${labels[run.volume]}</text>`
+      `<text x="${54+i*140}" y="197" fill="${color(run)}" font-weight="${run===active?700:400}" font-size="15">${run===active?'● ':'○ '}${key(run)}</text>`
     ).join('');
     const width=540*model.cuff.width_cm/12;
     const max=String(extent).replace('.',',');
