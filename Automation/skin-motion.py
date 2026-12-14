@@ -3,6 +3,8 @@ import runpy, sys
 from pathlib import Path
 import numpy as np
 
+angle=float(sys.argv.pop()) if len(sys.argv)==4 else 65.
+if not 0<=angle<=90: raise ValueError('Expected an elbow angle between 0 and 90 degrees')
 base=runpy.run_path(str(Path(__file__).with_name('skin-whole.py')))
 src,out=map(Path,sys.argv[1:])
 data,top,keep=base['body'],base['top'],base['keep']
@@ -28,9 +30,12 @@ X,Y,Z=np.eye(3)
 upper,elbow,wrist=(heads[index(n+'.L')] for n in ('upperarm01','lowerarm01','wrist'))
 axis=np.cross(elbow-upper,wrist-elbow)
 axis/=np.linalg.norm(axis)
+u,v=elbow-upper,wrist-elbow
+rest_angle=np.rad2deg(np.arccos((u@v)/(np.linalg.norm(u)*np.linalg.norm(v))))
+print('elbow flexion degrees, rest and additional',round(rest_angle,2),angle)
 rotations={f'spine0{5-i}':[(Y,bend*a),(Z,twist*b)] for i,(a,b) in enumerate(
     [(6,3),(8,6),(7,9),(5,8),(2,4)])}
-rotations.update({'lowerarm01.L':[(axis,65*flex)],'upperleg01.L':[(Y,-32*flex)],
+rotations.update({'lowerarm01.L':[(axis,angle*flex)],'upperleg01.L':[(Y,-32*flex)],
                   'lowerleg01.L':[(Y,58*flex)]})
 def rotate(axis,degrees,p):
     x,y,z=axis

@@ -28,6 +28,13 @@ def trace(name):
     pairs=np.loadtxt(out/(name+'.csv'),delimiter=',')
     assert pairs.shape==(721,7)
     print(name,'frames with crossings (waist, forearm, thigh, three self, between)',(pairs>0).sum(0))
+    with (out/(name+'-self.csv')).open('w') as f:
+        subprocess.run(['./inspect',name+'.raw','--skin'],cwd=out,stdout=f,check=True)
+    hits=np.loadtxt(out/(name+'-self.csv'),delimiter=',',dtype=int).reshape(-1,3)
+    initial=set(map(tuple,hits[hits[:,0]==0,1:]))
+    extra=[frame for frame,a,b in hits if (a,b) not in initial]
+    print(name,'skin pairs in rest',len(initial),'frames with new pairs',len(set(extra)),
+          'range',(int(min(extra)),int(max(extra))) if extra else None)
     return x
 control=trace('control')
 test=trace('belt')

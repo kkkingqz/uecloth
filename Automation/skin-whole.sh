@@ -6,16 +6,20 @@ source Automation/result-directory.sh
 src=$(realpath "$1")
 mode=whole
 args=()
+controls=()
 if [[ ${2:-} == --motion ]]; then
     mode=motion
     args=(-TRPMotion)
-    out=$(trp_result_directory "$PWD/Artifacts/SkinMotion" "Anny_A_Bend_Twist_Arm_Leg_Three_Bands")
+    angle=${3:-65}
+    [[ $angle =~ ^[0-9]+([.][0-9]+)?$ ]] || exit 2
+    controls=("$angle")
+    out=$(trp_result_directory "$PWD/Artifacts/SkinMotion" "Anny_A_Bend_Twist_Arm_Leg_Three_Bands_Elbow_${angle}deg")
 else
     out=$(trp_result_directory "$PWD/Artifacts/SkinZones" "Anny_A_WholeBody_Waist_ChaosCloth_645mm")
 fi
 echo "$out"
 cp "$src"/{Anny.zones,Anny.trp,input.txt} "$out/"
-.venv-anny/bin/python "Automation/skin-$mode.py" "$(cat "$out/input.txt")" "$out" | tee "$out/model.log"
+.venv-anny/bin/python "Automation/skin-$mode.py" "$(cat "$out/input.txt")" "$out" "${controls[@]}" | tee "$out/model.log"
 timeout --kill-after=15s 300 "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/TRP.uproject" -game \
     "-TRPFit=$out/Anny.trp" "-TRPWhole=$out" "${args[@]}" -nullrhi -nosound -unattended -nosplash -nop4 -NoCrashDialog \
     -stdout -FullStdOutLogOutput -NoLogTimes -NoZenAutoLaunch "-ddc=(Local)" -LocalDataCachePath="$PWD/DerivedDataCache" \
