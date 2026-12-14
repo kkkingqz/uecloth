@@ -13,7 +13,7 @@ if [[ ${1:-} == --model ]]; then
     exit
 fi
 (( $# == 0 )) || exit 2
-out=$(trp_result_directory "$PWD/Artifacts/AnnyWomen" "Anny_Age25_Female_Fit_Profiles_A_to_E")
+out=$(trp_result_directory "$PWD/Artifacts/AnnyWomen" "Anny_Age25_Two_Piece_Swimwear_A_to_E")
 echo "$out"
 export OPENBLAS_NUM_THREADS=1
 {

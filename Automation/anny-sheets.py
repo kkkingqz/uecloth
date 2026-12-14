@@ -1,5 +1,7 @@
 """Draw the 3D fit models with the same clothing, hairstyle, camera and lighting."""
 from pathlib import Path
+from functools import lru_cache
+import swimwear
 import ctypes as ct
 import json
 import sys
@@ -21,44 +23,36 @@ muted='#496274'
 def font(pt,bold=False):
     return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans'+('-Bold' if bold else '')+'.ttf',pt)
 
+@lru_cache(maxsize=5)
+def dressed(letter):
+    data=np.load(root/(letter+'.npz'))
+    labels=list(top['labels'])
+    idx,w=top['indices'],top['weights']
+    arm=(((idx>=48)&(idx<=71)|(idx>=74)&(idx<=97))*w).sum(1)
+    eye_bones=[labels.index(l) for l in ('eye.L','eye.R')]
+    eyes=(np.isin(idx,eye_bones)*w).sum(1)>.9
+    pts=np.column_stack([data['vertices_cm'],arm,eyes])
+    pts,tris=swimwear.surface(pts,top['faces'].astype(int),data,labels)
+    tris[tris[:,3]!=0,3]+=3
+    tris[(pts[tris[:,:3],4]>.9).all(1),3]=2
+    return pts,tris
+
 def build(letter,lower):
     data=np.load(root/(letter+'.npz'))
     raw=data['vertices_cm']
-    idx=top['indices']
-    faces=top['faces'].astype(int)
     heads=data['bone_heads_cm']
     joint=lambda name:heads[list(top['labels']).index(name)]
     eye=joint('eye.L')
     scale=(raw[:,2].max()-eye[2])/10.87
     ground=raw[:,2].min()
-    waist=float(data['waist_z'])
     shoulder=joint('upperarm01.L')
-    shape=np.array([*eye,scale,waist,joint('neck01')[2],joint('foot.L')[2],shoulder[0]],'<f4')
-    arm=(((idx>=48)&(idx<=71)|(idx>=74)&(idx<=97))*top['weights']).sum(1)
-    # Over the outfit, bridge fine anatomical detail on a separate display copy.
-    x,y,z=raw.T
+    shape=np.array([*eye,scale],'<f4')
+    points,tris=dressed(letter)
+    arm=points[:,3]
+    tex=points[:,:3]
+    pos=tex.copy()
+    x=tex[:,0]
     def fade(x): return np.clip(x,0,1)
-    mask=fade((shoulder[2]-z)/6)*fade(1-arm*3)
-    mask*=np.maximum(fade((z-waist)/7),fade((waist-z+4)/6)*fade((z-joint('upperleg01.L')[2]+16)/7))
-    pos=raw.copy()
-    i,j=np.concatenate([faces[:,(0,1)],faces[:,(1,2)],faces[:,(2,0)]]).T
-    degree=np.maximum(1,np.bincount(i,minlength=len(pos)))[:,None]
-    for _ in range(6):
-        total=np.zeros_like(pos)
-        np.add.at(total,i,pos[j])
-        pos+=mask[:,None]*.45*(total/degree-pos)
-    # A fitted top spans small hollows. Round its front over a 2.3 cm neighbourhood.
-    dz=np.abs(z-float(data['bust_z']))
-    sel=np.flatnonzero((arm<.1)&(np.abs(x)<15)&(dz<11)&(y<-5))
-    xz=pos[sel][:,[0,2]]
-    weights=np.exp(-np.sum((xz[:,None]-xz)**2,2)/(2*2.3**2))
-    smooth=weights@pos[sel,1]/weights.sum(1)
-    falloff=fade((11-dz[sel])/5)*fade((15-abs(x[sel]))/5)*fade((-y[sel]-5)/5)
-    pos[sel,1]+=falloff*np.clip(smooth-pos[sel,1],-1.2,.65)
-    for _ in range(10):
-        mean_y=np.bincount(i,weights=pos[j,1],minlength=len(pos))/degree[:,0]
-        pos[sel,1]+=falloff*.45*(mean_y[sel]-pos[sel,1])
-    tex=pos.copy()
     # Rotate the arm about its shoulder only for the front and back sheets.
     angle=np.radians(lower)*np.sign(x)
     dp=pos-shoulder
@@ -66,13 +60,7 @@ def build(letter,lower):
     c,s=np.cos(angle),np.sin(angle)
     pos[:,0]+=arm*((c-1)*dp[:,0]+s*dp[:,2])
     pos[:,2]+=arm*(-s*dp[:,0]+(c-1)*dp[:,2])
-    verts=np.column_stack([pos,tex,arm])
-    eye_bones=[list(top['labels']).index(l) for l in ('eye.L','eye.R')]
-    eyes=(np.isin(idx,eye_bones)*top['weights']).sum(1)>.9
-    mats=np.where(eyes[faces].all(1),2,0)
-    assert mats.sum()>0
-    tris=np.column_stack([faces,mats])
-
+    verts=np.column_stack([pos,tex])
     # Same swept hair cap and gathered bun on every profile.
     def append_grid(points):
         nonlocal verts,tris
@@ -82,7 +70,7 @@ def build(letter,lower):
         ids=np.stack([a,b,b+m,a,b+m,a+m],axis=-1).reshape(-1,3)
         tris=np.concatenate([tris,np.column_stack([ids,np.full(len(ids),3)])])
         q=points.reshape(-1,3)*scale+[0,eye[1],eye[2]]
-        verts=np.concatenate([verts,np.column_stack([q,q,np.zeros(len(q))])])
+        verts=np.concatenate([verts,np.column_stack([q,q])])
     u=np.arange(96)[None,:]*2*np.pi/96
     v=np.linspace(0,1,33)[:,None]
     rim=np.interp(np.cos(u),[-1,-.35,0,.28,.5,.78,1],[-6.7,-5.2,-.6,1.1,3.8,5.2,5.7])

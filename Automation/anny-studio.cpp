@@ -12,13 +12,13 @@ struct V {
     V cross(V v)const{return{y*v.z-z*v.y,z*v.x-x*v.z,x*v.y-y*v.x};}
     V unit()const{return *this*(1.f/sqrtf(max(1e-14f,dot(*this))));}
 };
-struct Vertex { V pos,rest; float arm; };
+struct Vertex { V pos,rest; };
 struct Face {int a,b,c,id;};
 float sq(float a){return a*a;}
 float sat(float a){return clamp(a,0.f,1.f);}
 V blend(V a,V b,float r){return a+(b-a)*sat(r);}
-struct Shape {V eye; float scale,waist,neck,ankle,shoulder;};
-V material(V p, float arm, int id, const Shape& m){
+struct Shape {V eye; float scale;};
+V material(V p, int id, const Shape& m){
     float x=abs(p.x), y=p.y,z=p.z;
     float dx=(x-m.eye.x)/m.scale,dy=(y-m.eye.y)/m.scale,dz=(z-m.eye.z)/m.scale;
     if(id==2){
@@ -28,7 +28,10 @@ V material(V p, float arm, int id, const Shape& m){
         if(d<.31f)return{87,58,41};
         return{250,242,225};
     }
-    if(id>=3){
+    if(id==4)return{14,55,75};
+    if(id==5)return{17,114,126};
+    if(id==6)return{94,186,179};
+    if(id==3){
         float phase=atan2f(p.x,y-m.eye.y-7.5f*m.scale)+.045f*dz;
         float light=1+.06f*cosf(phase*43)+.08f*sinf(phase*18);
         return V{72,44,40}*light;
@@ -44,22 +47,7 @@ V material(V p, float arm, int id, const Shape& m){
         skin=blend(skin,{80,46,43},1.32f-sq(lash/.17f)-sq(dx/1.54f));
         skin=blend(skin,{223,119,107},.31f*expf(-sq((dz+2.2f)/1.5f)-sq((dx-1.2f)/2.f)));
     }
-    if(z<m.ankle+3 || z>m.neck+1 || arm>.62f)return skin;
-    const V trim={144,232,212}, top={27,144,146}, pants={49,67,100};
-    if(z<m.waist){
-        float e=m.waist-z;
-        if(e<.45f)return trim;
-        if(e<4.f || z<m.ankle+5.5f)return{37,51,79};
-        if(abs(e-4.1f)<.12f)return{80,109,129};
-        return pants;
-    }
-    float collar=m.neck-3.4f-5.f*sat((-y-2)/8.f)+.055f*x*x-z;
-    float strap=(m.shoulder*.80f+.42f*max(0.f,m.neck-6.f-z))-x;
-    float limit=min({collar,strap,(.57f-arm)*10.f});
-    if(limit<0)return skin;
-    if(limit<.48f || z-m.waist<.6f)return trim;
-    if(limit<1.15f)return{21,109,119};
-    return top;
+    return skin;
 }
 
 extern "C" void studio(const Vertex* v,int nv,const Face* faces,int nf,const Shape* shape,
@@ -77,6 +65,18 @@ extern "C" void studio(const Vertex* v,int nv,const Face* faces,int nf,const Sha
         for(int j:{a,b,c})n[j]=n[j]+u;
     }
     for(auto& q:n) q=q.unit();
+    // Smooth normals across the tiny triangles at the trim without moving vertices.
+    vector<V> sums(nv);
+    for(int pass=0;pass<4;pass++){
+        fill(sums.begin(),sums.end(),V{});
+        for(int i=0;i<nf;i++){
+            auto [a,b,c,id]=faces[i];
+            V sum=n[a]+n[b]+n[c];
+            for(int j:{a,b,c})sums[j]=sums[j]+sum;
+        }
+        for(int i=0;i<nv;i++)
+            if(v[i].rest.z<shape->eye.z-22) n[i]=(sums[i]+n[i]*2).unit();
+    }
     auto set=[&](int k,V color){
         for(float x:{color.x,color.y,color.z})rgb[k++]=(unsigned char)clamp(x,0.f,255.f);
     };
@@ -103,12 +103,12 @@ extern "C" void studio(const Vertex* v,int nv,const Face* faces,int nf,const Sha
             V normal=(n[a]*b0+n[b]*b1+n[c]*b2).unit();
             if(normal.z<0)normal=normal*(-1.f);
             V rest=v[a].rest*b0+v[b].rest*b1+v[c].rest*b2;
-            V color=material(rest,v[a].arm*b0+v[b].arm*b1+v[c].arm*b2,id,*shape);
+            V color=material(rest,id,*shape);
             float key=sat(.35f+.65f*normal.dot({-.55f,-.60f,.58f}));
             float fill=sat(normal.dot({.88f,-.3f,.26f}));
             float spec=powf(sat(normal.dot({-.305f,-.335f,.891f})),22);
             float rim=powf(sat(normal.dot({.8f,-.58f,-.1f})),4);
-            float glint=spec*(id>=3?25:13)+rim*(id>=3?54:30);
+            float glint=spec*(id==3?25:13)+rim*(id==3?54:30);
             set(k*3,color*(.42f+key*.67f)+V{glint+fill*10,glint+fill*17,glint+fill*24});
         }
     }

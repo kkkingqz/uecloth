@@ -3,25 +3,29 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import swimwear
 
 source, output = map(Path, sys.argv[1:])
 a = np.load(source / "base.npz")
 v = a["vertices_cm"].copy()
-faces = np.load(source / "topology.npz")["faces"].astype(int)
+topology = np.load(source / "topology.npz")
+faces = topology["faces"].astype(int)
+women = "bust_z" in a
 center = a["arm_center_cm"]
 axes = a["arm_basis"][[2, 0, 1]]
 r = a["arm_radius_cm"][::4, ::3]
 assert r.shape == (13, 32)
 angles = np.arange(32) * np.pi / 16
 pose = np.stack([r*np.cos(angles), r*np.sin(angles), np.broadcast_to(np.arange(-6, 7)[:, None], r.shape)], -1)
-# Smooth the fabric of the shorts across the pelvis.
-edges = np.concatenate([faces[:, (0, 1)], faces[:, (1, 2)], faces[:, (2, 0)]])
-i, j = edges.T
-weight = np.clip((13 - np.abs(v[:, 2]-13))/6, 0, 1) * np.clip((14-np.abs(v[:, 0]))/6, 0, 1)
-for _ in range(10):
-    total = np.zeros_like(v)
-    np.add.at(total, i, v[j])
-    v += 0.45*weight[:, None]*(total/np.maximum(1, np.bincount(i, minlength=len(v))[:, None])-v)
+if not women:
+    # Smooth the fabric of the shorts across the pelvis.
+    edges = np.concatenate([faces[:, (0, 1)], faces[:, (1, 2)], faces[:, (2, 0)]])
+    i, j = edges.T
+    weight = np.clip((13 - np.abs(v[:, 2]-13))/6, 0, 1) * np.clip((14-np.abs(v[:, 0]))/6, 0, 1)
+    for _ in range(10):
+        total = np.zeros_like(v)
+        np.add.at(total, i, v[j])
+        v += 0.45*weight[:, None]*(total/np.maximum(1, np.bincount(i, minlength=len(v))[:, None])-v)
 
 # Split all triangles incident on a selected edge, including the transition
 # to the original mesh. The animated area has no separate boundary vertices.
@@ -69,45 +73,49 @@ for _ in range(3):
         np.add.at(total, i, v[j])
         v += scale*mask[:, None]*(total/degree - v)
 
-# Fit a navy training suit, sleeveless teal top and contrasting piping.
-# Each cut is shared by adjacent faces, including across material slots.
-points = v.tolist()
-pending = faces.tolist()
-parts = []
-def split(distance, part):
-    global pending
-    intersections, remaining = {}, []
-    dist = distance(np.array(points).T)
-    for tri in pending:
-        positive, negative = [], []
-        for x,y in zip(tri, tri[1:] + tri[:1]):
-            if dist[x] >= 0:
-                positive.append(x)
-            else:
-                negative.append(x)
-            if (dist[x] >= 0) != (dist[y] >= 0):
-                key = min(x,y),max(x,y)
-                if key not in intersections:
-                    t = dist[x]/(dist[x]-dist[y])
-                    intersections[key] = len(points)
-                    points.append(((1-t)*np.array(points[x])+t*np.array(points[y])).tolist())
-                positive.append(intersections[key])
-                negative.append(intersections[key])
-        for k in range(2,len(positive)):
-            parts.append([positive[0], positive[k-1], positive[k], part])
-        for k in range(2,len(negative)):
-            remaining.append([negative[0], negative[k-1], negative[k]])
-    pending = remaining
+if women:
+    points, parts = swimwear.surface(v, faces, a, list(topology["labels"]))
+else:
+    # Retain the original control scene for reproducing the male cuff study.
+    # Fit a navy training suit, sleeveless teal top and contrasting piping.
+    # Each cut is shared by adjacent faces, including across material slots.
+    points = v.tolist()
+    pending = faces.tolist()
+    parts = []
+    def split(distance, part):
+        global pending
+        intersections, remaining = {}, []
+        dist = distance(np.array(points).T)
+        for tri in pending:
+            positive, negative = [], []
+            for x,y in zip(tri, tri[1:] + tri[:1]):
+                if dist[x] >= 0:
+                    positive.append(x)
+                else:
+                    negative.append(x)
+                if (dist[x] >= 0) != (dist[y] >= 0):
+                    key = min(x,y),max(x,y)
+                    if key not in intersections:
+                        t = dist[x]/(dist[x]-dist[y])
+                        intersections[key] = len(points)
+                        points.append(((1-t)*np.array(points[x])+t*np.array(points[y])).tolist())
+                    positive.append(intersections[key])
+                    negative.append(intersections[key])
+            for k in range(2,len(positive)):
+                parts.append([positive[0], positive[k-1], positive[k], part])
+            for k in range(2,len(negative)):
+                remaining.append([negative[0], negative[k-1], negative[k]])
+        pending = remaining
 
-def openings(xyz):
-    x,y,z = xyz
-    side = np.abs(x) - np.maximum(np.clip(20 + (z-60)*0.33, 20, 23.5), np.clip(35 - z*0.38, 20, 35))
-    return np.maximum.reduce([side, z - 79.5 + np.maximum(0, -y-3)*0.55, -z - 9.5])
-split(openings, 0)
-split(lambda xyz: openings(xyz)+0.52, 3)
-split(lambda xyz: 33.4-xyz[2], 1)
-split(lambda xyz: 34.1-xyz[2], 3)
-parts.extend([*tri,2] for tri in pending)
+    def openings(xyz):
+        x,y,z = xyz
+        side = np.abs(x) - np.maximum(np.clip(20 + (z-60)*0.33, 20, 23.5), np.clip(35 - z*0.38, 20, 35))
+        return np.maximum.reduce([side, z - 79.5 + np.maximum(0, -y-3)*0.55, -z - 9.5])
+    split(openings, 0)
+    split(lambda xyz: openings(xyz)+0.52, 3)
+    split(lambda xyz: 33.4-xyz[2], 1)
+    split(lambda xyz: 34.1-xyz[2], 3)
+    parts.extend([*tri,2] for tri in pending)
 # Reflect X to UE's left-handed frame. Source indices then wind clockwise.
 mirror = [-1, 1, 1]
 offset = [0,0,-v[:,2].min()]
