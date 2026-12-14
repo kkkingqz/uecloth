@@ -28,14 +28,17 @@ struct FArm
         FMemoryReader Reader(Data);
         int32 Columns = 0, Rows = 0, Fabric = 0;
         Reader << Columns << Rows << Fabric << Gravity;
-        if (Columns != 24 || Rows != 29 || (Fabric != 21 && Fabric != 42) ||
-            Data.Num() != 24 + 32 * Columns * (Rows + Fabric)) return false;
+        // Only the skin may be decimated. Keep identical garment topology.
+        constexpr int32 GarmentColumns=24;
+        if ((Columns != 24 && Columns != 12) || Rows != 29 || (Fabric != 21 && Fabric != 42) ||
+            Data.Num() != 24 + 32 * (Columns*Rows + GarmentColumns*Fabric)) return false;
         Skin = Columns * Rows;
-        Inner = Skin + 21 * Columns;
+        Inner = Skin + 21 * GarmentColumns;
+        const int32 Count = Skin + Fabric * GarmentColumns;
         Mesh.Map = {0, 1, 2, 3};
         Mesh.Transforms.Init(FTransform::Identity, 4);
         Mesh.Matrices.Init(FMatrix44f::Identity, 4);
-        for (int32 I = 0; I < Columns * (Rows + Fabric); ++I)
+        for (int32 I = 0; I < Count; ++I)
         {
             const bool Arm = I < Skin;
             FVector3f Rest, Placed;
@@ -54,14 +57,15 @@ struct FArm
             Bone.BoneWeights[0] = Arm ? 1-W : 1;
             Bone.BoneIndices[1] = 1;
             Bone.BoneWeights[1] = W;
-            const int32 End = Arm ? Skin : (I < Inner ? Inner : Columns * (Rows + Fabric));
-            if (I + Columns < End)
+            const int32 End = Arm ? Skin : (I < Inner ? Inner : Count);
+            const int32 Width = Arm ? Columns : GarmentColumns;
+            if (I + Width < End)
             {
-                const uint32 A = I, B = I % Columns == Columns-1 ? I+1-Columns : I+1;
-                Mesh.Indices.Append({A, B, uint32(B+Columns), A, uint32(B+Columns), uint32(A+Columns)});
+                const uint32 A = I, B = (I - (Arm ? 0 : Skin)) % Width == Width-1 ? I+1-Width : I+1;
+                Mesh.Indices.Append({A, B, uint32(B+Width), A, uint32(B+Width), uint32(A+Width)});
             }
         }
-        if (Mesh.Indices.Num() != 6 * Columns * (Rows - 1 + Fabric - Fabric / 21)) return false;
+        if (Mesh.Indices.Num() != 6 * (Columns*(Rows-1) + GarmentColumns*(Fabric-Fabric/21))) return false;
         Mesh.Normals.Init(FVector3f::ZeroVector, Start.Num());
         for (int32 I = 0; I < Mesh.Indices.Num(); I += 3)
         {

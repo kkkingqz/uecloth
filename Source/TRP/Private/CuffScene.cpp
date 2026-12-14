@@ -119,6 +119,12 @@ bool StartScene(UWorld* World, const FString& File)
     }
     else if (!CreateBand()) return false;
     if (!Display->Setup(World,*Model,Sim.Get())) return false;
+    if (Display->Tuning && Display->Tuning->CuffStudy)
+    {
+        Display->Selected=1;
+        Display->View(true);
+        Display->Scroll(3);
+    }
     FString Dir;
     if (!Display->Replay() && FParse::Value(FCommandLine::Get(), TEXT("TRPFitCheck="), Dir))
     {
@@ -214,6 +220,37 @@ void TickScene(UWorld* World, float Seconds)
         {
             auto& Live=*Display->Tuning;
             if (Live.Frame!=Live.Target || Live.Dirty) { --Frame; return; }
+            if (Live.CuffStudy)
+            {
+                if (Frame%3==1)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("TRP_CUFF_VIEW step=%d recovery=%d depth=%d slide=%d loss=%.3f rim=%.3f"),
+                        Live.Frame,Live.Recovery,Live.DepthMM,Live.SlideMM,Live.LostML,Live.RimMM);
+                    FScreenshotRequest::RequestScreenshot(Preview/FString::Printf(TEXT("forearm%d.png"),Frame/3),true,false);
+                }
+                if (Frame%3==0)
+                {
+                    Display->Rendered=INDEX_NONE;
+                    switch (Frame/3)
+                    {
+                        case 1: Live.Recovery=25; break;
+                        case 2: Live.Recovery=50; break;
+                        case 3: Live.DepthMM=5; Live.Preset(false); break;
+                        case 4: Live.SlideMM=1; Live.Preset(false); break;
+                        case 5: Live.DepthMM=3; Live.Preset(false); break;
+                        case 6:
+                            if (!FParse::Param(FCommandLine::Get(),TEXT("TRPCuffCycle"))) { FPlatformMisc::RequestExit(false); break; }
+                            Live.DepthMM=Live.SlideMM=0;
+                            Live.Preset(false);
+                            Live.Target=540;
+                            break;
+                        case 7: Live.Recovery=0; break;
+                        case 8: Live.Target=720; Display->View(false); break;
+                        default: FPlatformMisc::RequestExit(false); break;
+                    }
+                }
+                return;
+            }
             if (Display->HasShirt())
             {
                 // Capture settled poses, not intermediate seek frames.

@@ -184,6 +184,63 @@ class SFitPanel : public SCompoundWidget
         }
         return Row;
     }
+    TSharedRef<SWidget> ForearmPanel()
+    {
+        auto* Live=State->Tuning.Get();
+        if (!Live || !Live->CuffStudy) return SNullWidget::NullWidget;
+        auto Choices=[this,Live](int32* Property,std::initializer_list<int32> Values)
+        {
+            auto Row=SNew(SHorizontalBox);
+            for (int32 V:Values)
+            {
+                const FString Text=Property==&Live->Recovery ? FString::Printf(TEXT("%d %%"),V)
+                    : V ? FString::Printf(TEXT("%d мм"),V) : FString(TEXT("Выкл"));
+                Row->AddSlot().FillWidth(1).Padding(1,0)
+                [
+                    SNew(SButton).ContentPadding(FMargin(4,6)).HAlign(HAlign_Center)
+                    .ButtonColorAndOpacity_Lambda([Property,V]{
+                        return *Property==V ? FLinearColor(.04f,.41f,.39f) : FLinearColor(.095f,.145f,.20f);
+                    })
+                    .OnClicked_Lambda([this,Live,Property,V]{
+                        if (*Property!=V)
+                        {
+                            State->Playing=false;
+                            *Property=V;
+                            // Tangential restraint alone can collapse the free skin.
+                            if (Property==&Live->DepthMM && V==0) Live->SlideMM=0;
+                            if (Property==&Live->SlideMM && V && !Live->DepthMM) Live->DepthMM=5;
+                            State->Rendered=INDEX_NONE;
+                            if (Property!=&Live->Recovery) Live->Preset(Live->Baseline);
+                        }
+                        return FReply::Handled();
+                    })
+                    [Label(*Text,11,FLinearColor::White)]
+                ];
+            }
+            return Row;
+        };
+        return SNew(SBox).WidthOverride(266)
+        [
+            SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Background).Padding(13)
+            [
+                SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight()[Label(TEXT("Манжета на предплечье"),13,Accent)]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,5)[Label(TEXT("Возврат объёма"),11,Muted)]
+                +SVerticalBox::Slot().AutoHeight()[Choices(&Live->Recovery,{0,25,50})]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,9)
+                [
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),11)).ColorAndOpacity(FLinearColor::White)
+                    .Text_Lambda([Live]{return FText::FromString(FString::Printf(
+                        TEXT("Потеря до коррекции   %.1f мл\nПодъём у края   %.1f мм"),Live->LostML,Live->RimMM));})
+                ]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,5)[Label(TEXT("Предел вдавливания"),11,Muted)]
+                +SVerticalBox::Slot().AutoHeight()[Choices(&Live->DepthMM,{0,5,3})]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,5)[Label(TEXT("Предел скольжения кожи"),11,Muted)]
+                +SVerticalBox::Slot().AutoHeight()[Choices(&Live->SlideMM,{0,1})]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,0)[Label(TEXT("1 мм включает предел глубины\nПределы меняют расчёт"),10,Muted)]
+            ]
+        ];
+    }
     TSharedRef<SWidget> ShirtOptions()
     {
         if (!State->HasShirt() || State->Tuning->Bust<=0) return SNullWidget::NullWidget;
@@ -416,6 +473,7 @@ public:
                 +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Выход"),[]{ FPlatformMisc::RequestExit(false); })]
             ]
             +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0,82,22,0)[ShirtOptions()]
+            +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0,82,22,0)[ForearmPanel()]
             +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(18,State->HasShirt()?112:82,0,State->HasShirt()?212:172)[TuningPanel()]
             +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(12,12)
             [

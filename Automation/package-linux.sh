@@ -11,6 +11,15 @@ motion=false
 sleeve=false
 tune=false
 shirts=false
+response=false
+if [[ ${1:-} == --response ]]; then
+    response=true
+    fit=true
+    root=SkinVolume
+    label=TRP_Linux_x64_Stage_B_Anny_A_Cuff_Volume_and_Slide
+    trial=$(realpath "${2:?Specify the Anny A regional cuff trial}")
+    shift 2
+fi
 if [[ ${1:-} == --shirts ]]; then
     shirts=true
     fit=true
@@ -78,10 +87,16 @@ for path in sorted(pathlib.Path(sys.argv[1]).glob("*.json")):
 PY
     exit 0
 fi
-if (( $# )); then echo 'Usage: package-linux.sh [--shirts DIR | --fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR | --tune DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
+if (( $# )); then echo 'Usage: package-linux.sh [--response DIR | --shirts DIR | --fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR | --tune DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
 ./Automation/build.sh
 if $fit; then
-    if $shirts; then
+    if $response; then
+        (cd "$trial"; sha256sum --quiet -c SHA256SUMS)
+        data="$out/model"
+        mkdir "$data"
+        .venv-anny/bin/python Automation/fit-model.py "$(cat "$trial/input.txt")" "$data/Anny.trp" "$trial/Anny.zones" "$data/links.bin"
+        echo "$trial" >"$out/trials.txt"
+    elif $shirts; then
         (cd "$data/Shirts"; sha256sum --quiet -c SHA256SUMS)
     elif $tune; then
         for dir in "$trial" "$cuff"; do (cd "$dir"; sha256sum --quiet -c SHA256SUMS); done
@@ -107,7 +122,7 @@ if $fit; then
     else
         ./Automation/fit-check.sh >"$out/fit.log"
     fi
-    if ! $motion && ! $tune && ! $shirts; then data=$(head -n1 "$out/fit.log"); fi
+    if ! $motion && ! $tune && ! $shirts && ! $response; then data=$(head -n1 "$out/fit.log"); fi
 fi
 "$batch/RunUAT.sh" -NoCompileUAT -NoCompile BuildCookRun -project="$PWD/TRP.uproject" \
     -noP4 -unattended -platform=Linux -clientconfig=Development -build -skipbuildeditor \
@@ -120,7 +135,11 @@ chmod +x "$out/Linux/TRP.sh"
 cp Automation/check-linux.sh "$out/Linux/check-linux.sh"
 if $fit; then
     if ! $shirts; then cp "$data/Anny.trp" "$out/Linux/"; fi
-    if $shirts; then
+    if $response; then
+        cp "$data/links.bin" "$trial"/{regions.bin,regions.txt,display.bin,rig.bin,whole.bin} "$out/Linux/"
+        cp Experiments/CuffResponse/{Anny.sh,README.md} "$out/Linux/"
+        (cd "$out/Linux"; sha256sum Anny.* *.bin regions.txt TRP/Binaries/Linux/TRP >SHA256SUMS)
+    elif $shirts; then
         mkdir "$out/Linux/Shirts"
         (cd "$data/Shirts"; cut -c67- SHA256SUMS | xargs cp --parents -t "$out/Linux/Shirts")
         cp "$data/Shirts/SHA256SUMS" "$out/Linux/Shirts/"
@@ -157,6 +176,7 @@ fi
     cat "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor.version"
     echo
     (cd "$out/Linux" && sha256sum TRP/Binaries/Linux/TRP)
+    if $response; then (cd "$out/Linux"; sha256sum SHA256SUMS); fi
     if $shirts; then (cd "$out/Linux" && sha256sum Anny.sh Shirts/SHA256SUMS); fi
     if $tune; then (cd "$out/Linux" && sha256sum Anny.* *.bin Cuff/*.bin regions.txt); fi
     if $motion; then (cd "$out/Linux" && sha256sum Anny.* links.bin); fi
@@ -168,10 +188,16 @@ fi
     if $fit; then
         mkdir check
         mode=TRPFitCheck
-        if $motion || $tune || $shirts; then mode=TRPFitPreview; fi
+        if $motion || $tune || $shirts || $response; then mode=TRPFitPreview; fi
         env -u LD_LIBRARY_PATH timeout 180 ./Linux/Anny.sh -nullrhi -unattended -stdout -FullStdOutLogOutput \
             "-$mode=$PWD/check" > check/run.log 2>&1
-        if $shirts; then
+        if $response; then
+            ./Linux/Anny.sh --check >check/data.log
+            test "$(grep -c 'TRP_CUFF_VIEW step=90' check/run.log)" = 6
+            for settings in "0 depth=0 slide=0" "25 depth=0 slide=0" "50 depth=0 slide=0" "50 depth=5 slide=0" "50 depth=5 slide=1" "50 depth=3 slide=1"; do
+                grep -Fq "TRP_CUFF_VIEW step=90 recovery=$settings " check/run.log
+            done
+        elif $shirts; then
             ./Linux/Anny.sh --check >check/data.log
             env -u LD_LIBRARY_PATH timeout 480 ./Linux/Anny.sh -nullrhi -unattended -stdout -FullStdOutLogOutput \
                 -TRPGridCheck "-TRPFitPreview=$PWD/check" >check/grid.log 2>&1

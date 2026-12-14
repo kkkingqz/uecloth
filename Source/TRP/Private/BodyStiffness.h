@@ -24,7 +24,9 @@ struct FBodyTuning
     FBodyStiffness Map;
     FString Dir, Status, Sizes, NextBody;
     TArray<TArray<FVector3f>> History;
-    bool Blocked=false;
+    bool Blocked=false, CuffStudy=false;
+    int32 Recovery=0, DepthMM=0, SlideMM=0, ShownRecovery=-1;
+    float LostML=0, RimMM=0;
     float Bust=0, Waist=0;
     float Carry=0, Friction=.5f;
     int32 Width=100;

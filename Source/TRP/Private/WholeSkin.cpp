@@ -1,4 +1,5 @@
 #include "ClothMesh.h"
+#include "ForearmResponse.h"
 #include "ShirtMesh.h"
 #include "ShirtLimits.h"
 #include "ChaosCloth/ChaosClothConstraints.h"
@@ -21,6 +22,11 @@ namespace TRPNative
 struct FWholeState
 {
     FMesh Mesh;
+    FForearmResponse Arm;
+    TUniquePtr<FWholeState> Unloaded;
+    FForearmResponse* RecordFree=nullptr;
+    TArray<FVector3f> SubstepSamples;
+    const FMatrix44f& ForearmPose(int32 I) const { return MotionMatrices[I*Bones+FForearmResponse::ForearmBone]; }
     TArray<FVector3f> Start, Tight, Fold;
     TArray<float> Blend;
     TArray<FMatrix44f> MotionMatrices, ToWorld;
@@ -304,7 +310,7 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
     auto* Shared=NewObject<UChaosClothSharedSimConfig>();
     Shared->IterationCount=5;
     Shared->SubdivisionCount=2;
-    if (Sleeve || Shirt)
+    if (Sleeve || Shirt || FParse::Param(FCommandLine::Get(),TEXT("TRPCuffStudy")))
     {
         float Thickness=.15f;
         int32 Substeps=2;
@@ -313,7 +319,8 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
         if (!(Thickness>0 && Thickness<=.4f) || Substeps<1 || Substeps>8) return false;
         Settings->SelfCollisionThickness=Thickness;
         Shared->SubdivisionCount=Substeps;
-        if (Shirt && FParse::Param(FCommandLine::Get(),TEXT("TRPShirtSubstep")))
+        if ((Shirt && FParse::Param(FCommandLine::Get(),TEXT("TRPShirtSubstep"))) ||
+            FParse::Param(FCommandLine::Get(),TEXT("TRPCuffStudy")))
         {
             // Expose each substep through the public solver API. Chaos scales
             // iterations with frame duration, so compensate for the shorter dt.
@@ -360,6 +367,14 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
         Area->ResetRestLengths(Rest);
         UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE planar rest lengths edges=%d axial=%d"),Edges->GetConstraints().Num(),Area->GetConstraints().Num());
     }
+    if (Contact && FParse::Param(FCommandLine::Get(),TEXT("TRPCuffStudy")))
+    {
+        if (!Motion || Sleeve || Shirt || !Arm.Init(Mesh.Points,Mesh.Indices,Start,N)) return false;
+        Unloaded=MakeUnique<FWholeState>();
+        if (!Unloaded->Init(Dir,false,true,Levels)) return false;
+        Unloaded->RecordFree=&Arm;
+        UE_LOG(LogTemp,Display,TEXT("TRP_FOREARM sites=%d depth=%.2f slide=%.2f"),Arm.Sites.Num(),Arm.Depth,Arm.Slide);
+    }
     Last=Motion ? Samples-1 : 180;
     return true;
 }
@@ -368,6 +383,8 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
 {
     const int32 Release=Last-90;
     if (Index<0 || Index>Last) return false;
+    SubstepSamples.Reset();
+    if (Unloaded && !Unloaded->Step(Index,Arm.Free)) return false;
     if (Index>0)
     {
         if (Bones && StepsPerFrame==1) FMemory::Memcpy(Mesh.Matrices.GetData(),MotionMatrices.GetData()+Index*Bones,Bones*sizeof(FMatrix44f));
@@ -412,6 +429,64 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
             }
             if (Index>90 && Carry>0) TransferMotion(Index);
             Solver->Update(StepDt);
+            if (RecordFree)
+            {
+                const auto Points=Solver->GetParticleXsView(Cloth->GetParticleRangeId(Solver.Get()));
+                for (const auto& Site:RecordFree->Sites) SubstepSamples.Add(Points[Site.Id]);
+            }
+            if (Unloaded && (Arm.Depth>0 || Arm.Slide>0))
+            {
+                const int32 Range=Cloth->GetParticleRangeId(Solver.Get());
+                auto Current=Solver->GetParticleXsView(Range);
+                auto Predicted=Solver->GetParticlePandInvMsView(Range);
+                auto Speed=Solver->GetParticleVsView(Range);
+                const int32 Begin=N+320;
+                TArray<FVector3f,TInlineAllocator<160>> Before;
+                for (int32 K=0; K<160; ++K) Before.Add(Current[Begin+K]);
+                int32 Slot=(Step-1)*Arm.Sites.Num();
+                for (const auto& Site:Arm.Sites)
+                {
+                    const int32 J=Site.Id;
+                    Arm.Free[J]=Unloaded->SubstepSamples[Slot++];
+                    if (Mesh.Limits[J]<=0) continue;
+                    const FVector3f DX=Arm.Bound(Site,Mesh.Matrices[FForearmResponse::ForearmBone],Current[J]);
+                    Current[J]+=DX;
+                    Predicted[J].P=Current[J];
+                    Speed[J]+=DX/StepDt;
+                }
+                // The displaced skin becomes a contact boundary for the band.
+                // Move only the cuff. Reuse the actual particle/triangle
+                // pairs and barycentric coordinates discovered by Chaos.
+                const auto* Contact=Solver->GetClothConstraints(Range).GetSelfCollisionConstraints().Get();
+                if (!Contact) return false;
+                const auto& Pairs=Contact->GetConstraints();
+                for (int32 Pass=0; Pass<4; ++Pass)
+                for (int32 K=0; K<Pairs.Num(); ++K)
+                {
+                    const auto& Q=Pairs[K];
+                    const bool Point=Q[0]>=Begin && Q[0]<Begin+160;
+                    const bool Face=Q[1]>=Begin && Q[1]<Begin+160;
+                    if (!(Point && Q[1]<N) && !(Face && Q[0]<N)) continue;
+                    const FVector3f B=Contact->GetBarys()[K];
+                    const FVector3f A0=Current[Q[0]], A1=Current[Q[1]], A2=Current[Q[2]], A3=Current[Q[3]];
+                    FVector3f Normal=(A2-A1)^(A3-A1);
+                    if (!Normal.Normalize()) continue;
+                    if (Contact->GetFlipNormals()[K]) Normal=-Normal;
+                    const FVector3f D=A0-(A1*B.X+A2*B.Y+A3*B.Z);
+                    if ((D|Normal)>0 && D.SizeSquared()>.0001f) Normal=D.GetSafeNormal();
+                    const float Correction=.98f*Contact->GetConstraintThickness(K)-(D|Normal);
+                    if (Correction<=0) continue;
+                    if (Point) Current[Q[0]]+=Normal*Correction;
+                    else for (int32 J=0; J<3; ++J)
+                        Current[Q[J+1]]-=Normal*(Correction*B[J]/B.SizeSquared());
+                }
+                for (int32 K=0; K<160; ++K)
+                {
+                    const int32 J=Begin+K;
+                    Predicted[J].P=Current[J];
+                    Speed[J]+=(Current[J]-Before[K])/StepDt;
+                }
+            }
             if (!Shirt) continue;
             if (Index==1 && Step==1)
             {
@@ -452,12 +527,18 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
         if (Q.ContainsNaN() || Q.SizeSquared()>40000.f) return false;
         Positions.Add(Q);
     }
+    if (Unloaded) Arm.Measure(Positions,ForearmPose(Index));
     return true;
 }
 
 static bool WholeTrial(const FString& Dir,bool Contact,bool Motion,TConstArrayView<uint8> Levels)
 {
     FWholeState Sim;
+    int32 Depth=0, Slide=0;
+    FParse::Value(FCommandLine::Get(),TEXT("TRPDepthMM="),Depth);
+    FParse::Value(FCommandLine::Get(),TEXT("TRPSlideMM="),Slide);
+    Sim.Arm.Depth=.1f*Depth;
+    Sim.Arm.Slide=.1f*Slide;
     if (!Sim.Init(Dir,Contact,Motion,Levels)) return false;
     TArray<uint8> Frames;
     TArray<FVector3f> X;
@@ -469,6 +550,30 @@ static bool WholeTrial(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
         if (Motion || Step%5==0) Frames.Append(reinterpret_cast<const uint8*>(X.GetData()),12*X.Num());
     }
     UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE contact=%d time=%.3f"),int(Contact),FPlatformTime::Seconds()-Begin);
+    if (Sim.Unloaded)
+    {
+        FString CSV=TEXT("frame,loss_ml,quarter_cm,half_cm\n");
+        for (int32 I=0; I<=Sim.Last; ++I)
+        {
+            const auto& S=Sim.Arm.Samples[I];
+            CSV+=FString::Printf(TEXT("%d,%.7f,%.7f,%.7f\n"),I,S.Loss,S.Quarter,S.Half);
+        }
+        if (!FFileHelper::SaveStringToFile(CSV,*(Dir/TEXT("recovery.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return false;
+        for (int32 Ratio:{25,50})
+        {
+            TArray<uint8> Result;
+            Result.Reserve(Frames.Num());
+            for (int32 I=0; I<=Sim.Last; ++I)
+            {
+                const auto& S=Sim.Arm.Samples[I];
+                const int32 Bytes=12*X.Num();
+                FMemory::Memcpy(X.GetData(),Frames.GetData()+I*Bytes,Bytes);
+                Sim.Arm.AddRim(X,Sim.ForearmPose(I),Ratio==25?S.Quarter:S.Half);
+                Result.Append(reinterpret_cast<const uint8*>(X.GetData()),Bytes);
+            }
+            if (!FFileHelper::SaveArrayToFile(Result,*(Dir/FString::Printf(TEXT("rim%d.raw"),Ratio)))) return false;
+        }
+    }
     return FFileHelper::SaveArrayToFile(Frames,*(Dir/(Contact?TEXT("belt.raw"):TEXT("control.raw"))));
 }
 
@@ -532,6 +637,7 @@ bool FBodyTuning::Load(const FString& Path)
             FParse::Value(FCommandLine::Get(),TEXT("TRPShirtFriction="),Friction);
         }
     }
+    CuffStudy=FParse::Param(FCommandLine::Get(),TEXT("TRPCuffStudy"));
     if (FPaths::FileExists(ProfilePath())) Store(false);
     return !R.IsError() && Restart() && State->N==Keep.Num()-Detached;
 }
@@ -541,6 +647,8 @@ bool FBodyTuning::Restart()
     Applied=Map.Bake();
     if (Baseline) Applied.Init(Map.Uniform,Applied.Num());
     State=MakeUnique<FWholeState>();
+    State->Arm.Depth=.1f*DepthMM;
+    State->Arm.Slide=.1f*SlideMM;
     State->Carry=Carry;
     State->Friction=Friction;
     FString RigDir=Dir;
@@ -561,7 +669,7 @@ bool FBodyTuning::Advance(float Seconds,bool Play,TArray<FVector3f>& Output)
     if (Dirty && (Delay-=Seconds)>0) return true;
     if (Dirty && !Restart()) return false;
     if (Play) Target=Frame==State->Last?0:Frame+1;
-    if (Frame==Target && !Output.IsEmpty() && !Surface.IsEmpty()) return true;
+    if (ShownRecovery==Recovery && Frame==Target && !Output.IsEmpty() && !Surface.IsEmpty()) return true;
 
     // Retain the current fit only. Scrubbing a recorded frame must not
     // resimulate a different fold or advance the live solver twice.
@@ -582,7 +690,21 @@ bool FBodyTuning::Advance(float Seconds,bool Play,TArray<FVector3f>& Output)
     }
     if (Blocked) Target=FMath::Min(Target,History.Num()-1);
     Frame=FMath::Min(Target,History.Num()-1);
-    const auto& X=History[Frame];
+    ShownRecovery=Recovery;
+    TArray<FVector3f> Adjusted;
+    if (State->Unloaded)
+    {
+        const auto& Sample=State->Arm.Samples[Frame];
+        LostML=Sample.Loss;
+        const float Height=Recovery==25 ? Sample.Quarter : Recovery==50 ? Sample.Half : 0.f;
+        RimMM=10.f*Height;
+        if (Height>0)
+        {
+            Adjusted=History[Frame];
+            State->Arm.AddRim(Adjusted,State->ForearmPose(Frame),Height);
+        }
+    }
+    const auto& X=Adjusted.IsEmpty()?History[Frame]:Adjusted;
     const int32 N=State->N;
     const int32 Detached=Keep.Num()-N;
     auto Rotate=[&](FVector3f V){ return V.X*Axis[0]+V.Y*Axis[1]+V.Z*Axis[2]; };
