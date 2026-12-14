@@ -1,0 +1,220 @@
+#include "CoreMinimal.h"
+#include "Chaos/TriangleMesh.h"
+#include "Chaos/PBDSpringConstraints.h"
+#include "Chaos/PBDCollisionSpringConstraintsBase.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+
+namespace TRPCuff
+{
+using namespace Chaos::Softs;
+constexpr int32 N = 96;
+constexpr int32 SkinRows = 49;
+constexpr int32 SkinCount = N * SkinRows;
+constexpr int32 Iterations = 4;
+constexpr float Dt = 1.f / 60.f;
+
+using FPoints = TArray<FSolverVec3>;
+
+// The paired OBJ exporter specifies the row order. Reconstruct triangles
+// below to avoid splitting simulation vertices at the texture seam.
+static bool ReadGrid(const FString& File, FPoints& Out)
+{
+    TArray<FString> Lines;
+    if (!FFileHelper::LoadFileToStringArray(Lines, *File)) return false;
+    for (const FString& Line : Lines)
+    {
+        if (!Line.StartsWith(TEXT("v "))) continue;
+        TArray<FString> Fields;
+        if (Line.ParseIntoArrayWS(Fields) != 4) return false;
+        Out.Emplace(FCString::Atof(*Fields[1]), FCString::Atof(*Fields[2]), FCString::Atof(*Fields[3]));
+        if (Out.Last().ContainsNaN()) return false;
+    }
+    return Out.Num() >= 2*N && Out.Num()%N == 0;
+}
+
+static int32 Side(int32 I, int32 Delta)
+{
+    return I - I%N + (I+N+Delta)%N;
+}
+
+struct FTrial
+{
+    FSolverParticles P;
+    FPoints Initial, Rest, Radial;
+    Chaos::FTriangleMesh Mesh;
+    TArray<int32> Layers;
+    TArray<Chaos::TVec2<int32>> Links;
+    TArray<float> Shift;
+    int32 Count = 0;
+
+    bool Load(const FString& Dir, const FString& Shape)
+    {
+        if (!ReadGrid(Dir / (TEXT("arm-")+Shape+TEXT(".obj")), Initial) || Initial.Num()!=SkinCount) return false;
+        Rest = Initial;
+        if (!ReadGrid(Dir / (TEXT("cuff-")+Shape+TEXT(".obj")), Initial) ||
+            !ReadGrid(Dir / TEXT("cuff-rest.obj"), Rest)) return false;
+        Count = Initial.Num();
+        if (Count != Rest.Num() || Count <= SkinCount+N || Count > 2*SkinCount) return false;
+        P.AddParticles(Count);
+        Shift.SetNumZeroed(SkinCount);
+        TArray<Chaos::TVec3<int32>> Triangles;
+        for (int32 I = 0; I < Count; ++I)
+        {
+            const bool bSkin = I < SkinCount;
+            P.M(I) = P.InvM(I) = P.PAndInvM(I).InvM = 1;
+            P.V(I) = FSolverVec3(0);
+            P.SetX(I, Rest[I]);
+            P.SetP(I, Rest[I]);
+            if (bSkin) Radial.Add(FSolverVec3(Initial[I].X,0,Initial[I].Z).GetSafeNormal());
+            const int32 J = Side(I,1);
+            if (!bSkin) Links.Emplace(I,J);
+            if (I+N >= (bSkin ? SkinCount : Count)) continue;
+            // Reverse OBJ winding for Chaos layer convention.
+            Triangles.Emplace(I,I+N,J);
+            Triangles.Emplace(J,I+N,J+N);
+            Layers.Add(bSkin ? 0 : 1);
+            Layers.Add(bSkin ? 0 : 1);
+            if (!bSkin)
+            {
+                Links.Emplace(I,I+N);
+                Links.Emplace(I,J+N);
+                Links.Emplace(J,I+N);
+            }
+        }
+        Mesh.Init(MoveTemp(Triangles));
+        return true;
+    }
+
+    // Integrated polygonal cross-sectional area by trapezoids, equal dz.
+    // The omitted common scale cancels in the volume constraint.
+    double AreaSum(bool bInitial) const
+    {
+        double Result = 0;
+        for (int32 I=0; I<SkinCount; ++I)
+        {
+            const int32 J = Side(I,1);
+            const auto A = bInitial ? Initial[I] : P.P(I);
+            const auto B = bInitial ? Initial[J] : P.P(J);
+            Result += (double(A.Z)*B.X - double(A.X)*B.Z) * (I<N || I>=SkinCount-N ? .5 : 1.);
+        }
+        return Result;
+    }
+
+    void Support(bool bSoft, double Target)
+    {
+        if (!bSoft) return;
+        for (int32 I=0; I<SkinCount; ++I)
+            Shift[I] = (P.P(I)-Initial[I]).Dot(Radial[I]);
+        for (int32 I=N; I<SkinCount-N; ++I)
+        {
+            const float Laplace = Shift[I-N]+Shift[I+N]+Shift[Side(I,-1)]+Shift[Side(I,1)]-4*Shift[I];
+            P.P(I) += Radial[I] * (.12f*Laplace - .008f*Shift[I]);
+        }
+        double Slope = 0;
+        for (int32 I=N; I<SkinCount-N; ++I)
+        {
+            const auto D = P.P(Side(I,1)) - P.P(Side(I,-1));
+            Slope += Radial[I].Z*D.X - Radial[I].X*D.Z;
+        }
+        const float Correction = float((Target - AreaSum(false))/Slope);
+        for (int32 I=N; I<SkinCount-N; ++I) P.P(I) += Radial[I]*Correction;
+    }
+
+    bool Run(const FString& Dir, const FString& Name, bool bSoft, float Thickness, int32 Neighbors, FString& Trace)
+    {
+        // Build spring lengths from the relaxed mesh before opening the cuff.
+        FPBDSpringConstraints Springs(P,0,Count,Links,{},FSolverVec2(.8f));
+        Springs.ApplyProperties(Dt,Iterations);
+        TSet<Chaos::TVec2<int32>> Disabled;
+        for (int32 I=0; I<Count; ++I)
+        {
+            Disabled.Emplace(Chaos::TVec2<int32>(I,I));
+            for (int32 J : Mesh.GetNRing(I,Neighbors)) Disabled.Emplace(Chaos::TVec2<int32>(I,J));
+            P.SetX(I,Initial[I]);
+            P.SetP(I,Initial[I]);
+        }
+        FPBDTriangleMeshCollisions Search(0,Count,Mesh,false,false);
+        FPBDCollisionSpringConstraintsBase Contact(0,Count,Mesh,&Initial,
+            MoveTemp(Disabled),{},{},Layers,FSolverVec2(Thickness),.9f);
+        const double Target = AreaSum(true);
+        if (!(Target>0)) return false;
+        for (int32 Step=0; Step<=180; ++Step)
+        {
+            int32 Cross=0;
+            float Change=0;
+            if (Step>0)
+            {
+                for (int32 I=0; I<Count; ++I)
+                    P.SetP(I, P.X(I) + P.V(I)*(Dt*(I<SkinCount ? .5f : .85f)));
+                Search.Init(P,Contact.GetThicknessWeighted());
+                Contact.Init(P,Dt,Search.GetCollidableSubMesh(),Search.GetDynamicSpatialHash(),
+                    Search.GetKinematicColliderSpatialHash(),Search.GetVertexGIAColors(),Search.GetTriangleGIAColors());
+                for (const auto& C : Contact.GetConstraints())
+                    if ((C[0]<SkinCount)!=(C[1]<SkinCount)) ++Cross;
+                for (int32 Pass=0; Pass<Iterations; ++Pass)
+                {
+                    Springs.Apply(P,Dt);
+                    Support(bSoft,Target);
+                    Contact.Apply(P,Dt);
+                    // Constrain cloth to transverse motion and skin to radial motion.
+                    // Rigid control uses the same contact rule, with positions pinned.
+                    for (int32 I=0; I<SkinCount; ++I)
+                    {
+                        const float R = bSoft && I>=N && I<SkinCount-N ?
+                            (P.P(I)-Initial[I]).Dot(Radial[I]) : 0.f;
+                        P.SetP(I, Initial[I]+Radial[I]*R);
+                    }
+                    for (int32 I=SkinCount; I<Count; ++I) P.P(I).Y=Initial[I].Y;
+                }
+                for (int32 I=0; I<Count; ++I)
+                {
+                    const auto Move = P.P(I)-P.X(I);
+                    if (Move.ContainsNaN()) return false;
+                    Change = FMath::Max(Change,Move.Size());
+                    P.V(I) = Move/Dt;
+                    P.SetX(I,P.P(I));
+                }
+            }
+            double Length=0;
+            for (int32 I=SkinCount; I<Count; ++I) Length += (P.P(I)-P.P(Side(I,1))).Size();
+            Length /= (Count-SkinCount)/N;
+            Trace.Appendf(TEXT("%s,%d,%d,%d,%.8f,%.8f,%.8f\n"),*Name,Step,Cross,Contact.GetConstraints().Num()-Cross,Length,
+                100*(AreaSum(false)/Target-1),10*Change);
+            if (Step==0 || Step==30 || Step==90 || Step==180)
+            {
+                FString Data(TEXT("x_cm,y_cm,z_cm\n"));
+                for (int32 I=0; I<Count; ++I)
+                {
+                    const auto X=P.P(I);
+                    Data.Appendf(TEXT("%.8f,%.8f,%.8f\n"),X.X,X.Y,X.Z);
+                }
+                const FString File=Dir / FString::Printf(TEXT("%s-%03d.csv"),*Name,Step);
+                if (!FFileHelper::SaveStringToFile(Data,*File,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return false;
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("TRP_CUFF_TRIAL %s"),*Name);
+        return true;
+    }
+};
+
+bool Capture(const FString& Dir)
+{
+    float GapMm = 3.6f;
+    int32 Neighbors = 4;
+    FParse::Value(FCommandLine::Get(),TEXT("TRPCuffGapMm="),GapMm);
+    FParse::Value(FCommandLine::Get(),TEXT("TRPCuffNeighbors="),Neighbors);
+    if (!FMath::IsFinite(GapMm) || GapMm<=0 || (Neighbors!=2 && Neighbors!=4)) return false;
+    UE_LOG(LogTemp,Display,TEXT("TRP_CUFF_SETTINGS gap_mm=%f neighbors=%d"), GapMm, Neighbors);
+    FString Trace(TEXT("trial,step,cross_candidates,same_candidates,cuff_cm,volume_change_pct,max_step_mm\n"));
+    for (const FString Shape : {TEXT("base"),TEXT("slim"),TEXT("muscle"),TEXT("full")})
+    {
+        for (bool bSoft : {false,true})
+        {
+            FTrial Trial;
+            if (!Trial.Load(Dir,Shape) || !Trial.Run(Dir,Shape+(bSoft ? TEXT("-soft") : TEXT("-rigid")),bSoft,.05f*GapMm,Neighbors,Trace)) return false;
+        }
+    }
+    return FFileHelper::SaveStringToFile(Trace,*(Dir / TEXT("trace.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+}
+}

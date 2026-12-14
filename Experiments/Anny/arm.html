@@ -11,16 +11,28 @@ h1{font-size:28px;letter-spacing:-1px;margin:5px 0 22px}small,output{color:#7ee5
 label{display:block;margin-top:16px}select,input{display:block;font:inherit;width:100%;margin-top:6px;accent-color:#7ee5d6}
 select{background:#243744;border:1px solid #526977;padding:9px;color:white;border-radius:7px}
 p{color:#b0c1cd;font-size:14px}output{display:block;margin:10px 0}
-@media(max-width:740px){main{display:flex;flex-direction:column;padding:15px}canvas{height:46vh}h1{margin:0}}
+.view{position:sticky;top:1.5vh;align-self:start;width:100%}
+.view:has(#plot:not([hidden])) canvas{height:min(65vh,630px)}
+#plot{margin-top:12px}#plot svg{display:block;width:100%;max-height:23vh}
+@media(max-width:740px){main{display:flex;flex-direction:column;padding:15px}.view{position:static}canvas,.view:has(#plot:not([hidden])) canvas{height:46vh}h1{margin:0}}
 </style>
 <main>
-<canvas aria-label="Образец поверхности левого плеча"></canvas>
+<div class="view"><canvas aria-label="Образец поверхности левого плеча"></canvas>
+<div id="plot" hidden></div></div>
 <section><small>TRP　/　ANNY</small>
 <h1>Плечо и манжета</h1>
 <label>Телосложение<select id="shape">
 <option value="base">Базовое</option><option value="slim">Худощавое</option>
 <option value="muscle">Мускулистое</option><option value="full">Полное</option></select></label>
 <output id="girth"></output>
+<div id="experiment" hidden>
+<label>Обхват в покое и зазор контакта<select id="case"></select></label>
+<label>Опора<select id="support"><option value="soft">Мягкая оболочка</option>
+<option value="rigid">Жёсткая рука</option></select></label>
+<label>Шаг UE<select id="step"><option value="180">180 · 3 с</option>
+<option value="90">90 · 1,5 с</option><option value="30">30 · 0,5 с</option>
+<option value="0">0 · Начало</option></select></label>
+</div>
 <label>Манжета<select id="cuff">
 <option value="1">Трикотаж</option><option value="2">Сетка треугольников</option>
 <option value="0">Скрыть</option></select></label>
@@ -31,10 +43,11 @@ p{color:#b0c1cd;font-size:14px}output{display:block;margin:10px 0}
 <label>Поворот<input id="yaw" type="range" min="-180" max="180" value="0"></label>
 <label>Боковой свет<input id="light" type="range" min="-100" max="100" value="-55"></label>
 <p>Потяни мышью для поворота. Вверх по оси руки — к плечевому суставу. Высота участка 12 см. Поперечные линии идут через 1 см вдоль оси, продольные делят окружность на 32 сектора.</p>
-<p>Показано начальное положение перед симуляцией. Обжатие и складки ещё не рассчитаны.</p>
+<p id="note">Показано начальное положение перед симуляцией. Обжатие и складки ещё не рассчитаны.</p>
 <output id="status" role="status">Загрузка…</output></section></main>
 <script>
 const model = @MODEL@;
+const runs=[model,...(model.others||[])];
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector('canvas');
 const gl = canvas.getContext('webgl2', {alpha:true, antialias:true});
@@ -134,6 +147,35 @@ async function start() {
   }));
   const nx=model.cols, ny=model.rows, indices=[];
   const nc=model.cuff.rows;
+  let extent=.5;
+  if(model.shapes.base.frames){
+    runs.forEach((run,i)=>{
+      $('case').add(new Option(run.cuff.rest_perimeter_cm+' см · '+String(run.gap).replace('.',',')+' мм',i));
+      for(const shape of Object.values(run.shapes))
+        for(const frame of Object.values(shape.frames))
+          extent=Math.max(extent,...frame.profile.map(Math.abs));
+    });
+    extent=Math.ceil(extent*10)/10;
+  }
+  function graph(frame){
+    const panel=$('plot');
+    const points=frame.profile.map((v,j)=>(54+540*j/(ny-1))+','+(88-v*58/extent)).join(' ');
+    const width=540*model.cuff.width_cm/12;
+    const max=String(extent).replace('.',',');
+    panel.hidden=false;
+    panel.innerHTML=`<svg viewBox="0 0 620 181" role="img" aria-label="Среднее радиальное смещение вдоль плеча">
+      <g font-size="14" fill="#c9d7de">
+        <text x="54" y="17">Среднее смещение, мм</text>
+        <rect x="${324-width/2}" y="30" width="${width}" height="116" fill="#ffb34e" opacity=".14"/>
+        <text x="594" y="17" text-anchor="end" fill="#ffbd72">Цветом выделена манжета</text>
+        <path d="M54 30H594 M54 146H594" stroke="#3e5364"/>
+        <path d="M54 88H594 M324 30V146" stroke="#718397" stroke-dasharray="3 4"/>
+        <text x="4" y="35">+${max}</text><text x="24" y="92">0</text><text x="4" y="151">−${max}</text>
+        <text x="54" y="171">−6 см · локоть</text><text x="324" y="171" text-anchor="middle">0</text>
+        <text x="594" y="171" text-anchor="end">+6 см · плечо</text>
+        <polyline points="${points}" fill="none" stroke="#7ee5d6" stroke-width="2.8"/>
+      </g></svg>`;
+  }
   for(let j=0;j<Math.max(ny,nc)-1;j++) for(let i=0;i<nx;i++){
     const a=j*(nx+1)+i,b=a+nx+1;
     indices.push(a,a+1,b,b,a+1,b+1);
@@ -143,11 +185,12 @@ async function start() {
   const skinBuffer=gl.createBuffer(),cuffBuffer=gl.createBuffer();
   gl.enable(gl.DEPTH_TEST);
   function mesh(){
-    const shape=model.shapes[$('shape').value], vertices=[];
+    const shape=runs[Number($('case').value)||0].shapes[$('shape').value], vertices=[];
+    const frame=shape.frames?.[$('support').value+'-'+$('step').value];
     const point=(i,j)=>{
       i=(i+nx)%nx;
       j=Math.max(0,Math.min(j,ny-1));
-      const r=shape.radius[j*nx+i],a=2*Math.PI*i/nx;
+      const r=(frame||shape).radius[j*nx+i],a=2*Math.PI*i/nx;
       return [r*Math.sin(a),12*j/(ny-1)-6,r*Math.cos(a)];
     };
     const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -160,18 +203,30 @@ async function start() {
     gl.bindBuffer(gl.ARRAY_BUFFER,skinBuffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
     const cloth=[];
+    const ring=j=>frame ? frame.cloth[Math.max(0,Math.min(j,nc-1))] : shape.ring;
     for(let j=0;j<nc;j++) for(let i=0;i<=nx;i++){
-      const [x,z]=shape.ring[i%nx];
-      const [dx,dz]=sub(shape.ring[(i+1)%nx],shape.ring[(i+nx-1)%nx]);
+      const [x,z]=ring(j)[i%nx];
+      const [dx,dz]=sub(ring(j)[(i+1)%nx],ring(j)[(i+nx-1)%nx]);
+      const [ax,az]=sub(ring(j+1)[i%nx],ring(j-1)[i%nx]);
+      const dy=(j===0||j===nc-1?1:2)*model.cuff.width_cm/(nc-1);
       const v=j/(nc-1);
-      cloth.push(x,(v-.5)*model.cuff.width_cm,z,-dz,0,dx,i/nx,v);
+      cloth.push(x,(v-.5)*model.cuff.width_cm,z,-dz,(dz*ax-dx*az)/dy,dx,i/nx,v);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER,cuffBuffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cloth),gl.STATIC_DRAW);
-    $('girth').textContent='Обхват в центре '+shape.upper_arm_cm.toFixed(2).replace('.',',')+' см';
+    $('girth').textContent='Исходный обхват '+shape.upper_arm_cm.toFixed(2).replace('.',',')+' см';
     $('dimensions').textContent='Ширина '+model.cuff.width_cm+' см. Обхват в покое '+
       model.cuff.rest_perimeter_cm+' см, на старте '+shape.cuff_start_cm.toFixed(2).replace('.',',')+
       ' см. Минимальный зазор '+shape.cuff_gap_mm+' мм.';
+    if(frame){
+      graph(frame);
+      const f=k=>frame.metrics[k].toFixed(k==='volume_pct'?3:2).replace('.',',');
+      $('experiment').hidden=false;
+      $('dimensions').textContent='Манжета '+f('cuff_cm')+' см, растяжение '+f('strain_pct')+
+        ' %. Среднее углубление в центре '+f('mean_indent_mm')+' мм. Минимальный радиальный зазор '+
+        f('min_radial_mm')+' мм. Изменение объёма '+f('volume_pct')+' %.';
+      $('note').textContent='Снимки расчёта UE Chaos. Скольжение вдоль руки заблокировано. Время модельное.';
+    }
     draw();
   }
   function draw(){
@@ -198,6 +253,7 @@ async function start() {
     if(Number($('cuff').value))surface(cuffBuffer,nc,Number($('cuff').value));
   }
   $('shape').onchange=mesh;
+  if(model.shapes.base.frames) $('case').onchange=$('support').onchange=$('step').onchange=mesh;
   for(const key of ['mode','light','yaw','cuff']) $(key).oninput=draw;
   window.onresize=draw;
   let x;
