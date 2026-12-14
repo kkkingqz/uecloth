@@ -38,10 +38,16 @@ if not women:
 for _ in range(3):
     local = (v-center) @ axes.T
     near = (np.abs(local[:, 2]) < 11) & (np.linalg.norm(local[:, :2], axis=1) < 9.5)
-    for zone in zones:
-        ue = v*[-1,1,1]-[0,0,v[:,2].min()]
-        loc = (ue-zone[0]) @ zone[1:4].T
-        near |= (abs(loc[:,2])<7.5)&(np.linalg.norm(loc[:,:2],axis=1)<np.linalg.norm(zone[4:,:2],axis=1).max()+1)
+    if zones:
+        # Keep density transitions outside the close-up views.
+        near |= (v[:,2]>-35)&(v[:,2]<58)&(abs(v[:,0])<46)
+        # Estimate vertex tangent planes before subdivision. Keep their displacement
+        # bounded so the display follows the original silhouette near the belt.
+        a0,b0,c0=v[faces].transpose(1,0,2)
+        normals=np.zeros_like(v)
+        n=np.cross(b0-a0,c0-a0)
+        for col in faces.T: np.add.at(normals,col,n)
+        normals/=np.maximum(1.e-10,np.linalg.norm(normals,axis=1)[:,None])
     pts = v.tolist()
     mids, result = {}, []
     for tri in faces:
@@ -51,11 +57,16 @@ for _ in range(3):
             continue
         choices = []
         for u,w in ((x,y),(y,z),(z,x)):
-            if (near[u] or near[w]) and np.linalg.norm(v[u]-v[w]) > 0.33:
+            if (near[u] or near[w]) and np.linalg.norm(v[u]-v[w]) > (.45 if zones else .33):
                 key = min(u,w), max(u,w)
                 if key not in mids:
                     mids[key] = len(pts)
-                    pts.append(((v[u]+v[w])/2).tolist())
+                    mid=(v[u]+v[w])/2
+                    if zones:
+                        nu,nw=normals[u],normals[w]
+                        correction=.25*((v[u]-mid)@nu*nu+(v[w]-mid)@nw*nw)
+                        mid+=correction*min(1.,.08/max(1.e-10,np.linalg.norm(correction)))
+                    pts.append(mid.tolist())
                 choices.append(mids[key])
             else:
                 choices.append(None)
@@ -83,6 +94,16 @@ for _ in range(3):
         np.add.at(total, i, v[j])
         v += scale*mask[:, None]*(total/degree - v)
 
+if zones:
+    # Relax the transitions between subdivided patches on the visual copy.
+    base=v.copy()
+    influence=np.clip((58-v[:,2])/6,0,1)*np.clip((v[:,2]+33)/8,0,1)
+    influence*=np.clip((43-abs(v[:,0]))/6,0,1)
+    for _ in range(7):
+        mean=np.zeros_like(v)
+        np.add.at(mean,i,v[j])
+        delta=.48*(mean/degree-v) + (v-base)
+        v=base+delta*np.minimum(influence,.16/np.maximum(np.linalg.norm(delta,axis=1),1.e-9))[:,None]
 if women:
     points, parts = swimwear.surface(v, faces, a, list(topology["labels"]))
 else:
