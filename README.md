@@ -24,6 +24,8 @@
 
 [Этап А. Посадка кофты на пяти фигурах](Docs/Reports/GarmentStageA.md) · [Этап Б. Возврат объёма и скольжение кожи](Docs/Reports/GarmentStageB.md) · [Демосцена с манжетой](Experiments/CuffResponse/README.md)
 
+[Совместная проверка А и Б на Anny A–E](Docs/Reports/CombinedFit/README.md) · [Общая демосцена с кофтой, манжетами и картами тела](Experiments/CombinedFit/README.md)
+
 ## Сборка и проверка на хосте
 
 Требуется уже собранный UnrealEditor со штатным SDK Linux. Путь по умолчанию — `$HOME/UE5/UnrealEngine-5.9.0`. Для другой копии той же версии задай `UE_ROOT`. Число параллельных задач по умолчанию равно четырём, настройка через `TRP_JOBS`.

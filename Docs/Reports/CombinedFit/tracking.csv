@@ -1,0 +1,9 @@
+case,cuff_rms_bend_mm,cuff_rms_raise_mm,cuff_at_630_mm,peak_p95_ratio
+Carry-A-100-sport,2.498,9.528,1.917,1.2853
+WorldBare-A-100-sport,4.653,17.205,3.275,1.4238
+World-A-100-sport,3.889,9.467,2.634,1.2857
+Upper-A-100-sport,10.019,21.056,0.351,1.5705
+Lower-A-100-sport,2.392,9.286,1.905,1.3213
+CoreOnly-A-100-sport,2.427,9.486,1.883,1.2873
+Core-A-100-sport,2.414,9.669,1.873,1.2896
+Repeat-A-100-sport,2.372,9.619,1.857,1.2898
