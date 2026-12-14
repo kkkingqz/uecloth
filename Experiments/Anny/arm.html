@@ -26,7 +26,7 @@ p{color:#b0c1cd;font-size:14px}output{display:block;margin:10px 0}
 <option value="muscle">Мускулистое</option><option value="full">Полное</option></select></label>
 <output id="girth"></output>
 <div id="experiment" hidden>
-<label>Обхват в покое и зазор контакта<select id="case"></select></label>
+<label>Обхват, зазор и коррекция объёма<select id="case"></select></label>
 <label>Опора<select id="support"><option value="soft">Мягкая оболочка</option>
 <option value="rigid">Жёсткая рука</option></select></label>
 <label>Шаг UE<select id="step"><option value="180">180 · 3 с</option>
@@ -147,23 +147,37 @@ async function start() {
   }));
   const nx=model.cols, ny=model.rows, indices=[];
   const nc=model.cuff.rows;
+  const labels={global:'Общая',weighted:'По сжатию',regional:'По участкам',free:'Вне контакта'};
+  const colors={global:'#7ee5d6',weighted:'#ffad79',regional:'#bcabff',free:'#f6d66b'};
   let extent=.5;
   if(model.shapes.base.frames){
     runs.forEach((run,i)=>{
-      $('case').add(new Option(run.cuff.rest_perimeter_cm+' см · '+String(run.gap).replace('.',',')+' мм',i));
+      const method=labels[run.volume]+(run.volume!=='global'?' · σ '+run.sigma+' мм':'');
+      $('case').add(new Option(run.cuff.rest_perimeter_cm+' см · '+String(run.gap).replace('.',',')+' мм · '+method,i));
       for(const shape of Object.values(run.shapes))
         for(const frame of Object.values(shape.frames))
           extent=Math.max(extent,...frame.profile.map(Math.abs));
     });
     extent=Math.ceil(extent*10)/10;
   }
-  function graph(frame){
+  function graph(){
     const panel=$('plot');
-    const points=frame.profile.map((v,j)=>(54+540*j/(ny-1))+','+(88-v*58/extent)).join(' ');
+    const active=runs[Number($('case').value)||0];
+    const matches=runs.filter(run=>run.gap===active.gap&&run.cuff.rest_perimeter_cm===active.cuff.rest_perimeter_cm);
+    const drawOrder=matches.filter(run=>run!==active).concat(active);
+    const curves=drawOrder.map(run=>{
+      const selected=run===active;
+      const profile=run.shapes[$('shape').value].frames[$('support').value+'-'+$('step').value].profile;
+      const points=profile.map((v,j)=>(54+540*j/(ny-1))+','+(88-v*58/extent)).join(' ');
+      return `<polyline points="${points}" fill="none" stroke="${colors[run.volume]}" stroke-width="${selected?3:1.9}" stroke-dasharray="${selected?'none':'5 3'}"/>`;
+    }).join('');
+    const legend=matches.map((run,i)=>
+      `<text x="${54+i*140}" y="197" fill="${colors[run.volume]}" font-weight="${run===active?700:400}" font-size="15">${run===active?'● ':'○ '}${labels[run.volume]}</text>`
+    ).join('');
     const width=540*model.cuff.width_cm/12;
     const max=String(extent).replace('.',',');
     panel.hidden=false;
-    panel.innerHTML=`<svg viewBox="0 0 620 181" role="img" aria-label="Среднее радиальное смещение вдоль плеча">
+    panel.innerHTML=`<svg viewBox="0 0 620 206" role="img" aria-label="Среднее радиальное смещение вдоль плеча">
       <g font-size="14" fill="#c9d7de">
         <text x="54" y="17">Среднее смещение, мм</text>
         <rect x="${324-width/2}" y="30" width="${width}" height="116" fill="#ffb34e" opacity=".14"/>
@@ -173,7 +187,7 @@ async function start() {
         <text x="4" y="35">+${max}</text><text x="24" y="92">0</text><text x="4" y="151">−${max}</text>
         <text x="54" y="171">−6 см · локоть</text><text x="324" y="171" text-anchor="middle">0</text>
         <text x="594" y="171" text-anchor="end">+6 см · плечо</text>
-        <polyline points="${points}" fill="none" stroke="#7ee5d6" stroke-width="2.8"/>
+        ${curves}${legend}
       </g></svg>`;
   }
   for(let j=0;j<Math.max(ny,nc)-1;j++) for(let i=0;i<nx;i++){
@@ -219,12 +233,14 @@ async function start() {
       model.cuff.rest_perimeter_cm+' см, на старте '+shape.cuff_start_cm.toFixed(2).replace('.',',')+
       ' см. Минимальный зазор '+shape.cuff_gap_mm+' мм.';
     if(frame){
-      graph(frame);
+      graph();
       const f=k=>frame.metrics[k].toFixed(k==='volume_pct'?3:2).replace('.',',');
       $('experiment').hidden=false;
       $('dimensions').textContent='Манжета '+f('cuff_cm')+' см, растяжение '+f('strain_pct')+
         ' %. Среднее углубление в центре '+f('mean_indent_mm')+' мм. Минимальный радиальный зазор '+
         f('min_radial_mm')+' мм. Изменение объёма '+f('volume_pct')+' %.';
+      if(frame.metrics.elbow_peak_at_mm!=null && frame.metrics.shoulder_peak_at_mm!=null)
+        $('dimensions').textContent+=' Пик от края к локтю '+f('elbow_peak_at_mm')+' мм, к плечу '+f('shoulder_peak_at_mm')+' мм.';
       $('note').textContent='Снимки расчёта UE Chaos. Скольжение вдоль руки заблокировано. Время модельное.';
     }
     draw();

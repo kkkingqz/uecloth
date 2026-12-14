@@ -1,9 +1,9 @@
 """Read Chaos snapshots. Report gap on transverse sections, not contact pressure."""
 from pathlib import Path
+import argparse
 import base64
 import csv
 import json
-import sys
 import numpy as np
 
 src = Path(__file__).resolve().parents[1]/"Experiments/Anny"
@@ -33,15 +33,37 @@ def min_gap(skin, cloth):
     return min(gaps)*10
 
 
-def analyze(root):
+def edge_profile(y, mean, cloth):
+    """Distances in mm from each cuff edge, using measured ring positions."""
+    result = {}
+    for label, offset in (("elbow", cloth[0,0,1]-y), ("shoulder", y-cloth[-1,0,1])):
+        outside = np.flatnonzero(offset>0)
+        if len(outside)==0:
+            continue
+        ordered = outside[np.argsort(offset[outside])]
+        highest = ordered[np.argmax(mean[ordered])]
+        if mean[highest] > 0:
+            result[label+"_peak_at_mm"] = 10*offset[highest]
+        for distance in (5,10):
+            if offset[ordered[0]] <= distance/10 <= offset[ordered[-1]]:
+                result[f"{label}_at_{distance}mm"] = np.interp(
+                    distance/10, offset[ordered], mean[ordered])
+    return result
+
+
+def analyze(root, write=True):
     data = json.loads((root/"summary.json").read_text())
     n, ny = data["cols"], data["rows"]
     rest = data["cuff"]["rest_perimeter_cm"]
     trace = np.genfromtxt(root/"trace.csv", names=True, delimiter=",", dtype=None, encoding="utf8")
     table = []
-    settings=next(line for line in (root/"environment.txt").read_text().splitlines()
-                  if line.startswith("contact_gap_mm="))
-    data["gap"] = float(settings.split()[0].split("=")[1])
+    settings = dict(field.split("=",1)
+                    for line in (root/"environment.txt").read_text().splitlines()
+                    if line.startswith(("contact_gap_mm=", "volume_mode="))
+                    for field in line.split())
+    data["gap"] = float(settings["contact_gap_mm"])
+    data["volume"] = settings.get("volume_mode","global")
+    data["sigma"] = float(settings.get("sigma_mm",0))
     for name,shape in data["shapes"].items():
         frames = shape["frames"] = {}
         for mode in ("rigid","soft"):
@@ -75,6 +97,7 @@ def analyze(root):
                     mean_indent_mm=-mean[center], peak_indent_mm=-delta.min(),
                     bulge_above_mm=mean[above].max(initial=0),bulge_below_mm=mean[below].max(initial=0),
                     min_radial_mm=gap, volume_pct=rec["volume_change_pct"], max_step_mm=rec["max_step_mm"])
+                metrics.update(edge_profile(y,mean,cloth))
                 entry = dict(trial=trial,step=step,**{k:round(float(v),5) for k,v in metrics.items()})
                 table.append(entry)
                 frames[f"{mode}-{step}"]=dict(metrics=entry,profile=mean.round(6).tolist(),radius=radius.round(6).ravel().tolist(),
@@ -83,22 +106,36 @@ def analyze(root):
                     print(trial, "cuff cm, center mm, min gap mm, volume %:",
                           *(entry[k] for k in ("cuff_cm","mean_indent_mm","min_radial_mm","volume_pct")))
 
-    with (root/"measurements.csv").open("w") as stream:
-        writer=csv.DictWriter(stream,fieldnames=table[0].keys())
-        writer.writeheader()
-        writer.writerows(table)
+    if write:
+        save_table(root/"measurements.csv", table)
     return data
 
 
-root = Path(sys.argv[1])
-data = analyze(root)
-if len(sys.argv)>2:
-    runs = [analyze(Path(p)) for p in sys.argv[2:]]
+def save_table(path, table):
+    with path.open("w", newline="") as stream:
+        writer=csv.DictWriter(stream,fieldnames=list(dict.fromkeys(k for row in table for k in row)))
+        writer.writeheader()
+        writer.writerows(table)
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("folders", nargs="+", type=Path)
+parser.add_argument("--output",type=Path)
+args = parser.parse_args()
+root = args.output or args.folders[0]
+root.mkdir(parents=True,exist_ok=True)
+data = analyze(args.folders[0],len(args.folders)==1)
+if len(args.folders)>1:
+    runs = [analyze(p,False) for p in args.folders[1:]]
     if any((d["rows"],d["cols"],d["cuff"]["rows"],d["cuff"]["width_cm"]) !=
            (data["rows"],data["cols"],data["cuff"]["rows"],data["cuff"]["width_cm"]) for d in runs):
         raise ValueError("Comparison requires matching grid and width")
     data["others"]=runs
+    save_table(root/"comparison.csv", [
+        dict(rest_cm=d["cuff"]["rest_perimeter_cm"],gap_mm=d["gap"],volume=d["volume"],
+             sigma_mm=d["sigma"] if d["volume"]!="global" else "",**f["metrics"])
+        for d in [data,*runs] for shape in d["shapes"].values() for f in shape["frames"].values()])
 html=(src/"arm.html").read_text().replace("@MODEL@",json.dumps(data,separators=(",",":")))
 for key in ("BaseColor","Normal_DX","Roughness"):
     html=html.replace(f"@{key}@",base64.b64encode((src/"Materials"/f"T_Skin_{key}.png").read_bytes()).decode())
-(root/("compare.html" if len(sys.argv)>2 else "report.html")).write_text(html)
+(root/("compare.html" if len(args.folders)>1 else "report.html")).write_text(html)

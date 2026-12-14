@@ -18,7 +18,7 @@ volume=${TRP_CUFF_VOLUME:-global}
 sigma=${TRP_CUFF_SIGMA_MM:-10}
 case "$volume" in
     global) label=Global ;;
-    weighted|regional) label="${volume^}_Sigma${sigma}mm" ;;
+    weighted|regional|free) label="${volume^}_Sigma${sigma}mm" ;;
     *) echo "Unknown volume mode: $volume" >&2; exit 2 ;;
 esac
 [[ "$sigma" =~ ^[0-9]+([.][0-9]+)?$ ]] || exit 2

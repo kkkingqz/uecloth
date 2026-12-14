@@ -16,7 +16,7 @@ constexpr float Dt = 1.f / 60.f;
 
 using FPoints = TArray<FSolverVec3>;
 using FSections = TStaticArray<double, SkinRows>;
-enum class EVolume { Global, Weighted, Regional };
+enum class EVolume { Global, Weighted, Regional, Free };
 
 // The paired OBJ exporter specifies the row order. Reconstruct triangles
 // below to avoid splitting simulation vertices at the texture seam.
@@ -50,6 +50,7 @@ struct FTrial
     TArray<float> Shift;
     EVolume Volume = EVolume::Global;
     FSections RestAreas{};
+    TStaticArray<bool, SkinRows> Covered{};
     TArray<FSections> Kernel;
     int32 Count = 0;
 
@@ -155,7 +156,7 @@ struct FTrial
             for (int32 R=1; R<SkinRows-1; ++R)
             {
                 const double Diff = RestAreas[R]-Section(R,false);
-                Deficit[R] = Volume==EVolume::Weighted ? FMath::Max(0.,Diff) : Diff;
+                Deficit[R] = Volume==EVolume::Regional ? Diff : FMath::Max(0.,Diff);
             }
             for (int32 R=1; R<SkinRows-1; ++R)
                 for (int32 S=1; S<SkinRows-1; ++S)
@@ -181,8 +182,14 @@ struct FTrial
             }
         }
         const double Error = Target - AreaSum(false);
-        if (Volume==EVolume::Weighted && Error>0)
-            for (int32 R=1; R<SkinRows-1; ++R) WeightedSlope += RowSlope[R]*Weight[R];
+        if ((Volume==EVolume::Weighted || Volume==EVolume::Free) && Error>0)
+        {
+            for (int32 R=1; R<SkinRows-1; ++R)
+            {
+                if (Volume==EVolume::Free && Covered[R]) Weight[R]=0;
+                WeightedSlope += RowSlope[R]*Weight[R];
+            }
+        }
         for (int32 R=1; R<SkinRows-1; ++R)
         {
             const float Correction = float(WeightedSlope>0 ? Error*Weight[R]/WeightedSlope : Error/Slope);
@@ -219,8 +226,16 @@ struct FTrial
                 Search.Init(P,Contact.GetThicknessWeighted());
                 Contact.Init(P,Dt,Search.GetCollidableSubMesh(),Search.GetDynamicSpatialHash(),
                     Search.GetKinematicColliderSpatialHash(),Search.GetVertexGIAColors(),Search.GetTriangleGIAColors());
+                // Use the current proximity pairs, without assuming a cuff position.
+                Covered = {};
                 for (const auto& C : Contact.GetConstraints())
-                    if ((C[0]<SkinCount)!=(C[1]<SkinCount)) ++Cross;
+                {
+                    if ((C[0]<SkinCount)==(C[1]<SkinCount)) continue;
+                    ++Cross;
+                    if (Volume==EVolume::Free)
+                        for (int32 J=0; J<4; ++J)
+                            if (C[J]<SkinCount) Covered[C[J]/N]=true;
+                }
                 for (int32 Pass=0; Pass<Iterations; ++Pass)
                 {
                     Springs.Apply(P,Dt);
@@ -276,7 +291,7 @@ bool Capture(const FString& Dir)
     FParse::Value(FCommandLine::Get(),TEXT("TRPCuffVolume="),Mode);
     FParse::Value(FCommandLine::Get(),TEXT("TRPCuffSigmaMm="),SigmaMm);
     if (!FMath::IsFinite(SigmaMm) || SigmaMm<=0 ||
-        (Mode!=TEXT("global") && Mode!=TEXT("weighted") && Mode!=TEXT("regional"))) return false;
+        (Mode!=TEXT("global") && Mode!=TEXT("weighted") && Mode!=TEXT("regional") && Mode!=TEXT("free"))) return false;
     UE_LOG(LogTemp,Display,TEXT("TRP_CUFF_VOLUME mode=%s sigma_mm=%f"),*Mode,SigmaMm);
     FParse::Value(FCommandLine::Get(),TEXT("TRPCuffGapMm="),GapMm);
     FParse::Value(FCommandLine::Get(),TEXT("TRPCuffNeighbors="),Neighbors);
@@ -291,6 +306,7 @@ bool Capture(const FString& Dir)
             if (!Trial.Load(Dir,Shape)) return false;
             if (Mode==TEXT("weighted")) Trial.Volume=EVolume::Weighted;
             if (Mode==TEXT("regional")) Trial.Volume=EVolume::Regional;
+            if (Mode==TEXT("free")) Trial.Volume=EVolume::Free;
             if (bSoft && Trial.Volume!=EVolume::Global) Trial.PrepareKernel(.1*SigmaMm);
             if (!Trial.Run(Dir,Shape+(bSoft ? TEXT("-soft") : TEXT("-rigid")),bSoft,.05f*GapMm,Neighbors,Trace)) return false;
         }
