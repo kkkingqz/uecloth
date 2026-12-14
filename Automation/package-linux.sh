@@ -7,6 +7,15 @@ label=TRP_Linux_x64_CubeDrop
 root=G0-08
 fit=false
 zones=false
+motion=false
+if [[ ${1:-} == --motion ]]; then
+    motion=true
+    fit=true
+    root=SkinMotion
+    label=TRP_Linux_x64_Anny_A_Whole_Skin_Three_Bands
+    trial=$(realpath "${2:?Specify the motion results directory}")
+    shift 2
+fi
 if [[ ${1:-} == --zones ]]; then
     zones=true
     fit=true
@@ -39,15 +48,20 @@ for path in sorted(pathlib.Path(sys.argv[1]).glob("*.json")):
 PY
     exit 0
 fi
-if (( $# )); then echo 'Usage: package-linux.sh [--fit | --zones] [--plan]' >&2; exit 2; fi
+if (( $# )); then echo 'Usage: package-linux.sh [--fit | --zones | --motion DIR] [--plan]' >&2; exit 2; fi
 ./Automation/build.sh
 if $fit; then
-    if $zones; then
+    if $motion; then
+        data="$trial/replay"
+        (cd "$trial"; sha256sum --quiet -c SHA256SUMS)
+        (cd "$data"; sha256sum --quiet -c SHA256SUMS)
+        printf '%s\n' "$trial" > "$out/motion.txt"
+    elif $zones; then
         ./Automation/skin-check.sh >"$out/fit.log"
     else
         ./Automation/fit-check.sh >"$out/fit.log"
     fi
-    data=$(head -n1 "$out/fit.log")
+    if ! $motion; then data=$(head -n1 "$out/fit.log"); fi
 fi
 "$batch/RunUAT.sh" -NoCompileUAT -NoCompile BuildCookRun -project="$PWD/TRP.uproject" \
     -noP4 -unattended -platform=Linux -clientconfig=Development -build -skipbuildeditor \
@@ -60,7 +74,9 @@ chmod +x "$out/Linux/TRP.sh"
 cp Automation/check-linux.sh "$out/Linux/check-linux.sh"
 if $fit; then
     cp "$data/Anny.trp" "$out/Linux/"
-    if $zones; then
+    if $motion; then
+        cp "$data"/{links.bin,Anny.motion} "$trial/Anny.zones" Experiments/SkinMotion/{Anny.sh,README.md} "$out/Linux/"
+    elif $zones; then
         cp "$data/Anny.zones" Experiments/SkinZones/{Anny.sh,README.md} "$out/Linux/"
     else
         cp Experiments/CuffScene/{Anny.sh,README.md} "$out/Linux/"
@@ -78,15 +94,26 @@ fi
     cat "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor.version"
     echo
     (cd "$out/Linux" && sha256sum TRP/Binaries/Linux/TRP)
+    if $motion; then (cd "$out/Linux" && sha256sum Anny.* links.bin); fi
 } > "$out/Linux/build-info.txt"
 (
     cd "$out"
     env -u LD_LIBRARY_PATH ./Linux/check-linux.sh -nullrhi
     if $fit; then
         mkdir check
+        mode=TRPFitCheck
+        if $motion; then mode=TRPFitPreview; fi
         env -u LD_LIBRARY_PATH timeout 180 ./Linux/Anny.sh -nullrhi -unattended -stdout -FullStdOutLogOutput \
-            "-TRPFitCheck=$PWD/check" > check/run.log 2>&1
-        if $zones; then
+            "-$mode=$PWD/check" > check/run.log 2>&1
+        if $motion; then
+            grep -F TRP_REPLAY check/run.log > check/summary.txt
+            test "$(wc -l < check/summary.txt)" = 8
+            env -u LD_LIBRARY_PATH timeout 120 ./Linux/Anny.sh --fit -nullrhi -unattended -stdout -FullStdOutLogOutput \
+                "-TRPFitPreview=$PWD/check" > check/zones.log 2>&1
+            test "$(grep -c TRP_REGION_ACTIVE check/zones.log)" = 4
+            grep -Fq 'LogExit: Exiting.' check/zones.log
+            if grep -m4 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' check/zones.log; then exit 1; fi
+        elif $zones; then
             grep -F TRP_ZONES_COMPLETE check/run.log
             (cd check && sha256sum *.f32 > SHA256SUMS)
             OMP_NUM_THREADS=6 "$OLDPWD/.venv-anny/bin/python" "$OLDPWD/Automation/skin-report.py" check > check/summary.txt

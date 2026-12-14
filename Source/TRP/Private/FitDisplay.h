@@ -4,11 +4,13 @@
 class UProceduralMeshComponent;
 class UMaterialInterface;
 class ACameraActor;
+class UExponentialHeightFogComponent;
 namespace TRPNative
 {
 struct FFitDisplay
 {
     UProceduralMeshComponent* Mesh = nullptr;
+    UExponentialHeightFogComponent* Fog = nullptr;
     ACameraActor* Camera = nullptr;
     TArray<FVector> Points, Normals;
     TArray<FVector> Coordinates;
@@ -21,6 +23,18 @@ struct FFitDisplay
         TArray<FVector> Vertices, Normals;
     };
     FSection Parts[7];
+    // Each display vertex added by subdivision inherits the motion of its edge.
+    TArray<FVector3f> Frames, Links;
+    static constexpr int32 Originals=13718, Stride=Originals+640, Last=720;
+    double Playhead=0;
+    int32 Selected=0, Rendered=INDEX_NONE;
+    bool Playing=true;
+    FVector Follow[3];
+    bool Replay() const { return !Frames.IsEmpty(); }
+    void Seek(double Frame) { Playhead=Frame; Playing=false; }
+    bool LoadReplay(const FString& Path, int32 Count);
+    void UpdateReplay(const FSceneModel& Model);
+    void Publish(bool First);
     int32 BandStart = 0;
     int32 Region = -1;
     float Base = 30, Drive = .74f;
@@ -28,12 +42,20 @@ struct FFitDisplay
     float Minimum() const { return Region<0 ? 26.f : FMath::CeilToFloat(Base*.82f*10)/10; }
     float Maximum() const { return Region<0 ? 32.f : FMath::FloorToFloat(Base*1.06f*10)/10; }
     void ResetFit() { Target=Base; Drive=.74f; View(Arm); }
-    bool Setup(UWorld* World, const FSceneModel& Model, const FCuffSimulation& Sim);
+    bool Setup(UWorld* World, const FSceneModel& Model, const FCuffSimulation* Sim);
     void UpdateMesh(const FSceneModel& Model, const FCuffSimulation& Sim, bool First = false);
     void UpdateCamera(UWorld* World, const FSceneModel& Model);
     bool Arm = false;
-    float Angle = 0, Elevation = 0, Zoom = 1;
+    float Angle = 0, Elevation = 0;
+    double Zoom = 1, PixelScale = 0;
+    FVector PanOffset = FVector::ZeroVector;
+    void Pan(double X, double Y);
+    void Scroll(double WheelDelta)
+    {
+        const double Next = Zoom*FMath::Pow(.88,WheelDelta);
+        if (Next>0 && FMath::IsFinite(Next)) Zoom=Next;
+    }
     float Target = 30, Measured = 0;
-    void View(bool Close) { Arm = Close; Angle = Elevation = 0; Zoom = 1; }
+    void View(bool Close) { Arm = Close; Angle = Elevation = 0; Zoom = 1; PanOffset = FVector::ZeroVector; }
 };
 }

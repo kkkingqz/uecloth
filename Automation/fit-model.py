@@ -7,6 +7,7 @@ import swimwear
 
 source, output = map(Path, sys.argv[1:3])
 zones = []
+links = [] if len(sys.argv)>4 else None
 if len(sys.argv)>3:
     with open(sys.argv[3],'rb') as stream:
         for cols in (32,32,32,64,64):
@@ -61,6 +62,7 @@ for _ in range(3):
                 key = min(u,w), max(u,w)
                 if key not in mids:
                     mids[key] = len(pts)
+                    if links is not None: links.append((u,w,.5))
                     mid=(v[u]+v[w])/2
                     if zones:
                         nu,nw=normals[u],normals[w]
@@ -105,7 +107,7 @@ if zones:
         delta=.48*(mean/degree-v) + (v-base)
         v=base+delta*np.minimum(influence,.16/np.maximum(np.linalg.norm(delta,axis=1),1.e-9))[:,None]
 if women:
-    points, parts = swimwear.surface(v, faces, a, list(topology["labels"]))
+    points, parts = swimwear.surface(v, faces, a, list(topology["labels"]), links)
 else:
     # Retain the original control scene for reproducing the male cuff study.
     # Fit a navy training suit, sleeveless teal top and contrasting piping.
@@ -159,3 +161,7 @@ with output.open('wb') as f:
         np.asarray(b,'<f4').tofile(f)
     np.asarray(parts,'<i4').tofile(f)
 print('Anny', len(body), 'vertices', len(parts), 'triangles', output)
+
+if links is not None:
+    assert len(links)+len(a["vertices_cm"])==len(body)
+    np.asarray(links,"<f4").tofile(sys.argv[4])

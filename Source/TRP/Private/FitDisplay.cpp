@@ -1,4 +1,5 @@
 #include "FitDisplay.h"
+#include "Misc/FileHelper.h"
 #include "ProceduralMeshComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -66,7 +67,7 @@ bool FFitDisplay::Rebind(const FSceneModel& M)
     return !Moving.IsEmpty();
 }
 
-bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulation& Simulation)
+bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulation* Simulation)
 {
     auto* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     auto* Player = World->GetFirstPlayerController();
@@ -80,23 +81,25 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
     Actor->SetActorLocation(CenterOffset);
     Points = M.Body;
     BandStart = Points.Num();
-    if (!Rebind(M)) return false;
+    if (!Replay() && !Rebind(M)) return false;
     Neighbors.SetNum(BandStart);
     for (int32 K=0; K<M.Faces[0].Num(); K+=3)
         for (int32 J=0; J<3; ++J)
             Neighbors[M.Faces[0][K+J]].Add(M.Faces[0][K+(J+1)%3]);
     // Turn the band back into the contact gap at both edges. These rounded
     // hems and the narrow ribs are display geometry, outside the solver.
-    Points.AddZeroed(Around*(Across+5));
+    const int32 Bands=Replay()?3:1;
+    Points.AddZeroed(Bands*Around*(Across+5));
     TArray<int32> Faces[7];
     for (int32 Part=0; Part<4; ++Part) Faces[Part] = M.Faces[Part];
+    for (int32 J=0; J<Bands; ++J)
     for (int32 R=-2; R<Across+2; ++R)
     {
         const int32 Side = FMath::Min(R, Across-1-R);
         const int32 Slot = Side < 1 ? 6 : (Side == 3 || Side == 5 ? 5 : 4);
         for (int32 I=0; I<Around; ++I)
         {
-            const int32 A = BandStart + (R+2)*Around + I;
+            const int32 A = BandStart + (J*(Across+5)+R+2)*Around + I;
             const int32 B = A-I + (I+1)%Around;
             Faces[Slot].Append({A,B,B+Around,A,B+Around,A+Around});
         }
@@ -117,7 +120,8 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
         Instance->SetVectorParameterValue(TEXT("Color"), Colors[S]);
         Mesh->SetMaterial(S, Instance);
     }
-    UpdateMesh(M, Simulation, true);
+    if (Replay()) UpdateReplay(M);
+    else UpdateMesh(M, *Simulation, true);
     auto* Floor = World->SpawnActor<AStaticMeshActor>();
     if (!Floor) return false;
     auto* Plane = Floor->GetStaticMeshComponent();
@@ -131,7 +135,7 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
     FloorMaterial->SetVectorParameterValue(TEXT("Color"),FLinearColor(.034f,.048f,.072f));
     auto* Backdrop = World->SpawnActor<AExponentialHeightFog>();
     if (!Backdrop) return false;
-    auto* Fog = Backdrop->GetComponent();
+    Fog = Backdrop->GetComponent();
     Fog->SetStartDistance(1400);
     Fog->SetFogInscatteringColor(FLinearColor(.023f,.035f,.055f));
     Fog->SetFogHeightFalloff(.01f);
@@ -194,6 +198,79 @@ void FFitDisplay::UpdateMesh(const FSceneModel& M, const FCuffSimulation& Simula
             Points[BandStart+(R+2)*Around+I] = M.World(Q);
         }
     }
+    Publish(First);
+}
+
+bool FFitDisplay::LoadReplay(const FString& Path, int32 Count)
+{
+    TArray<uint8> Data;
+    if (Count<Originals || !FFileHelper::LoadFileToArray(Data,*Path)
+        || Data.Num()!=12+12*Stride*(Last+1)) return false;
+    int32 Header[3];
+    FMemory::Memcpy(Header,Data.GetData(),12);
+    if (Header[0]!=Originals || Header[1]!=Last+1 || Header[2]!=Stride-Originals) return false;
+    Frames.SetNumUninitialized(Stride*(Last+1));
+    FMemory::Memcpy(Frames.GetData(),Data.GetData()+12,Data.Num()-12);
+    for (const FVector3f& P:Frames) if (P.ContainsNaN() || P.SizeSquared()>1.e6f) return false;
+    if (!FFileHelper::LoadFileToArray(Data,*(FPaths::GetPath(Path)/TEXT("links.bin")))
+        || Data.Num()!=12LL*(Count-Originals)) return false;
+    Links.SetNumUninitialized(Count-Originals);
+    FMemory::Memcpy(Links.GetData(),Data.GetData(),Data.Num());
+    for (int32 I=0; I<Links.Num(); ++I)
+    {
+        const auto& L=Links[I];
+        if (L.ContainsNaN() || L.X<0 || L.Y<0 || L.X>=I+Originals || L.Y>=I+Originals || L.Z<0 || L.Z>1) return false;
+    }
+    return true;
+}
+
+void FFitDisplay::UpdateReplay(const FSceneModel& M)
+{
+    const int32 Frame=FMath::RoundToInt(Playhead);
+    if (Frame==Rendered) return;
+    const FVector3f* Source=Frames.GetData()+Frame*Stride;
+    for (int32 I=0; I<Originals; ++I) Points[I]=FVector(Source[I]);
+    for (int32 I=0; I<Links.Num(); ++I)
+    {
+        const auto& L=Links[I];
+        Points[Originals+I]=FMath::Lerp(Points[int32(L.X)],Points[int32(L.Y)],double(L.Z));
+    }
+    for (int32 I=0; I<BandStart; ++I) Points[I]+=M.Body[I];
+    Source+=Originals;
+    for (int32 J=0; J<3; ++J)
+    {
+        const int32 Cols=J==0?64:32;
+        TConstArrayView<FVector3f> Band(Source,Cols*BandRows);
+        Source+=Band.Num();
+        FVector Centers[BandRows]={};
+        for (int32 R=0; R<BandRows; ++R)
+        {
+            Centers[R]=FVector::ZeroVector;
+            for (int32 I=0; I<Cols; ++I) Centers[R]+=FVector(Band[R*Cols+I])/Cols;
+        }
+        Follow[J]=Centers[2];
+        const FVector Axis=(Centers[4]-Centers[0]).GetSafeNormal();
+        for (int32 R=-2; R<=Across+2; ++R)
+        {
+            const int32 Side=FMath::Min(R,Across-R);
+            const double V=FMath::Clamp(R,0,Across)*(BandRows-1.)/Across;
+            const int32 Row=FMath::Min(3,FMath::FloorToInt(V));
+            const FVector Center=FMath::Lerp(Centers[Row],Centers[Row+1],V-Row);
+            for (int32 I=0; I<Around; ++I)
+            {
+                FVector Q=Surface(Band,BandRows,I*double(Cols)/Around,V);
+                Q+=(Q-Center).GetSafeNormal()*(Side==-2?-.155:Side==-1?-.06:.035);
+                if (Side==-1) Q+=Axis*(R<0?-.032:.032);
+                Points[BandStart+(J*(Across+5)+R+2)*Around+I]=Q;
+            }
+        }
+    }
+    Publish(Rendered==INDEX_NONE);
+    Rendered=Frame;
+}
+
+void FFitDisplay::Publish(bool First)
+{
     Normals.SetNumUninitialized(Points.Num());
     FMemory::Memzero(Normals.GetData(),Normals.Num()*sizeof(FVector));
     for (const auto& Part : Parts)
@@ -221,7 +298,7 @@ void FFitDisplay::UpdateMesh(const FSceneModel& M, const FCuffSimulation& Simula
     }
     for (int32 S=0; S<7; ++S)
     {
-        if (!First && S>0 && S<4 && Region<0) continue;
+        if (!First && S>0 && S<4 && Region<0 && !Replay()) continue;
         auto& Part = Parts[S];
         for (int32 I=0; I<Part.Source.Num(); ++I)
         {
@@ -233,20 +310,32 @@ void FFitDisplay::UpdateMesh(const FSceneModel& M, const FCuffSimulation& Simula
     }
 }
 
+void FFitDisplay::Pan(double X, double Y)
+{
+    // Drag the subject with the pointer in the current screen plane.
+    PanOffset += (Camera->GetActorUpVector()*Y-Camera->GetActorRightVector()*X)*PixelScale;
+}
+
 void FFitDisplay::UpdateCamera(UWorld* World, const FSceneModel& M)
 {
     int32 W=0,H=0;
     World->GetFirstPlayerController()->GetViewportSize(W,H);
-    const double Aspect = H>0 ? double(W)/H : 16./9.;
-    const FVector Up = Arm ? M.Axis[2] : FVector::UpVector;
-    const FVector Front = Arm ? M.Axis[0] : FVector(0,-1,0);
-    const FVector Focus = Arm ? M.Center : FVector(0,0,Region<0 ? 94 : 84);
+    const double Aspect = W>0 && H>0 ? double(W)/H : 16./9.;
+    const FVector Up = Arm && !Replay() ? M.Axis[2] : FVector::UpVector;
+    const FVector Front = Arm && !Replay() ? M.Axis[0] : FVector(0,-1,0);
+    const FVector Focus = Arm ? (Replay()?Follow[Selected]:M.Center) : FVector(0,0,Region<0 && !Replay() ? 94 : 84);
     const FVector Radial = Front.RotateAngleAxis(Angle,Up);
     const FVector Direction = Radial.RotateAngleAxis(Elevation,Radial ^ Up);
     const auto Rotation = FRotationMatrix::MakeFromXZ(-Direction, Up).Rotator();
-    const double Detail = Region<0 ? 26. : FMath::Max(24.,Base*.58);
-    const double Height = (Arm ? Detail : (Region<0 ? 272. : 250.))*Zoom;
-    const double Distance = FMath::Max(Arm ? 20. : 125.,Height*Aspect/(2*FMath::Tan(FMath::DegreesToRadians(21.))));
-    Camera->SetActorLocationAndRotation(CenterOffset+Focus-Up*(Height*.049)+Direction*Distance,Rotation);
+    const double Detail = Replay() ? (Selected==1 ? 32. : 50.) : Region<0 ? 26. : FMath::Max(24.,Base*.58);
+    const double Height = (Arm ? Detail : (Region<0 && !Replay() ? 272. : 250.))*Zoom;
+    PixelScale = H>0 ? Height/H : 0.;
+    // Continue optically when moving the camera closer would enter the body.
+    const double Width = Height*Aspect;
+    const double Distance = FMath::Max(Arm ? 40. : 85.,Width/(2*FMath::Tan(FMath::DegreesToRadians(21.))));
+    Camera->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2*FMath::Atan2(Width,2*Distance)));
+    const float FogStart=FMath::Max(1400.,Distance+250.);
+    if (Fog->StartDistance!=FogStart) Fog->SetStartDistance(FogStart);
+    Camera->SetActorLocationAndRotation(CenterOffset+Focus+PanOffset-Up*(Height*.049)+Direction*Distance,Rotation);
 }
 }

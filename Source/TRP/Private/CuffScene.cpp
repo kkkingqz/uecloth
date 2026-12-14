@@ -107,11 +107,16 @@ bool StartScene(UWorld* World, const FString& File)
             return true;
         }
     }
-    if (!CreateBand()) return false;
     Display = MakeUnique<FFitDisplay>();
-    if (!Display->Setup(World,*Model,*Sim)) return false;
+    FString Motion;
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPReplay="),Motion))
+    {
+        if (!FileZones.IsEmpty() || !Display->LoadReplay(Motion,Model->Body.Num())) return false;
+    }
+    else if (!CreateBand()) return false;
+    if (!Display->Setup(World,*Model,Sim.Get())) return false;
     FString Dir;
-    if (FParse::Value(FCommandLine::Get(), TEXT("TRPFitCheck="), Dir))
+    if (!Display->Replay() && FParse::Value(FCommandLine::Get(), TEXT("TRPFitCheck="), Dir))
     {
         if (!CheckCycle(*Model, *Sim, Dir)) return false;
         Display->UpdateMesh(*Model,*Sim);
@@ -121,8 +126,11 @@ bool StartScene(UWorld* World, const FString& File)
     }
     else
     {
-        for (int32 I=0; I<60; ++I) Sim->Step(Display->Base);
-        Display->UpdateMesh(*Model,*Sim);
+        if (!Display->Replay())
+        {
+            for (int32 I=0; I<60; ++I) Sim->Step(Display->Base);
+            Display->UpdateMesh(*Model,*Sim);
+        }
         Viewport = World->GetGameViewport();
         Panel = AddFitPanel(World,Display.Get());
         if (!Panel) return false;
@@ -134,29 +142,38 @@ bool StartScene(UWorld* World, const FString& File)
 void TickScene(UWorld* World, float Seconds)
 {
     if (!Panel || IsEngineExitRequested()) return;
-    if (Display->Region>=0 && Display->Region!=Model->Active)
+    if (Display->Replay())
     {
-        Model->Select(Display->Region);
-        if (!CreateBand() || !Display->Rebind(*Model))
-        {
-            UE_LOG(LogTemp,Error,TEXT("TRP_REGION_SWITCH_FAILED"));
-            FPlatformMisc::RequestExitWithStatus(false,1);
-            return;
-        }
-        Display->View(Display->Arm);
-        UE_LOG(LogTemp,Display,TEXT("TRP_REGION_ACTIVE %d moving=%d"),Model->Active,Display->Moving.Num());
+        if (Display->Playing)
+            Display->Playhead=FMath::Fmod(Display->Playhead+Seconds*60.,double(Display->Last));
+        Display->UpdateReplay(*Model);
     }
-    static float Accumulator = 0;
-    Accumulator = FMath::Min(Accumulator + Seconds, Dt*6);
-    if (Accumulator >= Dt)
+    else
     {
-        if (Display->Region>=0) Sim->SetDrive(Display->Drive);
-        while (Accumulator >= Dt)
+        if (Display->Region>=0 && Display->Region!=Model->Active)
         {
-            Sim->Step(NextSize(Sim->SizeCm(),Display->Target));
-            Accumulator -= Dt;
+            Model->Select(Display->Region);
+            if (!CreateBand() || !Display->Rebind(*Model))
+            {
+                UE_LOG(LogTemp,Error,TEXT("TRP_REGION_SWITCH_FAILED"));
+                FPlatformMisc::RequestExitWithStatus(false,1);
+                return;
+            }
+            Display->View(Display->Arm);
+            UE_LOG(LogTemp,Display,TEXT("TRP_REGION_ACTIVE %d moving=%d"),Model->Active,Display->Moving.Num());
         }
-        Display->UpdateMesh(*Model,*Sim);
+        static float Accumulator = 0;
+        Accumulator = FMath::Min(Accumulator + Seconds, Dt*6);
+        if (Accumulator >= Dt)
+        {
+            if (Display->Region>=0) Sim->SetDrive(Display->Drive);
+            while (Accumulator >= Dt)
+            {
+                Sim->Step(NextSize(Sim->SizeCm(),Display->Target));
+                Accumulator -= Dt;
+            }
+            Display->UpdateMesh(*Model,*Sim);
+        }
     }
     Display->UpdateCamera(World,*Model);
     static FString Preview;
@@ -165,6 +182,29 @@ void TickScene(UWorld* World, float Seconds)
     {
         static int32 Frame = 0;
         ++Frame;
+        if (Display->Replay())
+        {
+            switch (Frame)
+            {
+                case 1: Display->Seek(180); Display->Angle=60; break;
+                case 5: Display->Seek(360); Display->View(true); break;
+                case 9: Display->Seek(540); Display->View(false); break;
+                case 13: Display->Selected=1; Display->View(true); break;
+                case 17: Display->Scroll(9); break;
+                case 18: Display->Pan(125,-80); break;
+                case 21: Display->Selected=2; Display->View(true); break;
+                case 25: Display->View(false); Display->Scroll(-6); break;
+                case 29: Display->View(false); Display->Seek(720); break;
+                case 33: FPlatformMisc::RequestExit(false); return;
+            }
+            if (Frame%4==0)
+            {
+                for (const FVector& P:Display->Points) if (P.ContainsNaN()) UE_LOG(LogTemp,Error,TEXT("Invalid replay point"));
+                UE_LOG(LogTemp,Display,TEXT("TRP_REPLAY step=%d zoom=%.4f pan=%.4f"),Display->Rendered,Display->Zoom,Display->PanOffset.Size());
+                FScreenshotRequest::RequestScreenshot(Preview/FString::Printf(TEXT("motion%d.png"),Frame/4),true,false);
+            }
+            return;
+        }
         if (Display->Region>=0)
         {
             if (Frame==7) FScreenshotRequest::RequestScreenshot(Preview/TEXT("body.png"),true,false);

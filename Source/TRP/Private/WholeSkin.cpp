@@ -8,10 +8,11 @@
 
 namespace TRPNative
 {
-// Static feasibility probe. Same waist-local frame as the 64-column patch.
-static bool WholeTrial(const FString& Dir, bool Contact)
+// Both tests use the waist frame. Motion adds two bands and Anny's skeleton.
+static bool WholeTrial(const FString& Dir, bool Contact, bool Motion)
 {
     constexpr int32 Cols=64, Belt=Cols*BandRows;
+    const int32 Fabric=Motion ? 2*Belt : Belt;
     TArray<uint8> Bytes;
     if (!FFileHelper::LoadFileToArray(Bytes,*(Dir/TEXT("whole.bin")))) return false;
     FMemoryReader R(Bytes);
@@ -41,24 +42,69 @@ static bool WholeTrial(const FString& Dir, bool Contact)
         if (Id<0 || Id>=N) return false;
         Mesh.Indices.Add(Id);
     }
-    TArray<FVector3f> Start;
-    const FVector3f Offset(0,80,0);
-    for (int32 I=0; I<Belt; ++I)
+    TArray<FVector3f> Start, Tight;
+    TArray<uint8> Rig;
+    TArray<FMatrix44f> MotionMatrices;
+    int32 Bones=0, Influences=0, Samples=0;
+    if (Motion)
     {
-        FVector3f V;
-        R << V.X << V.Y << V.Z;
-        Start.Add(V);
-        Vertex(V+Offset,100.f,0.f);
-        Mesh.MorphIndices.Add(N+I);
-        if (I<Belt-Cols)
+        if (!FFileHelper::LoadFileToArray(Rig,*(Dir/TEXT("rig.bin")))) return false;
+        FMemoryReader Data(Rig);
+        Data << Bones << Influences << Samples;
+        if (Bones!=104 || Influences!=9 || Samples!=721 ||
+            Data.TotalSize()!=12+8LL*N*Influences+24LL*Fabric+64LL*Bones*Samples) return false;
+        Mesh.Transforms.Init(FTransform::Identity,Bones);
+        Mesh.Matrices.Init(FMatrix44f::Identity,Bones);
+        Mesh.Map.Reset();
+        for (int32 I=0; I<Bones; ++I) Mesh.Map.Add(I);
+        for (auto& B:Mesh.Bones)
         {
-            const uint32 A=N+I, B=I%Cols==Cols-1 ? A+1-Cols : A+1;
-            Mesh.Indices.Append({A,B,B+Cols,A,B+Cols,A+Cols});
+            B.NumInfluences=0;
+            for (int32 J=0; J<Influences; ++J)
+            {
+                float Bone,W;
+                Data << Bone << W;
+                if (!(Bone>=0 && Bone<Bones && W>=0 && W<=1.00001f)) return false;
+                if (W==0) continue;
+                B.BoneIndices[B.NumInfluences]=int32(Bone);
+                B.BoneWeights[B.NumInfluences++]=W;
+            }
+            if (!B.NumInfluences) return false;
+        }
+        Start.SetNumUninitialized(Fabric);
+        Tight.SetNumUninitialized(Fabric);
+        for (int32 I=0; I<Fabric; ++I) Data << Start[I] << Tight[I];
+        MotionMatrices.SetNumUninitialized(Samples*Bones);
+        Data.Serialize(MotionMatrices.GetData(),MotionMatrices.Num()*sizeof(FMatrix44f));
+        if (Data.IsError()) return false;
+    }
+    else
+    {
+        const float Radius=64.5f/(2*Cols*FMath::Sin(UE_PI/Cols));
+        for (int32 I=0; I<Belt; ++I)
+        {
+            FVector3f V;
+            R << V.X << V.Y << V.Z;
+            Start.Add(V);
+            Tight.Add(Point(I,BandRows,Radius,Cols));
         }
     }
-    Mesh.NormalDeltas.SetNumZeroed(Belt);
-    Mesh.Deltas.SetNumZeroed(Belt);
-    Mesh.Normals.Init(FVector3f::ZeroVector,N+Belt);
+    for (int32 I=0; I<Fabric; ++I)
+    {
+        const uint32 Width=I<Belt ? Cols : Cols/2;
+        const uint32 Local=I%(BandRows*Width);
+        // Separate reference garments from the rest skin for Chaos' proximity filter.
+        Vertex(Start[I]+FVector3f(0,Motion ? 155 : 80,0),Motion ? 300.f : 100.f,0.f);
+        Mesh.MorphIndices.Add(N+I);
+        if (Local<(BandRows-1)*Width)
+        {
+            const uint32 A=N+I, B=Local%Width==Width-1 ? A+1-Width : A+1;
+            Mesh.Indices.Append({A,B,B+Width,A,B+Width,A+Width});
+        }
+    }
+    Mesh.NormalDeltas.SetNumZeroed(Fabric);
+    Mesh.Deltas.SetNumZeroed(Fabric);
+    Mesh.Normals.Init(FVector3f::ZeroVector,N+Fabric);
     for (int32 I=0; I<Mesh.Indices.Num(); I+=3)
     {
         const auto* T=Mesh.Indices.GetData()+I;
@@ -92,31 +138,33 @@ static bool WholeTrial(const FString& Dir, bool Contact)
     if (Id==INDEX_NONE) return false;
     auto X=Solver.GetParticleXsView(Id);
     auto P=Solver.GetParticlePandInvMsView(Id);
-    if (X.Num()!=N+Belt) return false;
-    for (int32 I=0; I<Belt; ++I) P[N+I].P=X[N+I]=Start[I];
-    const float Radius=64.5f/(2*Cols*FMath::Sin(UE_PI/Cols));
+    if (X.Num()!=N+Fabric) return false;
+    for (int32 I=0; I<Fabric; ++I) P[N+I].P=X[N+I]=Start[I];
     TArray<uint8> Frames;
+    const int32 Last=Motion ? Samples-1 : 180;
+    const int32 Release=Last-90;
+    Frames.Reserve(12*(N+Fabric)*(Motion ? Samples : 37));
     const double Begin=FPlatformTime::Seconds();
-    for (int32 Step=0; Step<=180; ++Step)
+    for (int32 Step=0; Step<=Last; ++Step)
     {
         if (Step>0)
         {
-            if (Step<=60 || (Step>90 && Step<=150))
+            if (Motion) FMemory::Memcpy(Mesh.Matrices.GetData(),MotionMatrices.GetData()+Step*Bones,Bones*sizeof(FMatrix44f));
+            if (Step<=60 || (Step>Release && Step<=Release+60))
             {
-                const float T=Step<=60 ? Step/60.f : (150-Step)/60.f;
-                for (int32 I=0; I<Belt; ++I)
-                    Mesh.Deltas[I]=T*(Point(I,BandRows,Radius,Cols)-Start[I]);
+                const float T=Step<=60 ? Step/60.f : (Release+60-Step)/60.f;
+                for (int32 I=0; I<Fabric; ++I) Mesh.Deltas[I]=T*(Tight[I]-Start[I]);
                 Cloth.ResetRestLengthsWithMorphTarget(TEXT("CuffSize"));
             }
             Solver.Update(Dt);
         }
-        if (Step%5==0)
+        if (Motion || Step%5==0)
         {
             const auto Positions=Cloth.GetParticlePositions(&Solver);
             for (const auto& V:Positions)
             {
                 const FVector3f Q(V);
-                if (Q.ContainsNaN()) return false;
+                if (Q.ContainsNaN() || Q.SizeSquared()>40000.f) return false;
                 Frames.Append(reinterpret_cast<const uint8*>(&Q),12);
             }
         }
@@ -128,6 +176,7 @@ static bool WholeTrial(const FString& Dir, bool Contact)
 
 bool RunWholeSkin(const FString& Dir)
 {
-    return WholeTrial(Dir,false) && WholeTrial(Dir,true);
+    const bool Motion=FParse::Param(FCommandLine::Get(),TEXT("TRPMotion"));
+    return WholeTrial(Dir,false,Motion) && WholeTrial(Dir,true,Motion);
 }
 }

@@ -16,6 +16,7 @@ namespace TRPNative
 class SFitPanel : public SCompoundWidget
 {
     FFitDisplay* State = nullptr;
+    FKey DragButton;
     FLinearColor Accent{1.f,.45f,.15f};
     FLinearColor Muted{.59f,.70f,.79f};
     FLinearColor Background{.017f,.026f,.045f,.965f};
@@ -70,6 +71,84 @@ class SFitPanel : public SCompoundWidget
                 return FText::AsNumber(FMath::RoundToInt(10*(Max?State->Maximum():State->Minimum())));
             });
     }
+    TSharedRef<SWidget> Controls()
+    {
+        if (!State->Replay())
+        {
+            return SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight()[Regions()]
+                +SVerticalBox::Slot().AutoHeight()
+                [
+                    SNew(SHorizontalBox)
+                    +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+                    [
+                        SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),13))
+                        .ColorAndOpacity(Accent).Text_Lambda([this] {
+                            return FText::FromString(FString::Printf(TEXT("Без растяжения   %.0f мм"),State->Target*10));
+                        })
+                    ]
+                    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12,0)
+                    [
+                        SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),12))
+                        .ColorAndOpacity(FLinearColor::White).Text_Lambda([this] {
+                            return FText::FromString(FString::Printf(TEXT("На теле   %.0f мм"),State->Measured*10));
+                        })
+                    ]
+                    +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Сброс"),[this]{ State->ResetFit(); })]
+                ]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,8)
+                [
+                    SNew(SHorizontalBox)
+                    +SHorizontalBox::Slot().AutoWidth()[LimitLabel(false)]
+                    +SHorizontalBox::Slot().Padding(12,0).FillWidth(1)
+                    [
+                        SNew(SSlider).SliderHandleColor(Accent).SliderBarColor(Muted)
+                        .PreventThrottling(true)
+                        .Value_Lambda([this]{return (State->Target-State->Minimum())/(State->Maximum()-State->Minimum());})
+                        .OnValueChanged_Lambda([this](float V){
+                            State->Target=FMath::RoundToFloat(10*FMath::Lerp(State->Minimum(),State->Maximum(),V))/10;
+                        })
+                    ]
+                    +SHorizontalBox::Slot().AutoWidth()[LimitLabel(true)]
+                ]
+                +SVerticalBox::Slot().AutoHeight()[Softness()];
+        }
+        auto Focus=[this](int32 Index){ State->Selected=Index; State->View(true); };
+        return SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+                [
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),13))
+                    .ColorAndOpacity(Accent).Text_Lambda([this]{
+                        const double T=State->Playhead;
+                        const TCHAR* Phase=T<90?TEXT("Посадка"):T<270?TEXT("Наклон"):
+                            T<450?TEXT("Поворот"):T<630?TEXT("Сгибание"):TEXT("Ослабление");
+                        return FText::FromString(FString::Printf(TEXT("%s   %.2f с"),Phase,T/60.));
+                    })
+                ]
+                +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Пояс"),[Focus]{Focus(0);})]
+                +SHorizontalBox::Slot().AutoWidth().Padding(5,0)[Button(TEXT("Предплечье"),[Focus]{Focus(1);})]
+                +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Бедро"),[Focus]{Focus(2);})]
+                +SHorizontalBox::Slot().AutoWidth().Padding(5,0,0,0)
+                [
+                    SNew(SButton).ContentPadding(FMargin(13,7)).ButtonColorAndOpacity(FLinearColor(.04f,.41f,.39f))
+                    .OnClicked_Lambda([this]{ State->Playing=!State->Playing; return FReply::Handled(); })
+                    [
+                        SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),11))
+                        .ColorAndOpacity(FLinearColor::White)
+                        .Text_Lambda([this]{return FText::FromString(State->Playing?TEXT("Пауза"):TEXT("Пуск"));})
+                    ]
+                ]
+            ]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,10)
+            [
+                SNew(SSlider).SliderHandleColor(Accent).SliderBarColor(Muted).PreventThrottling(true)
+                .Value_Lambda([this]{return float(State->Playhead/State->Last);})
+                .OnValueChanged_Lambda([this](float V){State->Seek(V*State->Last);})
+            ];
+    }
 public:
     SLATE_BEGIN_ARGS(SFitPanel) {}
     SLATE_END_ARGS()
@@ -85,7 +164,7 @@ public:
             [
                 SNew(SVerticalBox)
                 +SVerticalBox::Slot().AutoHeight()[Label(TEXT("TRP    /    ANNY"),14,Accent)]
-                +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(State->Region<0 ? TEXT("Левая рука   ·   Chaos Cloth") : TEXT("Модель A   ·   Chaos Cloth"),11,Muted)]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(State->Replay() ? TEXT("Модель A   ·   Запись Chaos Cloth") : State->Region<0 ? TEXT("Левая рука   ·   Chaos Cloth") : TEXT("Модель A   ·   Chaos Cloth"),11,Muted)]
             ]
             +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(22,18)
             [
@@ -101,44 +180,9 @@ public:
                     SNew(SBorder).BorderImage(White).BorderBackgroundColor(Background).Padding(FMargin(20,12))
                     [
                         SNew(SVerticalBox)
-                        +SVerticalBox::Slot().AutoHeight()[Regions()]
-                        +SVerticalBox::Slot().AutoHeight()
-                        [
-                            SNew(SHorizontalBox)
-                            +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
-                            [
-                                SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),13))
-                                .ColorAndOpacity(Accent).Text_Lambda([this] {
-                                    return FText::FromString(FString::Printf(TEXT("Без растяжения   %.0f мм"),State->Target*10));
-                                })
-                            ]
-                            +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12,0)
-                            [
-                                SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),12))
-                                .ColorAndOpacity(FLinearColor::White).Text_Lambda([this] {
-                                    return FText::FromString(FString::Printf(TEXT("На теле   %.0f мм"),State->Measured*10));
-                                })
-                            ]
-                            +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Сброс"),[this]{ State->ResetFit(); })]
-                        ]
-                        +SVerticalBox::Slot().AutoHeight().Padding(0,8)
-                        [
-                            SNew(SHorizontalBox)
-                            +SHorizontalBox::Slot().AutoWidth()[LimitLabel(false)]
-                            +SHorizontalBox::Slot().Padding(12,0).FillWidth(1)
-                            [
-                                SNew(SSlider).SliderHandleColor(Accent).SliderBarColor(Muted)
-                                .PreventThrottling(true)
-                                .Value_Lambda([this]{return (State->Target-State->Minimum())/(State->Maximum()-State->Minimum());})
-                                .OnValueChanged_Lambda([this](float V){
-                                    State->Target=FMath::RoundToFloat(10*FMath::Lerp(State->Minimum(),State->Maximum(),V))/10;
-                                })
-                            ]
-                            +SHorizontalBox::Slot().AutoWidth()[LimitLabel(true)]
-                        ]
-                        +SVerticalBox::Slot().AutoHeight()[Softness()]
+                        +SVerticalBox::Slot().AutoHeight()[Controls()]
                         +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-                        [Label(TEXT("Перетаскивание мышью — поворот     ·     Колесо — масштаб"),10,Muted)]
+                        [Label(TEXT("ЛКМ — поворот     ·     Зажатое колесо — сдвиг     ·     Прокрутка — масштаб"),10,Muted)]
                     ]
                 ]
             ]
@@ -147,23 +191,32 @@ public:
 
     FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent& E) override
     {
-        if (E.GetEffectingButton()!=EKeys::LeftMouseButton) return FReply::Unhandled();
+        const FKey Key=E.GetEffectingButton();
+        if (Key!=EKeys::LeftMouseButton && Key!=EKeys::MiddleMouseButton) return FReply::Unhandled();
+        if (HasMouseCapture()) return FReply::Handled();
+        DragButton=Key;
         return FReply::Handled().CaptureMouse(SharedThis(this)).PreventThrottling();
     }
     FReply OnMouseMove(const FGeometry&, const FPointerEvent& E) override
     {
         if (!HasMouseCapture()) return FReply::Unhandled();
+        if (DragButton==EKeys::MiddleMouseButton)
+        {
+            State->Pan(E.GetCursorDelta().X,E.GetCursorDelta().Y);
+            return FReply::Handled();
+        }
         State->Angle += E.GetCursorDelta().X*.35;
         State->Elevation = FMath::Clamp<float>(State->Elevation+E.GetCursorDelta().Y*.24,-65,65);
         return FReply::Handled();
     }
-    FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override
+    FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent& E) override
     {
+        if (!HasMouseCapture() || E.GetEffectingButton()!=DragButton) return FReply::Unhandled();
         return FReply::Handled().ReleaseMouseCapture();
     }
     FReply OnMouseWheel(const FGeometry&, const FPointerEvent& E) override
     {
-        State->Zoom = FMath::Clamp(State->Zoom*FMath::Pow(.88f,E.GetWheelDelta()),.48f,1.65f);
+        State->Scroll(E.GetWheelDelta());
         return FReply::Handled();
     }
 };

@@ -35,7 +35,7 @@ def coverage(points, data, labels):
     return np.maximum(upper, lower)
 
 
-def surface(points, faces, data, labels):
+def surface(points, faces, data, labels, links=None):
     """Split display triangles at colour boundaries, sharing all edge vertices.
     Extra point attributes, e.g. arm weights, follow linear interpolation.
     """
@@ -62,6 +62,7 @@ def surface(points, faces, data, labels):
         keys, inv = np.unique(np.sort(edge[selected],axis=1),axis=0,return_inverse=True)
         mids = np.full(len(edge), -1)
         mids[selected] = inv.ravel()+len(points)
+        if links is not None: links.extend((i,j,.5) for i,j in keys)
         points = np.vstack((points,points[keys].mean(1)))
         mids = mids.reshape(-1,3)
         count = (mids>=0).sum(1)
@@ -95,6 +96,7 @@ def surface(points, faces, data, labels):
         p,q = np.split(inv.ravel()+len(points),2)
         i,j = keys.T
         t = ((limit-d[i])/(d[j]-d[i]))[:,None]
+        if links is not None: links.extend(zip(i,j,t[:,0]))
         points = np.vstack([points,points[i]+t*(points[j]-points[i])])
         d = np.r_[d,np.full(len(keys),limit)]
         for single,group in [(unique,above),(~unique,below)]:
