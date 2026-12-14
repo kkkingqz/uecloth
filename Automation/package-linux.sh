@@ -44,7 +44,7 @@ cp Automation/run.sh Automation/drop-report.py Experiments/G0-05/{config.json,RE
     cd "$out"
     env -u LD_LIBRARY_PATH ./Linux/check-linux.sh -nullrhi
     env -u LD_LIBRARY_PATH ./Linux/run.sh G0-05 --nullrhi
-    tar -czf TRP-Linux-x86_64.tar.gz Linux
+    tar --exclude="Linux/TRP/Saved" --exclude="Linux/Engine/Saved" -czf TRP-Linux-x86_64.tar.gz Linux
     sha256sum TRP-Linux-x86_64.tar.gz > TRP-Linux-x86_64.tar.gz.sha256
     sha256sum -c TRP-Linux-x86_64.tar.gz.sha256
 )
