@@ -20,8 +20,13 @@ struct FBodyTuning
 {
     FBodyTuning();
     ~FBodyTuning();
+    FBodyTuning& operator=(FBodyTuning&&);
     FBodyStiffness Map;
-    FString Dir, Status, Sizes;
+    FString Dir, Status, Sizes, NextBody;
+    TArray<TArray<FVector3f>> History;
+    bool Blocked=false;
+    float Bust=0, Waist=0;
+    float Carry=0, Friction=.5f;
     int32 Width=100;
     FString ProfilePath() const { return (Sizes.IsEmpty()?Dir:Sizes)/TEXT("stiffness.txt"); }
     TUniquePtr<FWholeState> State;

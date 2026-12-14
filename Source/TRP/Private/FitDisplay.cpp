@@ -79,6 +79,101 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
     Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Mesh->RegisterComponent();
     Actor->SetActorLocation(CenterOffset);
+    if (!BuildSections(M,Simulation,Material)) return false;
+    auto* Floor = World->SpawnActor<AStaticMeshActor>();
+    if (!Floor) return false;
+    auto* Plane = Floor->GetStaticMeshComponent();
+    Plane->SetMobility(EComponentMobility::Movable);
+    Plane->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Plane->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
+    Floor->SetActorLocation(CenterOffset-FVector(0,0,2.1));
+    Floor->SetActorScale3D(FVector(1.85,1.85,0.04));
+    auto* FloorMaterial = Plane->CreateDynamicMaterialInstance(0,Material);
+    if (!FloorMaterial) return false;
+    FloorMaterial->SetVectorParameterValue(TEXT("Color"),FLinearColor(.034f,.048f,.072f));
+    auto* Backdrop = World->SpawnActor<AExponentialHeightFog>();
+    if (!Backdrop) return false;
+    Fog = Backdrop->GetComponent();
+    Fog->SetStartDistance(1400);
+    Fog->SetFogInscatteringColor(FLinearColor(.023f,.035f,.055f));
+    Fog->SetFogHeightFalloff(.01f);
+    Fog->SetFogDensity(.03f);
+
+    auto Light = [&](FRotator Rot, float Power, FLinearColor Color, bool Shadows)
+    {
+        auto* L = World->SpawnActor<ADirectionalLight>(CenterOffset, Rot);
+        if (!L) return false;
+        auto* C = L->GetLightComponent();
+        C->SetMobility(EComponentMobility::Movable);
+        C->SetLightColor(Color);
+        C->SetIntensity(Power);
+        C->SetCastShadows(Shadows);
+        return true;
+    };
+    if (!Light({-35,53,0},4.4f,{1.f,.92f,.84f},true)
+        || !Light({5,133,0},2.6f,{.70f,.85f,1.f},false)
+        || !Light({-20,-98,0},3.3f,{.75f,.89f,1.f},false)) return false;
+    if (!Light({-9,86,0},1.7f,{.87f,.94f,1.f},false)) return false;
+    // Keep the underside of the forearm and the back visible when orbiting.
+    if (Replay() && (!Light({38,5,0},1.15f,{.94f,.96f,1.f},false)
+        || !Light({-24,-95,0},1.65f,{1.f,.94f,.90f},false))) return false;
+    auto* Lens = Camera->GetCameraComponent();
+    Lens->SetFieldOfView(42);
+    Lens->bConstrainAspectRatio = false;
+    Lens->bOverrideAspectRatioAxisConstraint = true;
+    Lens->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
+    auto& PP = Lens->PostProcessSettings;
+    PP.bOverride_AutoExposureMinBrightness = PP.bOverride_AutoExposureMaxBrightness = true;
+    PP.AutoExposureMinBrightness = PP.AutoExposureMaxBrightness = 1;
+    PP.bOverride_AutoExposureBias = PP.bOverride_MotionBlurAmount = PP.bOverride_VignetteIntensity = true;
+    PP.AutoExposureBias = PP.MotionBlurAmount = PP.VignetteIntensity = 0;
+    UpdateCamera(World,M);
+    Player->SetViewTarget(Camera);
+    UE_LOG(LogTemp,Display,TEXT("TRP_FIT_MESH moving=%d display=%d"),Moving.Num(), Points.Num());
+    return true;
+}
+
+bool FFitDisplay::SwitchBody(FSceneModel& M,const FString& Path)
+{
+    FSceneModel Body;
+    FFitDisplay Next;
+    auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!Material || !Body.Load(Path/TEXT("Anny.trp")) ||
+        !Next.LoadTuning(Path,Body.Body.Num()) || Next.Tuning->Map.Keys!=Tuning->Map.Keys) return false;
+
+    // Body subdivision and swimwear topology vary by figure. Rebuild the
+    // sections but retain the two objects referenced by Slate callbacks.
+    auto& Live=*Next.Tuning;
+    Live.Width=Tuning->Width;
+    Live.Carry=Tuning->Carry;
+    Live.Friction=Tuning->Friction;
+    Live.Zone=Tuning->Zone;
+    Live.Map.Levels=Tuning->Map.Levels;
+    Live.ShowMap=Tuning->ShowMap;
+    Live.Target=FMath::Max(90,Tuning->Target);
+    Live.Preset(Tuning->Baseline);
+    if (!Live.Advance(0,false,Next.Frames)) return false;
+    Next.Playhead=Live.Frame;
+    Next.Angle=Angle;
+    Next.Arm=Arm;
+    Next.Selected=Selected;
+    Next.Elevation=Elevation;
+    Next.Zoom=Zoom;
+    Next.PanOffset=PanOffset;
+    Next.Mesh=Mesh;
+    Next.Camera=Camera;
+    Next.Fog=Fog;
+    *Tuning=MoveTemp(Live);
+    Next.Tuning=MoveTemp(Tuning);
+    *this=MoveTemp(Next);
+    M=MoveTemp(Body);
+    Mesh->ClearAllMeshSections();
+    UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_BODY %s width=%d"),*FPaths::GetCleanFilename(Path),Tuning->Width);
+    return BuildSections(M,nullptr,Material);
+}
+
+bool FFitDisplay::BuildSections(const FSceneModel& M,const FCuffSimulation* Simulation,UMaterialInterface* Material)
+{
     Points = M.Body;
     BandStart = Points.Num();
     if (!Replay() && !Rebind(M)) return false;
@@ -136,56 +231,6 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
     }
     if (Replay()) UpdateReplay(M);
     else UpdateMesh(M, *Simulation, true);
-    auto* Floor = World->SpawnActor<AStaticMeshActor>();
-    if (!Floor) return false;
-    auto* Plane = Floor->GetStaticMeshComponent();
-    Plane->SetMobility(EComponentMobility::Movable);
-    Plane->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    Plane->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
-    Floor->SetActorLocation(CenterOffset-FVector(0,0,2.1));
-    Floor->SetActorScale3D(FVector(1.85,1.85,0.04));
-    auto* FloorMaterial = Plane->CreateDynamicMaterialInstance(0,Material);
-    if (!FloorMaterial) return false;
-    FloorMaterial->SetVectorParameterValue(TEXT("Color"),FLinearColor(.034f,.048f,.072f));
-    auto* Backdrop = World->SpawnActor<AExponentialHeightFog>();
-    if (!Backdrop) return false;
-    Fog = Backdrop->GetComponent();
-    Fog->SetStartDistance(1400);
-    Fog->SetFogInscatteringColor(FLinearColor(.023f,.035f,.055f));
-    Fog->SetFogHeightFalloff(.01f);
-    Fog->SetFogDensity(.03f);
-
-    auto Light = [&](FRotator Rot, float Power, FLinearColor Color, bool Shadows)
-    {
-        auto* L = World->SpawnActor<ADirectionalLight>(CenterOffset, Rot);
-        if (!L) return false;
-        auto* C = L->GetLightComponent();
-        C->SetMobility(EComponentMobility::Movable);
-        C->SetLightColor(Color);
-        C->SetIntensity(Power);
-        C->SetCastShadows(Shadows);
-        return true;
-    };
-    if (!Light({-35,53,0},4.4f,{1.f,.92f,.84f},true)
-        || !Light({5,133,0},2.6f,{.70f,.85f,1.f},false)
-        || !Light({-20,-98,0},3.3f,{.75f,.89f,1.f},false)) return false;
-    if (!Light({-9,86,0},1.7f,{.87f,.94f,1.f},false)) return false;
-    // Keep the underside of the forearm and the back visible when orbiting.
-    if (Replay() && (!Light({38,5,0},1.15f,{.94f,.96f,1.f},false)
-        || !Light({-24,-95,0},1.65f,{1.f,.94f,.90f},false))) return false;
-    auto* Lens = Camera->GetCameraComponent();
-    Lens->SetFieldOfView(42);
-    Lens->bConstrainAspectRatio = false;
-    Lens->bOverrideAspectRatioAxisConstraint = true;
-    Lens->SetAspectRatioAxisConstraint(AspectRatio_MaintainXFOV);
-    auto& PP = Lens->PostProcessSettings;
-    PP.bOverride_AutoExposureMinBrightness = PP.bOverride_AutoExposureMaxBrightness = true;
-    PP.AutoExposureMinBrightness = PP.AutoExposureMaxBrightness = 1;
-    PP.bOverride_AutoExposureBias = PP.bOverride_MotionBlurAmount = PP.bOverride_VignetteIntensity = true;
-    PP.AutoExposureBias = PP.MotionBlurAmount = PP.VignetteIntensity = 0;
-    UpdateCamera(World,M);
-    Player->SetViewTarget(Camera);
-    UE_LOG(LogTemp,Display,TEXT("TRP_FIT_MESH moving=%d display=%d"),Moving.Num(), Points.Num());
     return true;
 }
 

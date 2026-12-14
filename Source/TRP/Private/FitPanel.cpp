@@ -159,6 +159,82 @@ class SFitPanel : public SCompoundWidget
             ]
         ];
     }
+    TSharedRef<SWidget> Figures()
+    {
+        if (!State->HasShirt() || State->Tuning->Sizes.IsEmpty()) return SNullWidget::NullWidget;
+        auto* Live=State->Tuning.Get();
+        auto Row=SNew(SHorizontalBox);
+        for (const TCHAR Id:FString(TEXT("ABCDE")))
+        {
+            const FString Name=FString::Chr(Id);
+            const FString Path=Live->Sizes/Name;
+            if (!FPaths::FileExists(Path/TEXT("Anny.trp"))) continue;
+            Row->AddSlot().AutoWidth().Padding(0,0,5,0)
+            [
+                SNew(SButton).ContentPadding(FMargin(13,5))
+                .ButtonColorAndOpacity_Lambda([Live,Name]{
+                    return FPaths::GetCleanFilename(Live->Dir)==Name?FLinearColor(.04f,.41f,.39f):FLinearColor(.095f,.145f,.20f);
+                })
+                .OnClicked_Lambda([Live,Path]{
+                    if (Live->Dir!=Path) Live->NextBody=Path;
+                    return FReply::Handled();
+                })
+                [Label(*Name,11,FLinearColor::White)]
+            ];
+        }
+        return Row;
+    }
+    TSharedRef<SWidget> ShirtOptions()
+    {
+        if (!State->HasShirt() || State->Tuning->Bust<=0) return SNullWidget::NullWidget;
+        auto* Live=State->Tuning.Get();
+        auto Toggle=[this,Live](bool Motion)
+        {
+            return SNew(SButton).ContentPadding(FMargin(10,7)).HAlign(HAlign_Center)
+                .ButtonColorAndOpacity_Lambda([Live,Motion]{
+                    const bool Active=Motion ? Live->Carry>0 : Live->Friction>.5f;
+                    return Active?FLinearColor(.04f,.41f,.39f):FLinearColor(.095f,.145f,.20f);
+                })
+                .OnClicked_Lambda([this,Live,Motion]{
+                    State->Playing=false;
+                    if (Motion) Live->Carry=Live->Carry>0?0.f:.12f;
+                    else Live->Friction=Live->Friction>.5f?.5f:.75f;
+                    Live->Preset(Live->Baseline);
+                    return FReply::Handled();
+                })
+                [
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),11))
+                    .ColorAndOpacity(FLinearColor::White).Text_Lambda([Live,Motion]{
+                        if (Motion) return FText::FromString(Live->Carry>0?TEXT("Движение рук    12 %"):TEXT("Движение рук    0 %"));
+                        return FText::FromString(FString::Printf(TEXT("Трение    %.2f"),Live->Friction));
+                    })
+                ];
+        };
+        return SNew(SBox).WidthOverride(240)
+        [
+            SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+            .BorderBackgroundColor(Background).Padding(12)
+            [
+                SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight()
+                [
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),13)).ColorAndOpacity(Accent)
+                    .Text_Lambda([Live]{return FText::FromString(TEXT("Anny  ")+FPaths::GetCleanFilename(Live->Dir));})
+                ]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,6)
+                [
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),11)).ColorAndOpacity(Muted)
+                    .Text_Lambda([Live]{
+                        return FText::FromString(FString::Printf(TEXT("Грудь      %.1f см\nТалия       %.1f см\nКофта      %.1f см"),
+                            Live->Bust,Live->Waist,.8*Live->Width));
+                    })
+                ]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(TEXT("Передача скорости"),11,Muted)]
+                +SVerticalBox::Slot().AutoHeight()[Toggle(true)]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Toggle(false)]
+            ]
+        ];
+    }
     TSharedRef<SWidget> ShirtSizes()
     {
         auto* Live=State->Tuning.Get();
@@ -207,6 +283,7 @@ class SFitPanel : public SCompoundWidget
                 [
                     SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),12))
                     .ColorAndOpacity(Accent).Text_Lambda([Live]{
+                        if (Live->Blocked) return FText::FromString(TEXT("Расчёт остановлен. Смените размер"));
                         const TCHAR* Mode=Live->Baseline?TEXT("Равномерно"):TEXT("По зонам");
                         return FText::FromString(FString::Printf(TEXT("%s   ·   %d / %d"),Mode,Live->Frame,Live->Target));
                     })
@@ -318,8 +395,7 @@ public:
     void Construct(const FArguments&, FFitDisplay* Display)
     {
         State = Display;
-        const FString ShirtTitle=State->HasShirt()?FString::Printf(TEXT("Кофта   ·   Anny %s   ·   Chaos Cloth"),
-            *FPaths::GetCleanFilename(State->Tuning->Dir)):FString();
+        const FString ShirtTitle=TEXT("Спортивная кофта   ·   Chaos Cloth");
         const auto* White = FCoreStyle::Get().GetBrush("WhiteBrush");
         SetVisibility(EVisibility::Visible);
         ChildSlot
@@ -329,6 +405,7 @@ public:
             [
                 SNew(SVerticalBox)
                 +SVerticalBox::Slot().AutoHeight()[Label(TEXT("TRP    /    ANNY"),14,Accent)]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,0)[Figures()]
                 +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(State->HasShirt()?*ShirtTitle:State->Tuning ? TEXT("Модель A   ·   Расчёт Chaos Cloth") : State->Replay() ? TEXT("Модель A   ·   Запись Chaos Cloth") : State->Region<0 ? TEXT("Левая рука   ·   Chaos Cloth") : TEXT("Модель A   ·   Chaos Cloth"),11,Muted)]
             ]
             +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(22,18)
@@ -338,7 +415,8 @@ public:
                 +SHorizontalBox::Slot().AutoWidth().Padding(6,0)[Button(TEXT("Крупно"),[this]{ State->View(true); })]
                 +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Выход"),[]{ FPlatformMisc::RequestExit(false); })]
             ]
-            +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(18,82,0,State->HasShirt()?212:172)[TuningPanel()]
+            +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0,82,22,0)[ShirtOptions()]
+            +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(18,State->HasShirt()?112:82,0,State->HasShirt()?212:172)[TuningPanel()]
             +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(12,12)
             [
                 SNew(SBox).WidthOverride(State->Tuning?790:630)

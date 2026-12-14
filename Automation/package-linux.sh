@@ -10,6 +10,15 @@ zones=false
 motion=false
 sleeve=false
 tune=false
+shirts=false
+if [[ ${1:-} == --shirts ]]; then
+    shirts=true
+    fit=true
+    root=FittedShirt
+    label=TRP_Linux_x64_Stage_A_Anny_A_to_E_Four_Shirt_Sizes
+    data=$(realpath "${2:?Specify the shirt-demo-data.sh output directory}")
+    shift 2
+fi
 if [[ ${1:-} == --tune ]]; then
     tune=true
     fit=true
@@ -69,10 +78,12 @@ for path in sorted(pathlib.Path(sys.argv[1]).glob("*.json")):
 PY
     exit 0
 fi
-if (( $# )); then echo 'Usage: package-linux.sh [--fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR | --tune DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
+if (( $# )); then echo 'Usage: package-linux.sh [--shirts DIR | --fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR | --tune DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
 ./Automation/build.sh
 if $fit; then
-    if $tune; then
+    if $shirts; then
+        (cd "$data/Shirts"; sha256sum --quiet -c SHA256SUMS)
+    elif $tune; then
         for dir in "$trial" "$cuff"; do (cd "$dir"; sha256sum --quiet -c SHA256SUMS); done
         for f in input.txt regions.bin regions.txt display.bin; do cmp "$trial/$f" "$cuff/$f"; done
         grep -q 'sleeve=41 rows thickness=0.200 substeps=4' "$trial/run.log"
@@ -96,7 +107,7 @@ if $fit; then
     else
         ./Automation/fit-check.sh >"$out/fit.log"
     fi
-    if ! $motion && ! $tune; then data=$(head -n1 "$out/fit.log"); fi
+    if ! $motion && ! $tune && ! $shirts; then data=$(head -n1 "$out/fit.log"); fi
 fi
 "$batch/RunUAT.sh" -NoCompileUAT -NoCompile BuildCookRun -project="$PWD/TRP.uproject" \
     -noP4 -unattended -platform=Linux -clientconfig=Development -build -skipbuildeditor \
@@ -108,8 +119,13 @@ test -f "$out/Linux/TRP.sh"
 chmod +x "$out/Linux/TRP.sh"
 cp Automation/check-linux.sh "$out/Linux/check-linux.sh"
 if $fit; then
-    cp "$data/Anny.trp" "$out/Linux/"
-    if $tune; then
+    if ! $shirts; then cp "$data/Anny.trp" "$out/Linux/"; fi
+    if $shirts; then
+        mkdir "$out/Linux/Shirts"
+        (cd "$data/Shirts"; cut -c67- SHA256SUMS | xargs cp --parents -t "$out/Linux/Shirts")
+        cp "$data/Shirts/SHA256SUMS" "$out/Linux/Shirts/"
+        cp Experiments/ShirtDemo/{Anny.sh,README.md} "$out/Linux/"
+    elif $tune; then
         cp "$data/links.bin" "$trial"/{regions.bin,regions.txt,display.bin,rig.bin,whole.bin} "$out/Linux/"
         if [[ -f "$trial/fold.bin" ]]; then cp "$trial/fold.bin" "$out/Linux/"; fi
         mkdir "$out/Linux/Cuff"
@@ -141,6 +157,7 @@ fi
     cat "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor.version"
     echo
     (cd "$out/Linux" && sha256sum TRP/Binaries/Linux/TRP)
+    if $shirts; then (cd "$out/Linux" && sha256sum Anny.sh Shirts/SHA256SUMS); fi
     if $tune; then (cd "$out/Linux" && sha256sum Anny.* *.bin Cuff/*.bin regions.txt); fi
     if $motion; then (cd "$out/Linux" && sha256sum Anny.* links.bin); fi
     if $sleeve; then (cd "$out/Linux" && sha256sum CorrectedElbow.motion); fi
@@ -151,10 +168,21 @@ fi
     if $fit; then
         mkdir check
         mode=TRPFitCheck
-        if $motion || $tune; then mode=TRPFitPreview; fi
+        if $motion || $tune || $shirts; then mode=TRPFitPreview; fi
         env -u LD_LIBRARY_PATH timeout 180 ./Linux/Anny.sh -nullrhi -unattended -stdout -FullStdOutLogOutput \
             "-$mode=$PWD/check" > check/run.log 2>&1
-        if $tune; then
+        if $shirts; then
+            ./Linux/Anny.sh --check >check/data.log
+            env -u LD_LIBRARY_PATH timeout 480 ./Linux/Anny.sh -nullrhi -unattended -stdout -FullStdOutLogOutput \
+                -TRPGridCheck "-TRPFitPreview=$PWD/check" >check/grid.log 2>&1
+            for body in A B C D E; do
+                for size in 94 100 108 116; do
+                    grep -Fq "TRP_GRID_VIEW body=$body width=$size step=90" check/grid.log
+                done
+            done
+            grep -Fq 'LogExit: Exiting.' check/grid.log
+            if grep -m4 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' check/grid.log; then exit 1; fi
+        elif $tune; then
             env -u LD_LIBRARY_PATH timeout 180 ./Linux/Anny.sh --cuff -nullrhi -unattended -stdout -FullStdOutLogOutput \
                 "-TRPFitPreview=$PWD/check" > check/cuff.log 2>&1
             for log in check/run.log check/cuff.log; do

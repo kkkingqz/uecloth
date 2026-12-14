@@ -28,7 +28,11 @@ struct FWholeState
     bool Shirt=false;
     FShirtLimits Limits;
     int32 StepsPerFrame=1, Iterations=5;
-    float Edge=.78f, Bend=.8f;
+    float Edge=.78f, Bend=.8f, Carry=0, Friction=.5f;
+    struct FSleeveWeight { int32 Particle,Upper,Lower; float Mix,Strength; };
+    TArray<FSleeveWeight> Sleeves;
+    bool LoadSleeves(const FString& Dir);
+    void TransferMotion(int32 Index);
     bool RampBend=false, Couple=false;
     Chaos::FClothingSimulationConfig Config;
     TUniquePtr<Chaos::FClothingSimulationCloth> Cloth;
@@ -37,6 +41,46 @@ struct FWholeState
     bool Init(const FString& Dir,bool Contact,bool Motion,TConstArrayView<uint8> Levels,const FString& SizeFile=FString());
     bool Step(int32 Index,TArray<FVector3f>& Positions);
 };
+
+bool FWholeState::LoadSleeves(const FString& Dir)
+{
+    TArray<uint8> Data;
+    if (!FFileHelper::LoadFileToArray(Data,*(Dir/TEXT("sleeves.bin"))) ||
+        Data.IsEmpty() || Data.Num()%20 || Data.Num()/20>Start.Num()) return false;
+    FMemoryReader Input(Data);
+    Sleeves.SetNumUninitialized(Data.Num()/20);
+    int32 Previous=-1;
+    for (auto& W:Sleeves)
+    {
+        Input << W.Particle << W.Upper << W.Lower << W.Mix << W.Strength;
+        if (W.Particle<=Previous || W.Particle>=Start.Num() ||
+            uint32(W.Upper)>=uint32(Bones) || uint32(W.Lower)>=uint32(Bones) ||
+            !(W.Mix>=0 && W.Mix<=1 && W.Strength>=0 && W.Strength<=1)) return false;
+        Previous=W.Particle;
+    }
+    return !Input.IsError();
+}
+
+void FWholeState::TransferMotion(int32 Index)
+{
+    // Relax velocity towards the local motion of the arm. No positional
+    // targets or pins. The same frame impulse is split across substeps.
+    const int32 Id=Cloth->GetParticleRangeId(Solver.Get());
+    auto V=Solver->GetParticleVsView(Id);
+    const auto* Next=MotionMatrices.GetData()+Index*Bones;
+    const float Alpha=1.f-FMath::Pow(1.f-Carry,1.f/StepsPerFrame);
+    for (const auto& W:Sleeves)
+    {
+        const auto& Q=Start[W.Particle];
+        auto Velocity=[&](int32 Bone)
+        {
+            return FVector3f(Next[Bone].TransformPosition(Q)-Next[Bone-Bones].TransformPosition(Q))/Dt;
+        };
+        const FVector3f Target=FMath::Lerp(Velocity(W.Upper),Velocity(W.Lower),W.Mix);
+        auto& Speed=V[N+W.Particle];
+        Speed+=(Target-FVector3f(Speed))*(Alpha*W.Strength);
+    }
+}
 
 bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayView<uint8> Levels,const FString& SizeFile)
 {
@@ -214,6 +258,16 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
     Settings->bUseBendingElements=true;
     if (Shirt)
     {
+        if (SizeFile.IsEmpty())
+        {
+            FParse::Value(FCommandLine::Get(),TEXT("TRPShirtCarry="),Carry);
+            FParse::Value(FCommandLine::Get(),TEXT("TRPShirtFriction="),Friction);
+        }
+        Settings->SelfCollisionFriction=Friction;
+        if (!(Carry>=0 && Carry<=1 && Settings->SelfCollisionFriction>=0 && Settings->SelfCollisionFriction<=1) ||
+            (Carry>0 && !LoadSleeves(Dir))) return false;
+        UE_LOG(LogTemp,Display,TEXT("TRP_SLEEVE_MOTION carry=%.3f friction=%.3f vertices=%d"),
+            Carry,Settings->SelfCollisionFriction,Sleeves.Num());
         float SkinDamping=0.f;
         FParse::Value(FCommandLine::Get(),TEXT("TRPShirtSkinDamping="),SkinDamping);
         Settings->AnimDriveDamping={0.f,SkinDamping};
@@ -356,6 +410,7 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
                 for (int32 J=0; J<Bones; ++J)
                     Mesh.Matrices[J]=Next[J-Bones]*(1.f-Alpha)+Next[J]*Alpha;
             }
+            if (Index>90 && Carry>0) TransferMotion(Index);
             Solver->Update(StepDt);
             if (!Shirt) continue;
             if (Index==1 && Step==1)
@@ -435,6 +490,7 @@ bool RunWholeSkin(const FString& Dir)
 
 FBodyTuning::FBodyTuning()=default;
 FBodyTuning::~FBodyTuning()=default;
+FBodyTuning& FBodyTuning::operator=(FBodyTuning&&)=default;
 
 bool FBodyTuning::Load(const FString& Path)
 {
@@ -460,7 +516,22 @@ bool FBodyTuning::Load(const FString& Path)
     R.Serialize(Other.GetData(),Samples*12);
     for (const FVector3f& V:Other) if (V.ContainsNaN()) return false;
     if (FParse::Param(FCommandLine::Get(),TEXT("TRPShirt")))
+    {
         FParse::Value(FCommandLine::Get(),TEXT("TRPPatterns="),Sizes);
+        if (!Sizes.IsEmpty())
+        {
+            FString Measures,ChestText,WaistText;
+            if (FFileHelper::LoadFileToString(Measures,*(Dir/TEXT("measurements.txt"))) &&
+                Measures.Split(TEXT(" "),&ChestText,&WaistText))
+            {
+                Bust=FCString::Atof(*ChestText);
+                Waist=FCString::Atof(*WaistText);
+            }
+            Carry=0;
+            FParse::Value(FCommandLine::Get(),TEXT("TRPShirtCarry="),Carry);
+            FParse::Value(FCommandLine::Get(),TEXT("TRPShirtFriction="),Friction);
+        }
+    }
     if (FPaths::FileExists(ProfilePath())) Store(false);
     return !R.IsError() && Restart() && State->N==Keep.Num()-Detached;
 }
@@ -470,12 +541,16 @@ bool FBodyTuning::Restart()
     Applied=Map.Bake();
     if (Baseline) Applied.Init(Map.Uniform,Applied.Num());
     State=MakeUnique<FWholeState>();
+    State->Carry=Carry;
+    State->Friction=Friction;
     FString RigDir=Dir;
     FParse::Value(FCommandLine::Get(),TEXT("TRPRig="),RigDir);
     const FString SizeFile=Sizes.IsEmpty()?FString():Sizes/FString::Printf(TEXT("width-%d.bin"),Width);
     if (!State->Init(RigDir,true,true,Applied,SizeFile)) return false;
     Dirty=false;
     Frame=0;
+    Blocked=false;
+    History.Reset();
     Surface.Reset();
     UE_LOG(LogTemp,Display,TEXT("TRP_STIFFNESS restart uniform=%d zone=%s level=%d"),int(Baseline),*Map.Keys[Zone],Applied.IsEmpty()?0:(Baseline?Map.Uniform:Map.Levels[Zone]));
     return true;
@@ -484,18 +559,30 @@ bool FBodyTuning::Restart()
 bool FBodyTuning::Advance(float Seconds,bool Play,TArray<FVector3f>& Output)
 {
     if (Dirty && (Delay-=Seconds)>0) return true;
-    if ((Dirty || Target<Frame || (Play && Frame==State->Last)) && !Restart()) return false;
-    if (Play) Target=FMath::Min(Frame+1,State->Last);
+    if (Dirty && !Restart()) return false;
+    if (Play) Target=Frame==State->Last?0:Frame+1;
     if (Frame==Target && !Output.IsEmpty() && !Surface.IsEmpty()) return true;
 
-    TArray<FVector3f> X;
-    // Seek forward in short batches, keeping input responsive.
+    // Retain the current fit only. Scrubbing a recorded frame must not
+    // resimulate a different fold or advance the live solver twice.
     const double Deadline=FPlatformTime::Seconds()+.055;
-    do
+    while (!Blocked && History.Num()<=Target)
     {
-        if (Frame<Target) ++Frame;
-        if (!State->Step(Frame,X)) return false;
-    } while (Frame<Target && FPlatformTime::Seconds()<Deadline);
+        const int32 Index=History.Num();
+        TArray<FVector3f> Sample;
+        if (!State->Step(Index,Sample))
+        {
+            if (History.IsEmpty() || !State->Shirt) return false;
+            Blocked=true;
+            Status=TEXT("Сбой посадки. Измените размер или жёсткость");
+            break;
+        }
+        History.Add(MoveTemp(Sample));
+        if (FPlatformTime::Seconds()>=Deadline) break;
+    }
+    if (Blocked) Target=FMath::Min(Target,History.Num()-1);
+    Frame=FMath::Min(Target,History.Num()-1);
+    const auto& X=History[Frame];
     const int32 N=State->N;
     const int32 Detached=Keep.Num()-N;
     auto Rotate=[&](FVector3f V){ return V.X*Axis[0]+V.Y*Axis[1]+V.Z*Axis[2]; };

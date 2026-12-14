@@ -149,12 +149,24 @@ void TickScene(UWorld* World, float Seconds)
     if (Display->Tuning)
     {
         auto& Live=*Display->Tuning;
+        if (!Live.NextBody.IsEmpty())
+        {
+            const FString Requested=MoveTemp(Live.NextBody);
+            Live.NextBody.Reset();
+            Display->Playing=false;
+            if (!Display->SwitchBody(*Model,Requested))
+            {
+                Live.Status=TEXT("Не удалось загрузить фигуру");
+                UE_LOG(LogTemp,Error,TEXT("TRP_SHIRT_SWITCH_FAILED %s"),*Requested);
+            }
+        }
         if (!Live.Advance(Seconds,Display->Playing,Display->Frames))
         {
             UE_LOG(LogTemp,Error,TEXT("TRP_STIFFNESS_FAILED"));
             FPlatformMisc::RequestExitWithStatus(false,1);
             return;
         }
+        if (Live.Blocked && Live.Frame>=Live.History.Num()-1) Display->Playing=false;
         Display->Playhead=Live.Frame;
         Display->UpdateReplay(*Model);
     }
@@ -207,6 +219,28 @@ void TickScene(UWorld* World, float Seconds)
                 // Capture settled poses, not intermediate seek frames.
                 const bool Cycle=FParse::Param(FCommandLine::Get(),TEXT("TRPShirtCycle"));
                 const bool Sizes=FParse::Param(FCommandLine::Get(),TEXT("TRPSizeCheck"));
+                const bool Grid=FParse::Param(FCommandLine::Get(),TEXT("TRPGridCheck"));
+                if (Grid)
+                {
+                    // Visit all fits using the same requests as the UI.
+                    const int32 I=(Frame-1)/3;
+                    if (Frame%3==1)
+                    {
+                        UE_LOG(LogTemp,Display,TEXT("TRP_GRID_VIEW body=%s width=%d step=%d"),
+                            *FPaths::GetCleanFilename(Live.Dir),Live.Width,Live.Frame);
+                        if (I%4==0) FScreenshotRequest::RequestScreenshot(Preview/FString::Printf(TEXT("figure%d.png"),I/4),true,false);
+                    }
+                    if (Frame%3==0)
+                    {
+                        if (I==19) { FPlatformMisc::RequestExit(false); return; }
+                        static const int32 Order[]={100,94,108,116};
+                        Live.Width=Order[(I+1)%4];
+                        if (I%4==3)
+                            Live.NextBody=Live.Sizes/FString::Chr(TEXT('A')+(I+1)/4);
+                        else Live.Preset(false);
+                    }
+                    return;
+                }
                 if (Frame==2) { Display->View(true); Display->Angle=24; }
                 if (Frame==5) Display->Angle=165;
                 if (Frame==8) { Display->View(false); Display->Scroll(3); }

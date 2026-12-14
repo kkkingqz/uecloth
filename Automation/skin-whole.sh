@@ -41,18 +41,23 @@ case ${2:-} in
             frame) ;;
             substep) args+=(-TRPShirtSubstep); suffix="_Substep$suffix" ;;
             coupled) args+=(-TRPShirtSubstep -TRPShirtCouple); suffix="_Coupled$suffix" ;;
-            torso|torso-native)
+            stage-a|torso|torso-native)
                 reference=$(.venv-anny/bin/python -c 'import numpy as np,sys
 print(np.load(sys.argv[1])["labels"].tolist().index("spine02"))' "$src/topology.npz")
-                args+=(-TRPShirtSubstep "-TRPShirtReference=$reference"
-                       -TRPShirtSkinDamping=.8 -TRPShirtDamping=.005)
+                args+=("-TRPShirtReference=$reference")
+                if [[ $TRP_SHIRT_SOLVER == stage-a ]]; then
+                    args+=(-TRPShirtCarry=.12 -TRPShirtFriction=.5 -TRPShirtDamping=.025 -TRPShirtEdge=.78)
+                    suffix="_StageA$suffix"
+                else
+                    args+=(-TRPShirtSubstep -TRPShirtSkinDamping=.8 -TRPShirtDamping=.005)
+                fi
                 if [[ $TRP_SHIRT_SOLVER == torso ]]; then
                     args+=(-TRPShirtCouple)
                     suffix="_Torso$suffix"
-                else
+                elif [[ $TRP_SHIRT_SOLVER == torso-native ]]; then
                     suffix="_TorsoNative$suffix"
                 fi ;;
-            *) echo "TRP_SHIRT_SOLVER must be frame, substep, coupled, torso or torso-native" >&2; exit 2 ;;
+            *) echo "TRP_SHIRT_SOLVER must be frame, stage-a, substep, coupled, torso or torso-native" >&2; exit 2 ;;
         esac
         if [[ ${8:-} == untangle ]]; then args+=(-TRPUntangle); suffix="_Untangle$suffix"; fi
         args+=(-TRPShirt "-TRPShirtBend=$bend" "-TRPThickness=$thickness" "-TRPSubsteps=$steps")
@@ -112,6 +117,9 @@ elif [[ ${variant:-} == elbow || ${variant:-} == sleeve ]]; then
 fi
 if [[ -n $profile ]]; then
     .venv-anny/bin/python Automation/body-stiffness.py "$out" | tee -a "$out/model.log"
+fi
+if [[ ${variant:-} == shirt && ${TRP_SHIRT_SOLVER:-} == stage-a ]]; then
+    .venv-anny/bin/python Automation/shirt-motion-map.py "$out" 5
 fi
 timeout --kill-after=15s 300 "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/TRP.uproject" -game \
     "-TRPFit=$out/Anny.trp" "-TRPWhole=$out" "${args[@]}" -nullrhi -nosound -unattended -nosplash -nop4 -NoCrashDialog \

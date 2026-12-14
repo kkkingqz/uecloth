@@ -55,6 +55,8 @@ struct FFitDisplay
     float Minimum() const { return Region<0 ? 26.f : FMath::CeilToFloat(Base*.82f*10)/10; }
     float Maximum() const { return Region<0 ? 32.f : FMath::FloorToFloat(Base*1.06f*10)/10; }
     void ResetFit() { Target=Base; Drive=.74f; View(Arm); }
+    bool SwitchBody(FSceneModel& M,const FString& Path);
+    bool BuildSections(const FSceneModel& M,const FCuffSimulation* Simulation,UMaterialInterface* Material);
     bool Setup(UWorld* World, const FSceneModel& Model, const FCuffSimulation* Sim);
     void UpdateMesh(const FSceneModel& Model, const FCuffSimulation& Sim, bool First = false);
     void UpdateCamera(UWorld* World, const FSceneModel& Model);
