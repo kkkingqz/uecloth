@@ -12,6 +12,8 @@
 
 [Пять женских фигур Anny](Experiments/Anny/Women.md) · [Манжета и два слоя при движении плеча и локтя](Docs/Reports/SleeveLayers.md)
 
+[Примерка на пяти участках Anny A](Experiments/SkinZones/README.md) · [Сдавливание, восстановление и общая оболочка тела](Docs/Reports/SkinZones.md)
+
 ## Сборка и проверка на хосте
 
 Требуется уже собранный UnrealEditor со штатным SDK Linux. Путь по умолчанию — `$HOME/UE5/UnrealEngine-5.9.0`. Для другой копии той же версии задай `UE_ROOT`. Число параллельных задач по умолчанию равно четырём, настройка через `TRP_JOBS`.
