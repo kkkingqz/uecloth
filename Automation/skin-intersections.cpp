@@ -67,7 +67,10 @@ int main(int argc,char** argv) {
     fclose(file);
     file=fopen(argv[1],"rb");
     constexpr int frames=721;
-    int stride=3*(n+640);
+    if(!file || fseek(file,0,SEEK_END)) return 1;
+    int rows=ftell(file)==12LL*frames*(n+480+41*32)?41:5;
+    rewind(file);
+    int stride=3*(n+480+rows*32);
     vector<float> trace(frames*stride);
     if(!file || fread(trace.data(),4,trace.size(),file)!=trace.size() || fgetc(file)!=EOF) return 1;
     fclose(file);
@@ -97,8 +100,8 @@ int main(int argc,char** argv) {
             continue;
         }
         auto waist=surface(data+3*n,0,5,64);
-        auto arm=surface(data+3*(n+320),0,5,32);
-        auto leg=surface(data+3*(n+480),0,5,32);
+        auto arm=surface(data+3*(n+320),0,rows,32);
+        auto leg=surface(data+3*(n+320+rows*32),0,5,32);
         result[frame]={pairs(skin,waist),pairs(skin,arm),pairs(skin,leg),
             pairs(waist,waist),pairs(arm,arm),pairs(leg,leg),
             pairs(waist,arm)+pairs(waist,leg)+pairs(arm,leg)};

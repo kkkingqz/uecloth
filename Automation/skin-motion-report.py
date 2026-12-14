@@ -19,8 +19,11 @@ with (out/'whole.bin').open('rb') as f:
     body=np.fromfile(f,'<f4',4*n).reshape(n,4)
     assert count==n
 fixed=body[:,3]==0
+fabric=(out/'belt.raw').stat().st_size//(721*12)-n
+assert fabric in (640,1792)
+arm_rows=(fabric-480)//32
 def trace(name):
-    x=np.fromfile(out/(name+'.raw'),'<f4').reshape(721,n+640,3)
+    x=np.fromfile(out/(name+'.raw'),'<f4').reshape(721,n+fabric,3)
     assert np.isfinite(x).all()
     np.testing.assert_allclose(x[0,:n],body[:,:3],atol=.00001)
     with (out/(name+'.csv')).open('w') as f:
@@ -59,12 +62,15 @@ assert error<.001
 # local radial direction at rest, rotated by the segment's reference bone.
 rows=[np.arange(721)]
 header=['step']
-for key,offset,c,bone in [('waist',0,64,'spine04'),('arm',320,32,'lowerarm01.L'),('leg',480,32,'upperleg01.L')]:
-    band=test[:,n+offset:n+offset+5*c].astype(float).reshape(721,5,c,3)
-    mid=band[:,2]
+for key,offset,c,bone in [('waist',0,64,'spine04'),('arm',320,32,'lowerarm01.L'),('leg',fabric-160,32,'upperleg01.L')]:
+    count=arm_rows if key=='arm' else 5
+    band=test[:,n+offset:n+offset+count*c].astype(float).reshape(721,count,c,3)
+    # Compare the forearm section 11 cm beyond the elbow to the previous cuff.
+    row=32 if count==41 else 2
+    mid=band[:,row]
     length=np.linalg.norm(mid-np.roll(mid,1,axis=1),axis=2).sum(1)*10
     r=body[:,:3]-mid[0].mean(0)
-    axis=band[0,-1].mean(0)-band[0,0].mean(0)
+    axis=band[0,row+2].mean(0)-band[0,row-2].mean(0)
     axis/=np.linalg.norm(axis)
     z=r@axis
     r-=z[:,None]*axis
@@ -77,11 +83,24 @@ for key,offset,c,bone in [('waist',0,64,'spine04'),('arm',320,32,'lowerarm01.L')
     header.extend([key+'_length_mm',key+'_mean_mm'])
     print(key,'points',mask.sum(),'length and depth at 90,180,360,540,630,720')
     print(np.round(np.column_stack((length,delta))[[90,180,360,540,630,720]],3))
+if arm_rows==41:
+    sleeve=test[:,n+320:n+320+41*32].reshape(721,41,32,3).astype(float)
+    for station,anchor in [(0,'upperarm01.L'),(21,'lowerarm01.L'),(40,'lowerarm01.L')]:
+        k=list(top['labels']).index(anchor)
+        ring=sleeve[:,station]
+        centre=ring.mean(1)
+        desired=pose[:,k,:3,:3]@centre[0]+pose[:,k,:3,3]
+        offset=10*np.linalg.norm(centre-desired,axis=1)
+        length=10*np.linalg.norm(ring-np.roll(ring,1,axis=1),axis=2).sum(1)
+        rows.extend([offset,length])
+        header.extend([f'ring{station}_offset_mm',f'ring{station}_length_mm'])
+        print('station',station,'offset and length, fitted, bent, returned, max offset',
+              np.round(np.column_stack((offset,length))[[90,540,630]],2).tolist(),round(offset.max(),2))
 np.savetxt(out/'motion.csv',np.column_stack(rows),delimiter=',',header=','.join(header),comments='',fmt='%.5f')
 # Disconnected eye and mouth geometry follows the skeleton, outside Chaos.
 other=lbs(np.arange(721),~keep)
 with (replay/'Anny.motion').open('wb') as f:
-    np.array([len(keep),721,640],'<i4').tofile(f)
+    np.array([len(keep),721,fabric],'<i4').tofile(f)
     for i,x in enumerate(test):
         delta=np.empty_like(rest)
         delta[keep]=x[:n]-body[:,:3]

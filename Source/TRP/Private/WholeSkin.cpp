@@ -12,7 +12,10 @@ namespace TRPNative
 static bool WholeTrial(const FString& Dir, bool Contact, bool Motion)
 {
     constexpr int32 Cols=64, Belt=Cols*BandRows;
-    const int32 Fabric=Motion ? 2*Belt : Belt;
+    const bool Sleeve=Motion && FParse::Param(FCommandLine::Get(),TEXT("TRPFullSleeve"));
+    const int32 ArmRows=Sleeve ? 41 : BandRows;
+    const int32 ArmEnd=Belt+ArmRows*Sides;
+    const int32 Fabric=Motion ? ArmEnd+BandCount : Belt;
     TArray<uint8> Bytes;
     if (!FFileHelper::LoadFileToArray(Bytes,*(Dir/TEXT("whole.bin")))) return false;
     FMemoryReader R(Bytes);
@@ -92,16 +95,19 @@ static bool WholeTrial(const FString& Dir, bool Contact, bool Motion)
     for (int32 I=0; I<Fabric; ++I)
     {
         const uint32 Width=I<Belt ? Cols : Cols/2;
-        const uint32 Local=I%(BandRows*Width);
+        const uint32 Rows=I>=Belt && I<ArmEnd ? ArmRows : BandRows;
+        const uint32 Local=I<Belt ? I : (I<ArmEnd ? I-Belt : I-ArmEnd);
         // Separate reference garments from the rest skin for Chaos' proximity filter.
         Vertex(Start[I]+FVector3f(0,Motion ? 155 : 80,0),Motion ? 300.f : 100.f,0.f);
         Mesh.MorphIndices.Add(N+I);
-        if (Local<(BandRows-1)*Width)
+        if (Local<(Rows-1)*Width)
         {
             const uint32 A=N+I, B=Local%Width==Width-1 ? A+1-Width : A+1;
             Mesh.Indices.Append({A,B,B+Width,A,B+Width,A+Width});
         }
     }
+    const int32 GarmentTriangles=Motion ? 2*((Cols+Sides)*(BandRows-1)+Sides*(ArmRows-1)) : 2*Cols*(BandRows-1);
+    if (Mesh.Indices.Num()!=3*(Faces+GarmentTriangles)) return false;
     Mesh.NormalDeltas.SetNumZeroed(Fabric);
     Mesh.Deltas.SetNumZeroed(Fabric);
     Mesh.Normals.Init(FVector3f::ZeroVector,N+Fabric);
@@ -127,6 +133,17 @@ static bool WholeTrial(const FString& Dir, bool Contact, bool Motion)
     auto* Shared=NewObject<UChaosClothSharedSimConfig>();
     Shared->IterationCount=5;
     Shared->SubdivisionCount=2;
+    if (Sleeve)
+    {
+        float Thickness=.15f;
+        int32 Substeps=2;
+        FParse::Value(FCommandLine::Get(),TEXT("TRPThickness="),Thickness);
+        FParse::Value(FCommandLine::Get(),TEXT("TRPSubsteps="),Substeps);
+        if (!(Thickness>0 && Thickness<=.4f) || Substeps<1 || Substeps>8) return false;
+        Settings->SelfCollisionThickness=Thickness;
+        Shared->SubdivisionCount=Substeps;
+        UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE sleeve=%d rows thickness=%.3f substeps=%d"),ArmRows,Thickness,Substeps);
+    }
     Chaos::FClothingSimulationConfig Config;
     Config.Initialize(Settings,Shared,true);
     Chaos::FClothingSimulationCloth Cloth(&Config,&Mesh,{},0);

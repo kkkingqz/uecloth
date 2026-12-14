@@ -8,6 +8,17 @@ root=G0-08
 fit=false
 zones=false
 motion=false
+sleeve=false
+if [[ ${1:-} == --sleeve ]]; then
+    sleeve=true
+    motion=true
+    fit=true
+    root=Elbow
+    label=TRP_Linux_x64_Anny_A_Fitted_Sleeve_Elbow_Comparison
+    trial=$(realpath "${2:?Specify the sleeve trial}")
+    cuff=$(realpath "${3:?Specify the corrected cuff trial}")
+    shift 3
+fi
 if [[ ${1:-} == --motion ]]; then
     motion=true
     fit=true
@@ -48,7 +59,7 @@ for path in sorted(pathlib.Path(sys.argv[1]).glob("*.json")):
 PY
     exit 0
 fi
-if (( $# )); then echo 'Usage: package-linux.sh [--fit | --zones | --motion DIR] [--plan]' >&2; exit 2; fi
+if (( $# )); then echo 'Usage: package-linux.sh [--fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
 ./Automation/build.sh
 if $fit; then
     if $motion; then
@@ -56,6 +67,12 @@ if $fit; then
         (cd "$trial"; sha256sum --quiet -c SHA256SUMS)
         (cd "$data"; sha256sum --quiet -c SHA256SUMS)
         printf '%s\n' "$trial" > "$out/motion.txt"
+        if $sleeve; then
+            (cd "$cuff/replay"; sha256sum --quiet -c SHA256SUMS)
+            cmp "$cuff/replay/Anny.trp" "$data/Anny.trp"
+            cmp "$cuff/replay/links.bin" "$data/links.bin"
+            printf '%s\n' "$cuff" >> "$out/motion.txt"
+        fi
     elif $zones; then
         ./Automation/skin-check.sh >"$out/fit.log"
     else
@@ -75,7 +92,13 @@ cp Automation/check-linux.sh "$out/Linux/check-linux.sh"
 if $fit; then
     cp "$data/Anny.trp" "$out/Linux/"
     if $motion; then
-        cp "$data"/{links.bin,Anny.motion} "$trial/Anny.zones" Experiments/SkinMotion/{Anny.sh,README.md} "$out/Linux/"
+        cp "$data"/{links.bin,Anny.motion} "$trial/Anny.zones" "$out/Linux/"
+        if $sleeve; then
+            cp "$cuff/replay/Anny.motion" "$out/Linux/CorrectedElbow.motion"
+            cp Experiments/FittedSleeve/{Anny.sh,README.md} "$out/Linux/"
+        else
+            cp Experiments/SkinMotion/{Anny.sh,README.md} "$out/Linux/"
+        fi
     elif $zones; then
         cp "$data/Anny.zones" Experiments/SkinZones/{Anny.sh,README.md} "$out/Linux/"
     else
@@ -95,6 +118,7 @@ fi
     echo
     (cd "$out/Linux" && sha256sum TRP/Binaries/Linux/TRP)
     if $motion; then (cd "$out/Linux" && sha256sum Anny.* links.bin); fi
+    if $sleeve; then (cd "$out/Linux" && sha256sum CorrectedElbow.motion); fi
 } > "$out/Linux/build-info.txt"
 (
     cd "$out"
@@ -106,6 +130,13 @@ fi
         env -u LD_LIBRARY_PATH timeout 180 ./Linux/Anny.sh -nullrhi -unattended -stdout -FullStdOutLogOutput \
             "-$mode=$PWD/check" > check/run.log 2>&1
         if $motion; then
+            if $sleeve; then
+                env -u LD_LIBRARY_PATH timeout 120 ./Linux/Anny.sh --cuff -nullrhi -unattended -stdout -FullStdOutLogOutput \
+                    "-TRPFitPreview=$PWD/check" > check/cuff.log 2>&1
+                test "$(grep -c TRP_REPLAY check/cuff.log)" = 8
+                grep -Fq 'LogExit: Exiting.' check/cuff.log
+                if grep -m4 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' check/cuff.log; then exit 1; fi
+            fi
             grep -F TRP_REPLAY check/run.log > check/summary.txt
             test "$(wc -l < check/summary.txt)" = 8
             env -u LD_LIBRARY_PATH timeout 120 ./Linux/Anny.sh --fit -nullrhi -unattended -stdout -FullStdOutLogOutput \

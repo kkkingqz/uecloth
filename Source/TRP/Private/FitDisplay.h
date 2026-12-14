@@ -25,7 +25,9 @@ struct FFitDisplay
     FSection Parts[7];
     // Each display vertex added by subdivision inherits the motion of its edge.
     TArray<FVector3f> Frames, Links;
-    static constexpr int32 Originals=13718, Stride=Originals+640, Last=720;
+    static constexpr int32 Originals=13718, Last=720, SleeveRows=41;
+    int32 Stride=0;
+    bool HasSleeve() const { return Stride==Originals+480+SleeveRows*Sides; }
     double Playhead=0;
     int32 Selected=0, Rendered=INDEX_NONE;
     bool Playing=true;
@@ -35,6 +37,7 @@ struct FFitDisplay
     bool LoadReplay(const FString& Path, int32 Count);
     void UpdateReplay(const FSceneModel& Model);
     void Publish(bool First);
+    int32 FabricStart[3]={}, FabricSegments[3]={};
     int32 BandStart = 0;
     int32 Region = -1;
     float Base = 30, Drive = .74f;

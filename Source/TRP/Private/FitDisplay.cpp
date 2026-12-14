@@ -96,19 +96,24 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
     // Turn the band back into the contact gap at both edges. These rounded
     // hems and the narrow ribs are display geometry, outside the solver.
     const int32 Bands=Replay()?3:1;
-    Points.AddZeroed(Bands*Around*(Across+5));
     TArray<int32> Faces[7];
     for (int32 Part=0; Part<4; ++Part) Faces[Part] = M.Faces[Part];
     for (int32 J=0; J<Bands; ++J)
-    for (int32 R=-2; R<Across+2; ++R)
     {
-        const int32 Side = FMath::Min(R, Across-1-R);
-        const int32 Slot = Side < 1 ? 6 : (Side == 3 || Side == 5 ? 5 : 4);
-        for (int32 I=0; I<Around; ++I)
+        // Four interpolated intervals per sleeve panel smooth the elbow silhouette.
+        const int32 Segments=HasSleeve() && J==1 ? 4*(SleeveRows-1) : Across;
+        FabricStart[J]=Points.AddZeroed(Around*(Segments+5));
+        FabricSegments[J]=Segments;
+        for (int32 R=-2; R<Segments+2; ++R)
         {
-            const int32 A = BandStart + (J*(Across+5)+R+2)*Around + I;
-            const int32 B = A-I + (I+1)%Around;
-            Faces[Slot].Append({A,B,B+Around,A,B+Around,A+Around});
+            const int32 Side=FMath::Min(R,Segments-1-R);
+            const int32 Slot=Side<1 ? 6 : (Side==3 || Side==5 ? 5 : 4);
+            for (int32 I=0; I<Around; ++I)
+            {
+                const int32 A=FabricStart[J]+(R+2)*Around+I;
+                const int32 B=A-I+(I+1)%Around;
+                Faces[Slot].Append({A,B,B+Around,A,B+Around,A+Around});
+            }
         }
     }
     for (int32 S=0; S<7; ++S)
@@ -215,10 +220,13 @@ bool FFitDisplay::LoadReplay(const FString& Path, int32 Count)
 {
     TArray<uint8> Data;
     if (Count<Originals || !FFileHelper::LoadFileToArray(Data,*Path)
-        || Data.Num()!=12+12*Stride*(Last+1)) return false;
+        || Data.Num()<12) return false;
     int32 Header[3];
     FMemory::Memcpy(Header,Data.GetData(),12);
-    if (Header[0]!=Originals || Header[1]!=Last+1 || Header[2]!=Stride-Originals) return false;
+    if (Header[0]!=Originals || Header[1]!=Last+1 ||
+        (Header[2]!=640 && Header[2]!=480+SleeveRows*Sides)) return false;
+    Stride=Originals+Header[2];
+    if (Data.Num()!=12+12*Stride*(Last+1)) return false;
     Frames.SetNumUninitialized(Stride*(Last+1));
     FMemory::Memcpy(Frames.GetData(),Data.GetData()+12,Data.Num()-12);
     for (const FVector3f& P:Frames) if (P.ContainsNaN() || P.SizeSquared()>1.e6f) return false;
@@ -250,28 +258,30 @@ void FFitDisplay::UpdateReplay(const FSceneModel& M)
     for (int32 J=0; J<3; ++J)
     {
         const int32 Cols=J==0?64:32;
-        TConstArrayView<FVector3f> Band(Source,Cols*BandRows);
+        const int32 Rows=J==1 && HasSleeve()?SleeveRows:BandRows;
+        TConstArrayView<FVector3f> Band(Source,Cols*Rows);
         Source+=Band.Num();
-        FVector Centers[BandRows]={};
-        for (int32 R=0; R<BandRows; ++R)
+        FVector Centers[SleeveRows];
+        for (int32 R=0; R<Rows; ++R)
         {
             Centers[R]=FVector::ZeroVector;
             for (int32 I=0; I<Cols; ++I) Centers[R]+=FVector(Band[R*Cols+I])/Cols;
         }
-        Follow[J]=Centers[2];
-        const FVector Axis=(Centers[4]-Centers[0]).GetSafeNormal();
-        for (int32 R=-2; R<=Across+2; ++R)
+        const int32 Segments=FabricSegments[J];
+        Follow[J]=Centers[Rows==SleeveRows ? 21 : 2];
+        for (int32 R=-2; R<=Segments+2; ++R)
         {
-            const int32 Side=FMath::Min(R,Across-R);
-            const double V=FMath::Clamp(R,0,Across)*(BandRows-1.)/Across;
-            const int32 Row=FMath::Min(3,FMath::FloorToInt(V));
+            const int32 Side=FMath::Min(R,Segments-R);
+            const double V=FMath::Clamp(R,0,Segments)*(Rows-1.)/Segments;
+            const int32 Row=FMath::Min(Rows-2,FMath::FloorToInt(V));
+            const FVector Axis=(Centers[Row+1]-Centers[Row]).GetSafeNormal();
             const FVector Center=FMath::Lerp(Centers[Row],Centers[Row+1],V-Row);
             for (int32 I=0; I<Around; ++I)
             {
-                FVector Q=Surface(Band,BandRows,I*double(Cols)/Around,V);
+                FVector Q=Surface(Band,Rows,I*double(Cols)/Around,V);
                 Q+=(Q-Center).GetSafeNormal()*(Side==-2?-.155:Side==-1?-.06:.035);
                 if (Side==-1) Q+=Axis*(R<0?-.032:.032);
-                Points[BandStart+(J*(Across+5)+R+2)*Around+I]=Q;
+                Points[FabricStart[J]+(R+2)*Around+I]=Q;
             }
         }
     }
@@ -339,7 +349,7 @@ void FFitDisplay::UpdateCamera(UWorld* World, const FSceneModel& M)
     const FVector Radial = Front.RotateAngleAxis(Angle-(Forearm?98.:0.),Up);
     const FVector Direction = Radial.RotateAngleAxis(Elevation,Radial ^ Up);
     const auto Rotation = FRotationMatrix::MakeFromXZ(-Direction, Up).Rotator();
-    const double Detail = Replay() ? (Selected==1 ? 32. : 50.) : Region<0 ? 26. : FMath::Max(24.,Base*.58);
+    const double Detail = Replay() ? (Selected==1 ? (HasSleeve()?54.:32.) : 50.) : Region<0 ? 26. : FMath::Max(24.,Base*.58);
     const double Height = (Arm ? Detail : (Region<0 && !Replay() ? 272. : 250.))*Zoom;
     PixelScale = H>0 ? Height/H : 0.;
     // Continue optically when moving the camera closer would enter the body.

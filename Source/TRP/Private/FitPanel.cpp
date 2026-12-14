@@ -129,7 +129,7 @@ class SFitPanel : public SCompoundWidget
                     })
                 ]
                 +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Пояс"),[Focus]{Focus(0);})]
-                +SHorizontalBox::Slot().AutoWidth().Padding(5,0)[Button(TEXT("Предплечье"),[Focus]{Focus(1);})]
+                +SHorizontalBox::Slot().AutoWidth().Padding(5,0)[Button(State->HasSleeve()?TEXT("Рукав"):TEXT("Предплечье"),[Focus]{Focus(1);})]
                 +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Бедро"),[Focus]{Focus(2);})]
                 +SHorizontalBox::Slot().AutoWidth().Padding(5,0,0,0)
                 [
