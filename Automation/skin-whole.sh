@@ -37,6 +37,23 @@ case ${2:-} in
         fabric=${TRP_FABRIC:-sport}
         [[ $fabric =~ ^(woven|cotton|stretch|sport)$ ]] || exit 2
         suffix="_${fabric}$suffix"
+        case ${TRP_SHIRT_SOLVER:-frame} in
+            frame) ;;
+            substep) args+=(-TRPShirtSubstep); suffix="_Substep$suffix" ;;
+            coupled) args+=(-TRPShirtSubstep -TRPShirtCouple); suffix="_Coupled$suffix" ;;
+            torso|torso-native)
+                reference=$(.venv-anny/bin/python -c 'import numpy as np,sys
+print(np.load(sys.argv[1])["labels"].tolist().index("spine02"))' "$src/topology.npz")
+                args+=(-TRPShirtSubstep "-TRPShirtReference=$reference"
+                       -TRPShirtSkinDamping=.8 -TRPShirtDamping=.005)
+                if [[ $TRP_SHIRT_SOLVER == torso ]]; then
+                    args+=(-TRPShirtCouple)
+                    suffix="_Torso$suffix"
+                else
+                    suffix="_TorsoNative$suffix"
+                fi ;;
+            *) echo "TRP_SHIRT_SOLVER must be frame, substep, coupled, torso or torso-native" >&2; exit 2 ;;
+        esac
         if [[ ${8:-} == untangle ]]; then args+=(-TRPUntangle); suffix="_Untangle$suffix"; fi
         args+=(-TRPShirt "-TRPShirtBend=$bend" "-TRPThickness=$thickness" "-TRPSubsteps=$steps")
         out=$(trp_result_directory "$PWD/Artifacts/FittedShirt" "Anny_${model}_Six_Panels_Width_${width}pct_Elbow_${angle}deg_${steps}Substeps_${thickness}cm_Bend${bend}${suffix}")

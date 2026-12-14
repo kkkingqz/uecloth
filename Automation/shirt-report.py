@@ -1,5 +1,5 @@
 """Compare unloaded and clothed skin at rest, and inspect each frame for intersections."""
-import csv,json,subprocess,sys
+import csv,json,re,subprocess,sys
 from pathlib import Path
 import numpy as np
 
@@ -9,6 +9,7 @@ def inspect(out):
     with (out/'whole.bin').open('rb') as f:
         n,m=np.fromfile(f,'<i4',2)
         body=np.fromfile(f,'<f4',4*n).reshape(n,4)
+        skin_faces=np.fromfile(f,'<i4',3*m).reshape(m,3)
     with (out/'fit.bin').open('rb') as f:
         size,count=np.fromfile(f,'<i4',2)
         start=np.fromfile(f,'<f4',3*size).reshape(size,3)
@@ -36,6 +37,19 @@ def inspect(out):
     folds=hits[hits[:,1]>=m]
     assert not np.any(garment[:,0]==0) and not np.any(folds[:,0]==0),'intersecting start'
     log={}
+    run=(out/'run.log').read_text(errors='replace') if (out/'run.log').is_file() else ''
+    rows=[dict(re.findall(r'(\w+)=([0-9.]+)',line)) for line in run.splitlines()
+          if 'TRP_SHIRT_LIMIT step=720 ' in line and ' checks=' in line]
+    if rows:
+        calls=[int(k) for k in re.findall(r'TRP_SHIRT_TIMING calls=(\d+)',run)]
+        assert len(rows)==len(calls)==2 and calls[0]==calls[1]
+        for row in rows:
+            assert int(row['checks'])==720*calls[0] and float(row['accepted'])<=1
+        log['limit_checks']=int(rows[1]['checks'])
+        log['contact_corrections']=int(rows[1]['corrections'])
+        log['relaxed_steps']=int(rows[1]['relaxed'])
+        print('limit checks, contact corrections, steps with reduced gap',
+              log['limit_checks'],log['contact_corrections'],log['relaxed_steps'])
     measures={}
     for key,lines in [('shirt_body',garment),('shirt_self',folds),('skin_new',new)]:
         count=np.bincount(lines[:,0].astype(int),minlength=721)
@@ -47,6 +61,18 @@ def inspect(out):
         print(key,'frames',np.count_nonzero(count),'peak pairs',count.max())
         if key!='skin_new' and len(lines):
             print('affected panels',dict(zip(g['pieces'].tolist(),np.bincount(g['part'][lines[:,2]-m],minlength=6).tolist())))
+    if len(garment):
+        frame,skin_id,global_id=map(int,garment[0])
+        panel_id=global_id-int(m)
+        panel=str(g['pieces'][g['part'][panel_id]])
+        # Rest coordinates identify the anatomical site even during a turn.
+        # The two centroids identify faces, not the actual intersection point.
+        where=dict(frame=frame,skin_face=skin_id,shirt_face=panel_id,panel=panel,
+                   skin_rest_cm=body[skin_faces[skin_id],:3].mean(0).tolist(),
+                   shirt_start_cm=start[g['faces'][panel_id]].mean(0).tolist())
+        log['first_shirt_body_pair']=where
+        print('first shirt/body pair',frame,panel,panel_id,'skin',skin_id,'at rest cm',
+              np.round(where['skin_rest_cm'],2).tolist())
     # Measure the chest and waist at fixed material rows. The waist row is
     # nearest z=0. Radial values only use frames in the initial pose.
     shirt=test[:,n:]

@@ -2,6 +2,8 @@
 #include "CoreMinimal.h"
 #include "Chaos/Vector.h"
 
+namespace Chaos::Softs { class FPBDCollisionSpringConstraints; }
+
 namespace TRPNative
 {
 // Per-edge limits come from both grain directions of the unstrained pattern.
@@ -12,9 +14,28 @@ struct FShirtLimits
     TArray<FLink> Links;
     TArray<Chaos::TVec3<float>> Before;
     float PeakProposal=0, PeakAccepted=0;
-    int32 MostPasses=0;
+    int32 MostPasses=0, Checks=0, Relaxed=0;
     bool Load(const FString& File,TArray<FVector3f>& Start,TConstArrayView<FVector3f> Flat,
               TConstArrayView<int32> Triangles);
-    bool Constrain(TArrayView<Chaos::TVec3<float>> X);
+    using FPoint=Chaos::TVec3<float>;
+    bool Constrain(TArrayView<FPoint> All,int32 N,const Chaos::Softs::FPBDCollisionSpringConstraints* Contact,
+                   TConstArrayView<float> InvMass,TConstArrayView<FPoint> Pose,TConstArrayView<float> Travel);
+    int64 ContactCorrections=0;
+    float Margin=.55f, Smooth=0.f;
+    TArray<FIntPoint> Neighbors;
+    TArray<FVector3f> Sum;
+    TArray<int32> Degree;
+
+private:
+    struct FSupport
+    {
+        int32 Id[4];
+        FVector3f Bary,Normal;
+        float Weight[4],Gap;
+    };
+    TArray<FSupport> Planes;
+    void Collect(TConstArrayView<FPoint> All,int32 N,const Chaos::Softs::FPBDCollisionSpringConstraints& Contact,
+                 TConstArrayView<float> InvMass);
+    void Separate(TArrayView<FPoint> All,int32 N,TConstArrayView<FPoint> Pose,TConstArrayView<float> Travel,float Scale);
 };
 }

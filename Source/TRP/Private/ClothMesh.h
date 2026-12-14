@@ -86,9 +86,9 @@ struct FMesh final : Chaos::FClothingSimulationMesh
     TConstArrayView<uint32> GetIndices(int32 LODIndex) const override { return Indices; }
     TConstArrayView<uint32> GetPatternIndices(int32 LODIndex) const override { return {}; }
     TConstArrayView<uint32> GetPatternToWeldedIndices(int32 LODIndex) const override { return {}; }
-    TArray<FName> GetWeightMapNames(int32 LODIndex) const override { return {TEXT("MaxDistance"), TEXT("AnimDriveStiffness"), TEXT("EdgeStiffness"), TEXT("AreaStiffness"), TEXT("BendingStiffness")}; }
-    TMap<FString, int32> GetWeightMapIndices(int32 LODIndex) const override { return {{TEXT("MaxDistance"), 0}, {TEXT("AnimDriveStiffness"), 1}, {TEXT("EdgeStiffness"), 2}, {TEXT("AreaStiffness"), 3}, {TEXT("BendingStiffness"), 4}}; }
-    TArray<TConstArrayView<float>> GetWeightMaps(int32 LODIndex) const override { return {Limits, RegionalDrive.IsEmpty() ? Drive : RegionalDrive, Drive, Drive, Drive}; }
+    TArray<FName> GetWeightMapNames(int32 LODIndex) const override { return {TEXT("MaxDistance"), TEXT("AnimDriveStiffness"), TEXT("EdgeStiffness"), TEXT("AreaStiffness"), TEXT("BendingStiffness"), TEXT("AnimDriveDamping")}; }
+    TMap<FString, int32> GetWeightMapIndices(int32 LODIndex) const override { return {{TEXT("MaxDistance"), 0}, {TEXT("AnimDriveStiffness"), 1}, {TEXT("EdgeStiffness"), 2}, {TEXT("AreaStiffness"), 3}, {TEXT("BendingStiffness"), 4}, {TEXT("AnimDriveDamping"), 5}}; }
+    TArray<TConstArrayView<float>> GetWeightMaps(int32 LODIndex) const override { return {Limits, RegionalDrive.IsEmpty() ? Drive : RegionalDrive, Drive, Drive, Drive, Drive}; }
     TMap<FString, const TSet<int32>*> GetVertexSets(int32 LODIndex) const override { return {}; }
     TMap<FString, const TSet<int32>*> GetFaceSets(int32 LODIndex) const override { return {}; }
     TMap<FString, TConstArrayView<int32>> GetFaceIntMaps(int32 LODIndex) const override { return {}; }

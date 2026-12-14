@@ -3,6 +3,7 @@
 #include "ShirtLimits.h"
 #include "ChaosCloth/ChaosClothConstraints.h"
 #include "Chaos/PBDSpringConstraints.h"
+#include "Chaos/PBDCollisionSpringConstraints.h"
 #include "Chaos/PBDAxialSpringConstraints.h"
 #include "BodyStiffness.h"
 #include "FitDisplay.h"
@@ -22,12 +23,13 @@ struct FWholeState
     FMesh Mesh;
     TArray<FVector3f> Start, Tight, Fold;
     TArray<float> Blend;
-    TArray<FMatrix44f> MotionMatrices;
+    TArray<FMatrix44f> MotionMatrices, ToWorld;
     int32 Bones=0, N=0, Last=0;
     bool Shirt=false;
     FShirtLimits Limits;
+    int32 StepsPerFrame=1, Iterations=5;
     float Edge=.78f, Bend=.8f;
-    bool RampBend=false;
+    bool RampBend=false, Couple=false;
     Chaos::FClothingSimulationConfig Config;
     TUniquePtr<Chaos::FClothingSimulationCloth> Cloth;
     TUniquePtr<Chaos::FClothingSimulationSolver> Solver;
@@ -114,6 +116,23 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
         MotionMatrices.SetNumUninitialized(Samples*Bones);
         Data.Serialize(MotionMatrices.GetData(),MotionMatrices.Num()*sizeof(FMatrix44f));
         if (Data.IsError()) return false;
+        int32 Reference=INDEX_NONE;
+        if (Shirt && FParse::Value(FCommandLine::Get(),TEXT("TRPShirtReference="),Reference))
+        {
+            if (Reference<0 || Reference>=Bones) return false;
+            // Remove the shared torso motion before LBS. This reduces inertial
+            // lag without attaching any shirt particles to the skeleton.
+            ToWorld.Reserve(Samples);
+            for (int32 I=0; I<Samples; ++I)
+            {
+                FMatrix44f* Frame=MotionMatrices.GetData()+I*Bones;
+                const FMatrix44f& Ref=ToWorld.Add_GetRef(Frame[Reference]);
+                if (!FMath::IsNearlyEqual(Ref.Determinant(),1.f,.0001f)) return false;
+                const FMatrix44f Local=Ref.InverseFast();
+                for (int32 J=0; J<Bones; ++J) Frame[J]=Frame[J]*Local;
+            }
+            UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_REFERENCE bone=%d"),Reference);
+        }
         if (Sleeve && FParse::Param(FCommandLine::Get(),TEXT("TRPAdaptive")))
         {
             TArray<uint8> BytesFold;
@@ -195,6 +214,26 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
     Settings->bUseBendingElements=true;
     if (Shirt)
     {
+        float SkinDamping=0.f;
+        FParse::Value(FCommandLine::Get(),TEXT("TRPShirtSkinDamping="),SkinDamping);
+        Settings->AnimDriveDamping={0.f,SkinDamping};
+        FParse::Value(FCommandLine::Get(),TEXT("TRPShirtSmooth="),Limits.Smooth);
+        if (!(SkinDamping>=0 && SkinDamping<=1 && Limits.Smooth>=0 && Limits.Smooth<=1)) return false;
+        if (Limits.Smooth>0)
+        {
+            Limits.Degree.Init(0,N);
+            for (int32 I=0; I<3*Faces; ++I)
+            {
+                const int32 A=Mesh.Indices[I], B=Mesh.Indices[I%3==2?I-2:I+1];
+                Limits.Neighbors.Emplace(A,B);
+                ++Limits.Degree[A];
+            }
+        }
+        Couple=Contact && FParse::Param(FCommandLine::Get(),TEXT("TRPShirtCouple"));
+        FParse::Value(FCommandLine::Get(),TEXT("TRPGapFraction="),Limits.Margin);
+        if (!(Limits.Margin>=0 && Limits.Margin<=1)) return false;
+        UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_CONTACT coupled=%d gap=%f skinDamping=%f smooth=%f"),
+            int(Couple),Limits.Margin,SkinDamping,Limits.Smooth);
         RampBend=FParse::Param(FCommandLine::Get(),TEXT("TRPShirtSoftStart"));
         FParse::Value(FCommandLine::Get(),TEXT("TRPShirtBend="),Bend);
         FParse::Value(FCommandLine::Get(),TEXT("TRPShirtEdge="),Edge);
@@ -220,6 +259,17 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
         if (!(Thickness>0 && Thickness<=.4f) || Substeps<1 || Substeps>8) return false;
         Settings->SelfCollisionThickness=Thickness;
         Shared->SubdivisionCount=Substeps;
+        if (Shirt && FParse::Param(FCommandLine::Get(),TEXT("TRPShirtSubstep")))
+        {
+            // Expose each substep through the public solver API. Chaos scales
+            // iterations with frame duration, so compensate for the shorter dt.
+            StepsPerFrame=Substeps;
+            Shared->SubdivisionCount=1;
+            FParse::Value(FCommandLine::Get(),TEXT("TRPShirtIterations="),Iterations);
+            if (Iterations<1 || Iterations>20) return false;
+            Shared->IterationCount=Iterations*Substeps;
+            Shared->MaxIterationCount=Iterations;
+        }
         if (Shirt) { UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE shirt=%d faces=%d thickness=%.3f substeps=%d"),Fabric,GarmentTriangles,Thickness,Substeps); }
         else UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE sleeve=%d rows thickness=%.3f substeps=%d"),ArmRows,Thickness,Substeps);
     }
@@ -266,7 +316,7 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
     if (Index<0 || Index>Last) return false;
     if (Index>0)
     {
-        if (Bones) FMemory::Memcpy(Mesh.Matrices.GetData(),MotionMatrices.GetData()+Index*Bones,Bones*sizeof(FMatrix44f));
+        if (Bones && StepsPerFrame==1) FMemory::Memcpy(Mesh.Matrices.GetData(),MotionMatrices.GetData()+Index*Bones,Bones*sizeof(FMatrix44f));
         if (!Shirt && (Index<=60 || (Index>Release && Index<=Release+60) ||
             (!Blend.IsEmpty() && Blend[Index]!=Blend[Index-1])))
         {
@@ -294,26 +344,47 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
                 Config.GetProperties().SetValue(FName(TEXT("DampingCoefficient")),Damping)==INDEX_NONE) return false;
             UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_MOTION damping=%f edge=%f"),Damping,Edge);
         }
-        Solver->Update(Dt);
-        if (Shirt)
+        const float StepDt=Dt/StepsPerFrame;
+        for (int32 Step=1; Step<=StepsPerFrame; ++Step)
         {
-            const int32 Id=Cloth->GetParticleRangeId(Solver.Get());
-            auto Xs=Solver->GetParticleXsView(Id).Slice(N,Start.Num());
-            if (!Limits.Constrain(Xs))
+            if (StepsPerFrame>1)
             {
-                UE_LOG(LogTemp,Error,TEXT("TRP_SHIRT_LIMIT unresolved step=%d"),Index);
+                // LBS is linear in the matrix elements. Match the interpolation
+                // of animated vertex positions in Chaos' internal substep loop.
+                const float Alpha=float(Step)/StepsPerFrame;
+                const FMatrix44f* Next=MotionMatrices.GetData()+Index*Bones;
+                for (int32 J=0; J<Bones; ++J)
+                    Mesh.Matrices[J]=Next[J-Bones]*(1.f-Alpha)+Next[J]*Alpha;
+            }
+            Solver->Update(StepDt);
+            if (!Shirt) continue;
+            if (Index==1 && Step==1)
+            {
+                UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_TIMING calls=%d substeps=%d iterations=%d dt=%f"),
+                    StepsPerFrame,Solver->GetNumUsedSubsteps(),Solver->GetNumUsedIterations(),StepDt);
+                if (StepsPerFrame>1 && (Solver->GetNumUsedSubsteps()!=1 || Solver->GetNumUsedIterations()!=Iterations)) return false;
+            }
+            const int32 Id=Cloth->GetParticleRangeId(Solver.Get());
+            auto All=Solver->GetParticleXsView(Id);
+            const auto* Contacts=Couple ? Solver->GetClothConstraints(Id).GetSelfCollisionConstraints().Get() : nullptr;
+            if ((Couple && !Contacts) || !Limits.Constrain(All,N,Contacts,Solver->GetParticleInvMassesView(Id),
+                Solver->GetAnimationPositionsView(Id),Mesh.Limits))
+            {
+                UE_LOG(LogTemp,Error,TEXT("TRP_SHIRT_LIMIT unresolved step=%d substep=%d"),Index,Step);
                 return false;
             }
             auto P=Solver->GetParticlePandInvMsView(Id);
             auto V=Solver->GetParticleVsView(Id);
-            for (int32 I=0; I<Xs.Num(); ++I)
+            const int32 First=(Couple || Limits.Smooth>0) ? 0 : N;
+            for (int32 I=First; I<All.Num(); ++I)
             {
-                P[N+I].P=Xs[I];
-                V[N+I]+=(Xs[I]-Limits.Before[I])/Dt;
+                if (All[I].ContainsNaN()) return false;
+                P[I].P=All[I];
+                V[I]+=(All[I]-Limits.Before[I])/StepDt;
             }
-            if (Index==Last || Index==90)
-                UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_LIMIT step=%d proposal=%f accepted=%f passes=%d"),
-                    Index,Limits.PeakProposal,Limits.PeakAccepted,Limits.MostPasses);
+            if ((Index==Last || Index==90) && Step==StepsPerFrame)
+                UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_LIMIT step=%d proposal=%f accepted=%f passes=%d corrections=%lld checks=%d relaxed=%d"),
+                    Index,Limits.PeakProposal,Limits.PeakAccepted,Limits.MostPasses,Limits.ContactCorrections,Limits.Checks,Limits.Relaxed);
         }
     }
     const auto X=Cloth->GetParticlePositions(Solver.Get());
@@ -321,7 +392,8 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
     Positions.Reset(X.Num());
     for (const auto& V:X)
     {
-        const FVector3f Q(V);
+        FVector3f Q(V);
+        if (!ToWorld.IsEmpty()) Q=FVector3f(ToWorld[Index].TransformPosition(Q));
         if (Q.ContainsNaN() || Q.SizeSquared()>40000.f) return false;
         Positions.Add(Q);
     }
