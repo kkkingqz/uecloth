@@ -26,12 +26,13 @@ if (( $# )); then echo 'Usage: package-linux.sh [--plan]' >&2; exit 2; fi
 "$batch/RunUAT.sh" -NoCompileUAT -NoCompile BuildCookRun -project="$PWD/TRP.uproject" \
     -noP4 -unattended -platform=Linux -clientconfig=Development -build -skipbuildeditor \
     -ubtargs="-NoUBA -MaxParallelActions=$jobs" -cook -map=/Engine/Maps/Entry \
-    -AdditionalCookerOptions="-nullrhi -NoZenAutoLaunch -ddc=(Local) -LocalDataCachePath=$PWD/DerivedDataCache" \
+    -AdditionalCookerOptions="-nullrhi -SkipZenStore -CoreLimit=7 -NoZenAutoLaunch -ddc=(Local) -LocalDataCachePath=$PWD/DerivedDataCache" \
     -stage -pak -package -archive -archivedirectory="$out" -nodebuginfo \
     2>&1 | tee "$out/package.log"
 test -f "$out/Linux/TRP.sh"
 chmod +x "$out/Linux/TRP.sh"
 cp Automation/check-linux.sh "$out/Linux/check-linux.sh"
+cp Automation/run.sh Automation/drop-report.py Experiments/G0-05/{config.json,README.md} "$out/Linux/"
 {
     git rev-parse HEAD
     git status --short
@@ -42,6 +43,7 @@ cp Automation/check-linux.sh "$out/Linux/check-linux.sh"
 (
     cd "$out"
     env -u LD_LIBRARY_PATH ./Linux/check-linux.sh -nullrhi
+    env -u LD_LIBRARY_PATH ./Linux/run.sh G0-05 --nullrhi
     tar -czf TRP-Linux-x86_64.tar.gz Linux
     sha256sum TRP-Linux-x86_64.tar.gz > TRP-Linux-x86_64.tar.gz.sha256
     sha256sum -c TRP-Linux-x86_64.tar.gz.sha256

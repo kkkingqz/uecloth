@@ -2,6 +2,10 @@
     "FileVersion": 3,
     "EngineAssociation": "",
     "Description": "Technology Research Prototype",
+    "Plugins": [
+        { "Name": "TRPDrop", "Enabled": true },
+        { "Name": "AndroidFileServer", "Enabled": false }
+    ],
     "Modules": [
         { "Name": "TRP", "Type": "Runtime", "LoadingPhase": "Default" }
     ]

@@ -1,0 +1,12 @@
+{
+    "FileVersion": 3,
+    "Version": 1,
+    "VersionName": "0.1",
+    "FriendlyName": "TRP Cube Drop",
+    "Description": "G0-03 / G0-05 Chaos rigid body experiment",
+    "Category": "TRP",
+    "CanContainContent": false,
+    "Modules": [
+        { "Name": "TRPDrop", "Type": "Runtime", "LoadingPhase": "Default" }
+    ]
+}
