@@ -29,7 +29,7 @@ struct FMesh final : Chaos::FClothingSimulationMesh
     TConstArrayView<int32> GetMorphTargetIndices(int32, int32) const override { return MorphIndices; }
     TConstArrayView<FVector3f> GetMorphTargetPositionDeltas(int32, int32) const override { return Deltas; }
     TConstArrayView<FVector3f> GetMorphTargetTangentZDeltas(int32, int32) const override { return NormalDeltas; }
-    TArray<float> Limits, Drive;
+    TArray<float> Limits, Drive, RegionalDrive;
     TArray<FClothVertBoneData> Bones;
     TArray<int32> Map{0};
     TArray<FTransform> Transforms{FTransform::Identity};
@@ -88,7 +88,7 @@ struct FMesh final : Chaos::FClothingSimulationMesh
     TConstArrayView<uint32> GetPatternToWeldedIndices(int32 LODIndex) const override { return {}; }
     TArray<FName> GetWeightMapNames(int32 LODIndex) const override { return {TEXT("MaxDistance"), TEXT("AnimDriveStiffness"), TEXT("EdgeStiffness"), TEXT("AreaStiffness"), TEXT("BendingStiffness")}; }
     TMap<FString, int32> GetWeightMapIndices(int32 LODIndex) const override { return {{TEXT("MaxDistance"), 0}, {TEXT("AnimDriveStiffness"), 1}, {TEXT("EdgeStiffness"), 2}, {TEXT("AreaStiffness"), 3}, {TEXT("BendingStiffness"), 4}}; }
-    TArray<TConstArrayView<float>> GetWeightMaps(int32 LODIndex) const override { return {Limits, Drive, Drive, Drive, Drive}; }
+    TArray<TConstArrayView<float>> GetWeightMaps(int32 LODIndex) const override { return {Limits, RegionalDrive.IsEmpty() ? Drive : RegionalDrive, Drive, Drive, Drive}; }
     TMap<FString, const TSet<int32>*> GetVertexSets(int32 LODIndex) const override { return {}; }
     TMap<FString, const TSet<int32>*> GetFaceSets(int32 LODIndex) const override { return {}; }
     TMap<FString, TConstArrayView<int32>> GetFaceIntMaps(int32 LODIndex) const override { return {}; }

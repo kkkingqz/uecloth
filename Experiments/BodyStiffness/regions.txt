@@ -1,0 +1,19 @@
+abdomen 10 Живот
+flank 11 Бока
+back 13 Спина
+spine 15 Позвоночник
+ribcage 13 Рёбра
+breast 9 Грудь
+sternum 15 Грудина и ключицы
+pelvis 14 Край таза
+gluteal 10 Ягодицы
+shoulder 14 Плечевой сустав
+upperarm 11 Плечо
+elbow 15 Локтевой отросток
+innerarm 12 Внутри предплечья
+outerarm 14 Снаружи предплечья
+frontthigh 12 Бедро спереди
+backthigh 10 Бедро сзади
+knee 15 Колено
+shin 15 Голень спереди
+calf 11 Икра

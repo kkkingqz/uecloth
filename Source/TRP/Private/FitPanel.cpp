@@ -9,6 +9,7 @@
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Text/STextBlock.h"
 
 namespace TRPNative
@@ -71,6 +72,129 @@ class SFitPanel : public SCompoundWidget
                 return FText::AsNumber(FMath::RoundToInt(10*(Max?State->Maximum():State->Minimum())));
             });
     }
+    TSharedRef<SWidget> TuningPanel()
+    {
+        if (!State->Tuning) return SNullWidget::NullWidget;
+        auto* Live=State->Tuning.Get();
+        auto Rows=SNew(SVerticalBox);
+        for (int32 I=0; I<Live->Map.Keys.Num(); ++I)
+        {
+            Rows->AddSlot().AutoHeight().Padding(0,1)
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1)
+                [
+                    SNew(SButton).ContentPadding(FMargin(7,3))
+                    .ButtonColorAndOpacity_Lambda([Live,I]{
+                        return I==Live->Zone?FLinearColor(.04f,.41f,.39f):FLinearColor(.095f,.145f,.20f);
+                    })
+                    .OnClicked_Lambda([Live,I]{Live->Zone=I; return FReply::Handled();})
+                    [Label(*Live->Map.Titles[I],10,FLinearColor::White)]
+                ]
+                +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8,0,0,0)
+                [
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),10))
+                    .ColorAndOpacity(Muted).Text_Lambda([Live,I]{
+                        return FText::AsNumber(Live->Baseline?Live->Map.Uniform:Live->Map.Levels[I]);
+                    })
+                ]
+            ];
+        }
+        return SNew(SBox).WidthOverride(300)
+        [
+            SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Background).Padding(12)
+            [
+                SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight()[Label(TEXT("Жёсткость тела"),13,Accent)]
+                +SVerticalBox::Slot().FillHeight(1).Padding(0,6)
+                    [SNew(SScrollBox)+SScrollBox::Slot()[Rows]]
+                +SVerticalBox::Slot().AutoHeight()
+                [
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),11))
+                    .ColorAndOpacity(FLinearColor::White).Text_Lambda([Live]{
+                        return FText::FromString(FString::Printf(TEXT("%s   %d"),*Live->Map.Titles[Live->Zone],
+                            Live->Baseline?Live->Map.Uniform:Live->Map.Levels[Live->Zone]));
+                    })
+                ]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,6)
+                [
+                    SNew(SSlider).SliderBarColor(Muted).SliderHandleColor(Accent).StepSize(1.f/6).PreventThrottling(true)
+                    .IsEnabled_Lambda([Live]{return !Live->Baseline;})
+                    .Value_Lambda([Live]{return Live->Baseline?.5f:(Live->Map.Levels[Live->Zone]-9)/6.f;})
+                    .OnValueChanged_Lambda([this,Live](float V){
+                        const int32 Level=9+FMath::RoundToInt(6*V);
+                        if (Level!=Live->Map.Levels[Live->Zone])
+                        {
+                            State->Playing=false;
+                            Live->Target=FMath::Max(90,Live->Target);
+                            Live->Edit(Level);
+                        }
+                    })
+                ]
+                +SVerticalBox::Slot().AutoHeight()
+                [
+                    SNew(SHorizontalBox)
+                    +SHorizontalBox::Slot().FillWidth(1)[Label(TEXT("9   Мягче"),10,FLinearColor(.25f,.6f,1.f))]
+                    +SHorizontalBox::Slot().AutoWidth()[Label(TEXT("Жёстче   15"),10,FLinearColor(1.f,.24f,.13f))]
+                ]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,6)
+                [
+                    SNew(SHorizontalBox)
+                    +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("Сохранить"),[Live]{Live->Store(true);})]
+                    +SHorizontalBox::Slot().FillWidth(1).Padding(4,0,0,0)[Button(TEXT("Загрузить"),[Live]{Live->Store(false);})]
+                ]
+                +SVerticalBox::Slot().AutoHeight()
+                [
+                    SNew(SHorizontalBox)
+                    +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("Сброс"),[Live]{Live->Map.Levels=Live->Map.Defaults; Live->Preset(false);})]
+                    +SHorizontalBox::Slot().FillWidth(1).Padding(4,0,0,0)[Button(TEXT("Карта"),[Live]{Live->ShowMap=!Live->ShowMap;})]
+                ]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)
+                [
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),9))
+                    .ColorAndOpacity(Muted).Text_Lambda([Live]{
+                        return FText::FromString(Live->Status.IsEmpty() ? TEXT("Серый — закреплённые области") : Live->Status);
+                    })
+                ]
+            ]
+        ];
+    }
+    TSharedRef<SWidget> TuningControls()
+    {
+        auto* Live=State->Tuning.Get();
+        return SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,5)
+            [
+                SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+                [
+                    SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),12))
+                    .ColorAndOpacity(Accent).Text_Lambda([Live]{
+                        const TCHAR* Mode=Live->Baseline?TEXT("Равномерно"):TEXT("По зонам");
+                        return FText::FromString(FString::Printf(TEXT("%s   ·   %d / %d"),Mode,Live->Frame,Live->Target));
+                    })
+                ]
+                +SHorizontalBox::Slot().AutoWidth()
+                [
+                    SNew(SButton).ContentPadding(FMargin(11,7)).ButtonColorAndOpacity(FLinearColor(.04f,.41f,.39f))
+                    .OnClicked_Lambda([this,Live]{
+                        State->Playing=false;
+                        Live->Target=FMath::Max(90,Live->Target);
+                        Live->Preset(!Live->Baseline);
+                        return FReply::Handled();
+                    })
+                    [
+                        SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),11))
+                        .ColorAndOpacity(FLinearColor::White).Text_Lambda([Live]{
+                            return FText::FromString(Live->Baseline?TEXT("Мои зоны"):TEXT("Везде 0,74"));
+                        })
+                    ]
+                ]
+                +SHorizontalBox::Slot().AutoWidth().Padding(4,0)[Button(TEXT("Посадка"),[this,Live]{State->Playing=false; Live->Target=90;})]
+                +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Сгиб"),[this,Live]{State->Playing=false; Live->Target=540;})]
+                +SHorizontalBox::Slot().AutoWidth().Padding(4,0,0,0)[Button(TEXT("Возврат"),[this,Live]{State->Playing=false; Live->Target=630;})]
+            ];
+    }
     TSharedRef<SWidget> Controls()
     {
         if (!State->Replay())
@@ -115,6 +239,7 @@ class SFitPanel : public SCompoundWidget
         }
         auto Focus=[this](int32 Index){ State->Selected=Index; State->View(true); };
         return SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()[State->Tuning?TuningControls():SNullWidget::NullWidget]
             +SVerticalBox::Slot().AutoHeight()
             [
                 SNew(SHorizontalBox)
@@ -123,7 +248,7 @@ class SFitPanel : public SCompoundWidget
                     SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),13))
                     .ColorAndOpacity(Accent).Text_Lambda([this]{
                         const double T=State->Playhead;
-                        const TCHAR* Phase=T<90?TEXT("Посадка"):T<270?TEXT("Наклон"):
+                        const TCHAR* Phase=T<=105?TEXT("Посадка"):T<270?TEXT("Наклон"):
                             T<450?TEXT("Поворот"):T<630?TEXT("Сгибание"):TEXT("Ослабление");
                         return FText::FromString(FString::Printf(TEXT("%s   %.2f с"),Phase,T/60.));
                     })
@@ -134,7 +259,7 @@ class SFitPanel : public SCompoundWidget
                 +SHorizontalBox::Slot().AutoWidth().Padding(5,0,0,0)
                 [
                     SNew(SButton).ContentPadding(FMargin(13,7)).ButtonColorAndOpacity(FLinearColor(.04f,.41f,.39f))
-                    .OnClicked_Lambda([this]{ State->Playing=!State->Playing; return FReply::Handled(); })
+                    .OnClicked_Lambda([this]{ State->Playing=!State->Playing; if (State->Tuning) State->Tuning->Target=State->Tuning->Frame; return FReply::Handled(); })
                     [
                         SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),11))
                         .ColorAndOpacity(FLinearColor::White)
@@ -146,7 +271,8 @@ class SFitPanel : public SCompoundWidget
             [
                 SNew(SSlider).SliderHandleColor(Accent).SliderBarColor(Muted).PreventThrottling(true)
                 .Value_Lambda([this]{return float(State->Playhead/State->Last);})
-                .OnValueChanged_Lambda([this](float V){State->Seek(V*State->Last);})
+                .OnValueChanged_Lambda([this](float V){if (State->Tuning) { State->Playing=false; State->Tuning->Target=FMath::RoundToInt(V*State->Last); }
+                    else State->Seek(V*State->Last);})
             ];
     }
 public:
@@ -164,7 +290,7 @@ public:
             [
                 SNew(SVerticalBox)
                 +SVerticalBox::Slot().AutoHeight()[Label(TEXT("TRP    /    ANNY"),14,Accent)]
-                +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(State->Replay() ? TEXT("Модель A   ·   Запись Chaos Cloth") : State->Region<0 ? TEXT("Левая рука   ·   Chaos Cloth") : TEXT("Модель A   ·   Chaos Cloth"),11,Muted)]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(State->Tuning ? TEXT("Модель A   ·   Расчёт Chaos Cloth") : State->Replay() ? TEXT("Модель A   ·   Запись Chaos Cloth") : State->Region<0 ? TEXT("Левая рука   ·   Chaos Cloth") : TEXT("Модель A   ·   Chaos Cloth"),11,Muted)]
             ]
             +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(22,18)
             [
@@ -173,9 +299,10 @@ public:
                 +SHorizontalBox::Slot().AutoWidth().Padding(6,0)[Button(TEXT("Крупно"),[this]{ State->View(true); })]
                 +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Выход"),[]{ FPlatformMisc::RequestExit(false); })]
             ]
+            +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(18,82,0,172)[TuningPanel()]
             +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(12,12)
             [
-                SNew(SBox).WidthOverride(630)
+                SNew(SBox).WidthOverride(State->Tuning?790:630)
                 [
                     SNew(SBorder).BorderImage(White).BorderBackgroundColor(Background).Padding(FMargin(20,12))
                     [

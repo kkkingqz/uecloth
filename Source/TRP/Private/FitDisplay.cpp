@@ -230,7 +230,23 @@ bool FFitDisplay::LoadReplay(const FString& Path, int32 Count)
     Frames.SetNumUninitialized(Stride*(Last+1));
     FMemory::Memcpy(Frames.GetData(),Data.GetData()+12,Data.Num()-12);
     for (const FVector3f& P:Frames) if (P.ContainsNaN() || P.SizeSquared()>1.e6f) return false;
-    if (!FFileHelper::LoadFileToArray(Data,*(FPaths::GetPath(Path)/TEXT("links.bin")))
+    return LoadLinks(FPaths::GetPath(Path),Count);
+}
+
+bool FFitDisplay::LoadTuning(const FString& Dir,int32 Count)
+{
+    Tuning=MakeUnique<FBodyTuning>();
+    Playing=false;
+    if (!Tuning->Load(Dir) || !Tuning->Advance(0,false,Frames)) return false;
+    Stride=Frames.Num();
+    Playhead=Tuning->Frame;
+    return (Stride==Originals+640 || HasSleeve()) && LoadLinks(Dir,Count);
+}
+
+bool FFitDisplay::LoadLinks(const FString& Dir,int32 Count)
+{
+    TArray<uint8> Data;
+    if (Count<Originals || !FFileHelper::LoadFileToArray(Data,*(Dir/TEXT("links.bin")))
         || Data.Num()!=12LL*(Count-Originals)) return false;
     Links.SetNumUninitialized(Count-Originals);
     FMemory::Memcpy(Links.GetData(),Data.GetData(),Data.Num());
@@ -245,8 +261,8 @@ bool FFitDisplay::LoadReplay(const FString& Path, int32 Count)
 void FFitDisplay::UpdateReplay(const FSceneModel& M)
 {
     const int32 Frame=FMath::RoundToInt(Playhead);
-    if (Frame==Rendered) return;
-    const FVector3f* Source=Frames.GetData()+Frame*Stride;
+    if (Frame==Rendered && (!Tuning || (Tuning->ShowMap==MapVisible && (!MapVisible || Tuning->Surface.Num()>Originals)))) return;
+    const FVector3f* Source=Frames.GetData()+(Tuning ? 0 : Frame*Stride);
     for (int32 I=0; I<Originals; ++I) Points[I]=FVector(Source[I]);
     for (int32 I=0; I<Links.Num(); ++I)
     {
@@ -286,6 +302,7 @@ void FFitDisplay::UpdateReplay(const FSceneModel& M)
         }
     }
     Publish(Rendered==INDEX_NONE);
+    if (Tuning) UpdateHeat(!MapVisible || Tuning->Surface.Num()==Originals);
     Rendered=Frame;
 }
 
@@ -327,6 +344,80 @@ void FFitDisplay::Publish(bool First)
         }
         if (First) Mesh->CreateMeshSection(S,Part.Vertices,Part.Indices,Part.Normals,{}, {}, {},false);
         else Mesh->UpdateMeshSection(S,Part.Vertices,Part.Normals,{}, {}, {});
+    }
+}
+
+// Draw the same deformed surface grouped by quantized drive. Keep the
+// swimwear visible, hiding just the three test garments for inspection.
+void FFitDisplay::UpdateHeat(bool Rebuild)
+{
+    MapVisible=Tuning->ShowMap;
+    for (int32 S:{0,4,5,6}) Mesh->SetMeshSectionVisible(S,!MapVisible);
+    if (!MapVisible)
+    {
+        for (int32 J=0; J<Heat.Num(); ++J) Mesh->SetMeshSectionVisible(7+J,false);
+        return;
+    }
+    if (Rebuild)
+    {
+        auto& Level=Tuning->Surface;
+        if (Level.Num()==Originals)
+            for (const auto& L:Links) Level.Add(FMath::Lerp(Level[int32(L.X)],Level[int32(L.Y)],L.Z));
+        static const FLinearColor Palette[]={
+            {.22f,.25f,.3f}, {.025f,.12f,.85f}, {.02f,.38f,.9f}, {.02f,.72f,.68f},
+            {.42f,.79f,.36f}, {.95f,.7f,.08f}, {1.f,.27f,.035f}, {.82f,.04f,.04f}};
+        auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+        Heat.Reset();
+        Heat.SetNum(UE_ARRAY_COUNT(Palette));
+        TArray<TMap<int32,int32>> Indices;
+        Indices.SetNum(Heat.Num());
+        const auto& Skin=Parts[0];
+        for (int32 K=0; K<Skin.Indices.Num(); K+=3)
+        {
+            int32 Ids[3];
+            float Sum=0;
+            for (int32 J=0; J<3; ++J)
+            {
+                Ids[J]=Skin.Source[Skin.Indices[K+J]];
+                Sum+=Level[Ids[J]];
+            }
+            const int32 Bin=FMath::Clamp(FMath::RoundToInt(Sum/3)-8,0,7);
+            auto& Part=Heat[Bin];
+            for (int32 Id:Ids)
+            {
+                int32& Index=Indices[Bin].FindOrAdd(Id,INDEX_NONE);
+                if (Index==INDEX_NONE) Index=Part.Source.Add(Id);
+                Part.Indices.Add(Index);
+            }
+        }
+        for (int32 J=0; J<Heat.Num(); ++J)
+        {
+            if (!Mesh->GetMaterial(7+J))
+            {
+                auto* Instance=UMaterialInstanceDynamic::Create(Material,Mesh);
+                Instance->SetVectorParameterValue(TEXT("Color"),Palette[J]);
+                Mesh->SetMaterial(7+J,Instance);
+            }
+        }
+    }
+    for (int32 J=0; J<Heat.Num(); ++J)
+    {
+        auto& Part=Heat[J];
+        if (Part.Source.IsEmpty())
+        {
+            if (Rebuild) Mesh->ClearMeshSection(7+J);
+            continue;
+        }
+        Part.Vertices.Reset(Part.Source.Num());
+        Part.Normals.Reset(Part.Source.Num());
+        for (int32 Id:Part.Source)
+        {
+            Part.Vertices.Add(Points[Id]);
+            Part.Normals.Add(Normals[Id].GetSafeNormal());
+        }
+        if (Rebuild) Mesh->CreateMeshSection(7+J,Part.Vertices,Part.Indices,Part.Normals,{}, {}, {},false);
+        else Mesh->UpdateMeshSection(7+J,Part.Vertices,Part.Normals,{}, {}, {});
+        Mesh->SetMeshSectionVisible(7+J,true);
     }
 }
 

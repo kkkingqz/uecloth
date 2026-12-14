@@ -9,6 +9,16 @@ fit=false
 zones=false
 motion=false
 sleeve=false
+tune=false
+if [[ ${1:-} == --tune ]]; then
+    tune=true
+    fit=true
+    root=BodyStiffness
+    label=TRP_Linux_x64_Anny_A_19_Stiffness_Zones_Live_Sleeve_and_Cuff
+    trial=$(realpath "${2:?Specify the sleeve trial}")
+    cuff=$(realpath "${3:?Specify the cuff trial}")
+    shift 3
+fi
 if [[ ${1:-} == --sleeve ]]; then
     sleeve=true
     motion=true
@@ -59,10 +69,18 @@ for path in sorted(pathlib.Path(sys.argv[1]).glob("*.json")):
 PY
     exit 0
 fi
-if (( $# )); then echo 'Usage: package-linux.sh [--fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
+if (( $# )); then echo 'Usage: package-linux.sh [--fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR | --tune DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
 ./Automation/build.sh
 if $fit; then
-    if $motion; then
+    if $tune; then
+        for dir in "$trial" "$cuff"; do (cd "$dir"; sha256sum --quiet -c SHA256SUMS); done
+        for f in input.txt regions.bin regions.txt display.bin; do cmp "$trial/$f" "$cuff/$f"; done
+        grep -q 'sleeve=41 rows thickness=0.200 substeps=4' "$trial/run.log"
+        data="$out/model"
+        mkdir "$data"
+        .venv-anny/bin/python Automation/fit-model.py "$(cat "$trial/input.txt")" "$data/Anny.trp" "$trial/Anny.zones" "$data/links.bin"
+        printf '%s\n' "$trial" "$cuff" > "$out/trials.txt"
+    elif $motion; then
         data="$trial/replay"
         (cd "$trial"; sha256sum --quiet -c SHA256SUMS)
         (cd "$data"; sha256sum --quiet -c SHA256SUMS)
@@ -78,7 +96,7 @@ if $fit; then
     else
         ./Automation/fit-check.sh >"$out/fit.log"
     fi
-    if ! $motion; then data=$(head -n1 "$out/fit.log"); fi
+    if ! $motion && ! $tune; then data=$(head -n1 "$out/fit.log"); fi
 fi
 "$batch/RunUAT.sh" -NoCompileUAT -NoCompile BuildCookRun -project="$PWD/TRP.uproject" \
     -noP4 -unattended -platform=Linux -clientconfig=Development -build -skipbuildeditor \
@@ -91,7 +109,13 @@ chmod +x "$out/Linux/TRP.sh"
 cp Automation/check-linux.sh "$out/Linux/check-linux.sh"
 if $fit; then
     cp "$data/Anny.trp" "$out/Linux/"
-    if $motion; then
+    if $tune; then
+        cp "$data/links.bin" "$trial"/{regions.bin,regions.txt,display.bin,rig.bin,whole.bin} "$out/Linux/"
+        if [[ -f "$trial/fold.bin" ]]; then cp "$trial/fold.bin" "$out/Linux/"; fi
+        mkdir "$out/Linux/Cuff"
+        cp "$cuff"/{rig.bin,whole.bin} "$out/Linux/Cuff/"
+        cp Experiments/BodyStiffness/{Anny.sh,README.md} "$out/Linux/"
+    elif $motion; then
         cp "$data"/{links.bin,Anny.motion} "$trial/Anny.zones" "$out/Linux/"
         if $sleeve; then
             cp "$cuff/replay/Anny.motion" "$out/Linux/CorrectedElbow.motion"
@@ -117,6 +141,7 @@ fi
     cat "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor.version"
     echo
     (cd "$out/Linux" && sha256sum TRP/Binaries/Linux/TRP)
+    if $tune; then (cd "$out/Linux" && sha256sum Anny.* *.bin Cuff/*.bin regions.txt); fi
     if $motion; then (cd "$out/Linux" && sha256sum Anny.* links.bin); fi
     if $sleeve; then (cd "$out/Linux" && sha256sum CorrectedElbow.motion); fi
 } > "$out/Linux/build-info.txt"
@@ -126,10 +151,20 @@ fi
     if $fit; then
         mkdir check
         mode=TRPFitCheck
-        if $motion; then mode=TRPFitPreview; fi
+        if $motion || $tune; then mode=TRPFitPreview; fi
         env -u LD_LIBRARY_PATH timeout 180 ./Linux/Anny.sh -nullrhi -unattended -stdout -FullStdOutLogOutput \
             "-$mode=$PWD/check" > check/run.log 2>&1
-        if $motion; then
+        if $tune; then
+            env -u LD_LIBRARY_PATH timeout 180 ./Linux/Anny.sh --cuff -nullrhi -unattended -stdout -FullStdOutLogOutput \
+                "-TRPFitPreview=$PWD/check" > check/cuff.log 2>&1
+            for log in check/run.log check/cuff.log; do
+                test "$(grep -c 'TRP_TUNE step=90' "$log")" = 7
+                grep -Fq 'TRP_TUNE step=90 heat=1 baseline=1' "$log"
+                grep -Fq 'TRP_TUNE step=90 heat=0 baseline=0 abdomen=9' "$log"
+                grep -Fq 'LogExit: Exiting.' "$log"
+                if grep -m4 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' "$log"; then exit 1; fi
+            done
+        elif $motion; then
             if $sleeve; then
                 env -u LD_LIBRARY_PATH timeout 120 ./Linux/Anny.sh --cuff -nullrhi -unattended -stdout -FullStdOutLogOutput \
                     "-TRPFitPreview=$PWD/check" > check/cuff.log 2>&1

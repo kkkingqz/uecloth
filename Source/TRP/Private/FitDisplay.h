@@ -1,5 +1,6 @@
 #pragma once
 #include "CuffScene.h"
+#include "BodyStiffness.h"
 
 class UProceduralMeshComponent;
 class UMaterialInterface;
@@ -34,6 +35,12 @@ struct FFitDisplay
     FVector Follow[3];
     bool Replay() const { return !Frames.IsEmpty(); }
     void Seek(double Frame) { Playhead=Frame; Playing=false; }
+    TUniquePtr<FBodyTuning> Tuning;
+    TArray<FSection> Heat;
+    bool MapVisible=false;
+    bool LoadTuning(const FString& Dir,int32 Count);
+    bool LoadLinks(const FString& Dir,int32 Count);
+    void UpdateHeat(bool Rebuild);
     bool LoadReplay(const FString& Path, int32 Count);
     void UpdateReplay(const FSceneModel& Model);
     void Publish(bool First);

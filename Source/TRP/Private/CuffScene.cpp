@@ -109,7 +109,11 @@ bool StartScene(UWorld* World, const FString& File)
     }
     Display = MakeUnique<FFitDisplay>();
     FString Motion;
-    if (FParse::Value(FCommandLine::Get(),TEXT("TRPReplay="),Motion))
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPTune="),Motion))
+    {
+        if (!FileZones.IsEmpty() || !Display->LoadTuning(Motion,Model->Body.Num())) return false;
+    }
+    else if (FParse::Value(FCommandLine::Get(),TEXT("TRPReplay="),Motion))
     {
         if (!FileZones.IsEmpty() || !Display->LoadReplay(Motion,Model->Body.Num())) return false;
     }
@@ -142,7 +146,19 @@ bool StartScene(UWorld* World, const FString& File)
 void TickScene(UWorld* World, float Seconds)
 {
     if (!Panel || IsEngineExitRequested()) return;
-    if (Display->Replay())
+    if (Display->Tuning)
+    {
+        auto& Live=*Display->Tuning;
+        if (!Live.Advance(Seconds,Display->Playing,Display->Frames))
+        {
+            UE_LOG(LogTemp,Error,TEXT("TRP_STIFFNESS_FAILED"));
+            FPlatformMisc::RequestExitWithStatus(false,1);
+            return;
+        }
+        Display->Playhead=Live.Frame;
+        Display->UpdateReplay(*Model);
+    }
+    else if (Display->Replay())
     {
         if (Display->Playing)
             Display->Playhead=FMath::Fmod(Display->Playhead+Seconds*60.,double(Display->Last));
@@ -182,6 +198,46 @@ void TickScene(UWorld* World, float Seconds)
     {
         static int32 Frame = 0;
         ++Frame;
+        if (Display->Tuning)
+        {
+            auto& Live=*Display->Tuning;
+            if (Live.Frame!=Live.Target || Live.Dirty) { --Frame; return; }
+            if (Frame==1)
+            {
+                const FString Profile=FPaths::CreateTempFilename(*Preview,TEXT("tuning"),TEXT(".txt"));
+                const auto Initial=Live.Map.Levels;
+                const bool Saved=Live.Map.Save(Profile);
+                Live.Map.Levels[0]=Initial[0]==9 ? 15 : 9;
+                if (!Saved || !Live.Map.Read(Profile) || Initial!=Live.Map.Levels)
+                    UE_LOG(LogTemp,Error,TEXT("Failed to round-trip stiffness profile"));
+                IFileManager::Get().Delete(*Profile);
+            }
+            if (Frame==2) Live.ShowMap=true;
+            if (Frame==5) Display->Angle=180;
+            if (Frame==8) { Live.ShowMap=false; Display->Selected=1; Display->View(true); }
+            if (Frame==11) { Display->Angle+=140; Display->Scroll(5); }
+            if (Frame==14) { Live.Preset(true); Live.ShowMap=true; Display->View(false); }
+            if (Frame==17) { Live.Edit(9); Live.Delay=0; Live.ShowMap=false; Display->Selected=0; Display->View(true); }
+            if (Frame==20)
+            {
+                if (!FParse::Param(FCommandLine::Get(),TEXT("TRPInspectElbow"))) { FPlatformMisc::RequestExit(false); return; }
+                Live.Map.Levels=Live.Map.Defaults;
+                Live.Preset(false);
+                Live.Target=540;
+                Display->Selected=1;
+                Display->View(true);
+            }
+            if (Frame==23) { Live.Target=630; Display->Angle+=140; Display->Scroll(5); }
+            if (Frame==26) { FPlatformMisc::RequestExit(false); return; }
+            if (Frame%3==1)
+            {
+                for (const FVector& P:Display->Points) if (P.ContainsNaN()) UE_LOG(LogTemp,Error,TEXT("Invalid fitting point"));
+                UE_LOG(LogTemp,Display,TEXT("TRP_TUNE step=%d heat=%d baseline=%d abdomen=%d"),
+                    Live.Frame,int(Live.ShowMap),int(Live.Baseline),Live.Map.Levels[0]);
+                FScreenshotRequest::RequestScreenshot(Preview/FString::Printf(TEXT("tune%d.png"),Frame/3),true,false);
+            }
+            return;
+        }
         if (Display->Replay())
         {
             switch (Frame)

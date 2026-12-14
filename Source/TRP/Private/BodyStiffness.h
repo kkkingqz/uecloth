@@ -1,0 +1,40 @@
+#pragma once
+#include "CoreMinimal.h"
+
+namespace TRPNative
+{
+struct FBodyStiffness
+{
+    static constexpr int32 Minimum=9, Maximum=15, Uniform=12;
+    TArray<FString> Keys, Titles;
+    TArray<int32> Defaults, Levels;
+    TArray<float> Weights;
+    bool Load(const FString& Dir);
+    bool Read(const FString& Path);
+    bool Save(const FString& Path) const;
+    TArray<uint8> Bake() const;
+};
+
+struct FWholeState;
+struct FBodyTuning
+{
+    FBodyTuning();
+    ~FBodyTuning();
+    FBodyStiffness Map;
+    FString Dir, Status;
+    TUniquePtr<FWholeState> State;
+    TArray<uint8> Keep, Applied;
+    TArray<float> Surface;
+    TArray<FVector3f> Other;
+    FVector3f Center, Axis[3];
+    int32 Frame=0, Target=90, Zone=0;
+    bool Dirty=false, ShowMap=false, Baseline=false;
+    double Delay=0;
+    bool Load(const FString& Path);
+    bool Advance(float Seconds,bool Play,TArray<FVector3f>& Output);
+    void Edit(int32 Level);
+    void Preset(bool Flat);
+    void Store(bool Write);
+    bool Restart();
+};
+}

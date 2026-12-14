@@ -89,7 +89,31 @@ tight=tube(size[:,None]/(2*cols*np.sin(np.pi/cols)))
 # the relaxed geometry; the body and initial placement stay identical.
 prebend=float(sys.argv[3]) if len(sys.argv)>3 else 0.
 if not 0<=prebend<=45: raise ValueError('Unsupported pattern angle')
-if prebend:
+takeup=float(sys.argv[4]) if len(sys.argv)>4 else 0.
+if not 0<=takeup<=25: raise ValueError('Unsupported elbow shortening')
+shape=sys.argv[5] if len(sys.argv)>5 else 'arc'
+if shape=='adaptive' and not takeup: raise ValueError('Specify shortening for the initial fit')
+if takeup and shape in ('arc','adaptive'):
+    # Integrate a continuous tangent along the rest pattern. Shorten only
+    # around the joint, without changing the cross sections or initial fit.
+    mids=(stations[:-1]+stations[1:])/2
+    angle=(np.arccos(u@v)+np.deg2rad(prebend))*smooth((mids+9)/18)
+    normal=np.cross(axis,u)
+    arc=1-takeup*.01*np.cos(np.pi*np.clip(mids/10,-1,1)/2)**2
+    segments=arc[:,None]*(np.outer(np.cos(angle),u)+np.outer(np.sin(angle),normal))
+    path=centres[0]+np.vstack((np.zeros(3),np.cumsum(segments,axis=0)))
+    for row,s in enumerate(stations):
+        a=(np.arccos(u@v)+np.deg2rad(prebend))*smooth((s+9)/18)
+        direction=normal*np.cos(a)-u*np.sin(a)
+        ring=np.outer(np.cos(phase),direction)+np.outer(np.sin(phase),axis)
+        tight[row]=path[row]+ring*size[row]/(2*cols*np.sin(np.pi/cols))
+    np.testing.assert_allclose(circumference(tight),size)
+    print('curved pattern, centreline reduction mm',10*(1-arc).sum())
+if shape=='adaptive':
+    relaxed=tight.copy()
+    takeup=0
+    prebend=32.
+if shape=='adaptive' or (prebend and (not takeup or shape=='corner')):
     def turn(a,t):
         return a*np.cos(t)+np.cross(axis,a)*np.sin(t)
     end=turn(v,np.deg2rad(prebend))
@@ -97,10 +121,25 @@ if prebend:
         mix=smooth((s+9)/18)
         direction=unit(np.cross(axis,(1-mix)*u+mix*end))
         normal=np.outer(np.cos(phase),direction)+np.outer(np.sin(phase),axis)
-        centre=elbow+s*(u if s<0 else end)
+        # Retain the short inside of the original bend, reducing excess
+        # along the outside by shortening the centreline near the joint.
+        fraction=np.clip(s/10,-1,1)
+        offset=takeup*.05*(fraction+np.sin(np.pi*fraction)/np.pi)
+        centre=elbow+(s-offset)*(u if s<0 else end)
         tight[row]=centre+normal*size[row]/(2*cols*np.sin(np.pi/cols))
     np.testing.assert_allclose(circumference(tight),size)
-print('additional pattern flexion',prebend)
+if shape=='adaptive':
+    # A pose corrective on the pattern only. Derive the angle from relative
+    # bone rotations so bending or twisting the torso never triggers it.
+    pose=rig['pose']
+    relative=pose[:,joints[1],:3,:3].transpose(0,2,1)@pose[:,joints[2],:3,:3]
+    degrees=np.rad2deg(np.arccos(np.clip((np.trace(relative,axis1=1,axis2=2)-1)/2,-1,1)))
+    blend=smooth((degrees-5)/28)
+    with (out/'fold.bin').open('wb') as f:
+        blend.astype('<f4').tofile(f)
+        (tight-relaxed).astype('<f4').tofile(f)
+    tight=relaxed
+print('additional pattern flexion',sys.argv[3] if len(sys.argv)>3 else 0,shape)
 print('sleeve, shoulder to wrist, relaxed mm',np.round(size[::5]*10,1))
 # The old fixed-hand boundary crosses the distal hem of a full-length sleeve.
 # Retain the hand as an anchor beyond the wrist.
