@@ -1,4 +1,9 @@
 #include "ClothMesh.h"
+#include "ShirtMesh.h"
+#include "ShirtLimits.h"
+#include "ChaosCloth/ChaosClothConstraints.h"
+#include "Chaos/PBDSpringConstraints.h"
+#include "Chaos/PBDAxialSpringConstraints.h"
 #include "BodyStiffness.h"
 #include "FitDisplay.h"
 #include "ChaosCloth/ChaosClothConfig.h"
@@ -19,21 +24,28 @@ struct FWholeState
     TArray<float> Blend;
     TArray<FMatrix44f> MotionMatrices;
     int32 Bones=0, N=0, Last=0;
+    bool Shirt=false;
+    FShirtLimits Limits;
+    float Edge=.78f, Bend=.8f;
+    bool RampBend=false;
     Chaos::FClothingSimulationConfig Config;
     TUniquePtr<Chaos::FClothingSimulationCloth> Cloth;
     TUniquePtr<Chaos::FClothingSimulationSolver> Solver;
     ~FWholeState() { if (Solver) Solver->RemoveCloth(Cloth.Get()); }
-    bool Init(const FString& Dir,bool Contact,bool Motion,TConstArrayView<uint8> Levels);
+    bool Init(const FString& Dir,bool Contact,bool Motion,TConstArrayView<uint8> Levels,const FString& SizeFile=FString());
     bool Step(int32 Index,TArray<FVector3f>& Positions);
 };
 
-bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayView<uint8> Levels)
+bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayView<uint8> Levels,const FString& SizeFile)
 {
     constexpr int32 Cols=64, Belt=Cols*BandRows;
     const bool Sleeve=Motion && FParse::Param(FCommandLine::Get(),TEXT("TRPFullSleeve"));
+    Shirt=Motion && FParse::Param(FCommandLine::Get(),TEXT("TRPShirt"));
+    FShirtMesh Pattern;
+    if (Shirt && (Sleeve || !Pattern.Load(Dir))) return false;
     const int32 ArmRows=Sleeve ? 41 : BandRows;
     const int32 ArmEnd=Belt+ArmRows*Sides;
-    const int32 Fabric=Motion ? ArmEnd+BandCount : Belt;
+    const int32 Fabric=Shirt ? Pattern.Count : Motion ? ArmEnd+BandCount : Belt;
     TArray<uint8> Bytes;
     if (!FFileHelper::LoadFileToArray(Bytes,*(Dir/TEXT("whole.bin")))) return false;
     FMemoryReader R(Bytes);
@@ -126,21 +138,43 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
             Tight.Add(Point(I,BandRows,Radius,Cols));
         }
     }
+    TArray<FVector3f> Former;
+    if (Shirt)
+    {
+        TArray<uint8> Raw;
+        if (!FFileHelper::LoadFileToArray(Raw,*(Dir/TEXT("former.bin"))) || Raw.Num()!=12*Fabric) return false;
+        if (!SizeFile.IsEmpty())
+        {
+            TArray<uint8> Size;
+            if (!FFileHelper::LoadFileToArray(Size,*SizeFile) || Size.Num()!=Fabric*8) return false;
+            FMemoryReader Flat(Size);
+            for (auto& V:Tight) Flat << V.X << V.Y;
+            if (Flat.IsError()) return false;
+            UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_SIZE %s"),*FPaths::GetCleanFilename(SizeFile));
+        }
+        const FString FitFile=SizeFile.IsEmpty()?Dir/TEXT("fit.bin"):
+            Dir/(TEXT("fit-")+FPaths::GetCleanFilename(SizeFile));
+        if (!Limits.Load(FitFile,Start,Tight,Pattern.Triangles)) return false;
+        Former.SetNumUninitialized(Fabric);
+        FMemory::Memcpy(Former.GetData(),Raw.GetData(),Raw.Num());
+        for (const auto& V:Former) if (V.ContainsNaN() || V.Size()>150) return false;
+    }
     for (int32 I=0; I<Fabric; ++I)
     {
         const uint32 Width=I<Belt ? Cols : Cols/2;
         const uint32 Rows=I>=Belt && I<ArmEnd ? ArmRows : BandRows;
         const uint32 Local=I<Belt ? I : (I<ArmEnd ? I-Belt : I-ArmEnd);
         // Separate reference garments from the rest skin for Chaos' proximity filter.
-        Vertex(Start[I]+FVector3f(0,Motion ? 155 : 80,0),Motion ? 300.f : 100.f,0.f);
+        Vertex((Shirt ? Former[I] : Start[I])+FVector3f(0,Motion ? 155 : 80,0),Motion ? 300.f : 100.f,0.f);
         Mesh.MorphIndices.Add(N+I);
-        if (Local<(Rows-1)*Width)
+        if (!Shirt && Local<(Rows-1)*Width)
         {
             const uint32 A=N+I, B=Local%Width==Width-1 ? A+1-Width : A+1;
             Mesh.Indices.Append({A,B,B+Width,A,B+Width,A+Width});
         }
     }
-    const int32 GarmentTriangles=Motion ? 2*((Cols+Sides)*(BandRows-1)+Sides*(ArmRows-1)) : 2*Cols*(BandRows-1);
+    for (int32 Id:Pattern.Triangles) Mesh.Indices.Add(N+Id);
+    const int32 GarmentTriangles=Shirt ? Pattern.Materials.Num() : Motion ? 2*((Cols+Sides)*(BandRows-1)+Sides*(ArmRows-1)) : 2*Cols*(BandRows-1);
     if (Mesh.Indices.Num()!=3*(Faces+GarmentTriangles)) return false;
     Mesh.NormalDeltas.SetNumZeroed(Fabric);
     Mesh.Deltas.SetNumZeroed(Fabric);
@@ -159,15 +193,25 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
     Settings->AnimDriveStiffness={0.f,Levels.IsEmpty() ? .74f : .925f};
     Settings->AnimDriveDamping={0.f,0.f};
     Settings->bUseBendingElements=true;
-    Settings->BendingStiffnessWeighted={.8f,.8f};
-    Settings->EdgeStiffnessWeighted={1.f,.55f};
-    Settings->AreaStiffnessWeighted={1.f,.55f};
+    if (Shirt)
+    {
+        RampBend=FParse::Param(FCommandLine::Get(),TEXT("TRPShirtSoftStart"));
+        FParse::Value(FCommandLine::Get(),TEXT("TRPShirtBend="),Bend);
+        FParse::Value(FCommandLine::Get(),TEXT("TRPShirtEdge="),Edge);
+        if (!(Edge>0 && Edge<=1)) return false;
+        if (!(Bend>=0 && Bend<=1)) return false;
+        Settings->bUseSelfIntersections=FParse::Param(FCommandLine::Get(),TEXT("TRPUntangle"));
+        UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE shirt bend=%.3f untangle=%d"),Bend,int(Settings->bUseSelfIntersections));
+    }
+    Settings->BendingStiffnessWeighted={Bend,.8f};
+    Settings->EdgeStiffnessWeighted={Shirt ? Edge : 1.f,Shirt ? .78f : .55f};
+    Settings->AreaStiffnessWeighted={Shirt ? .70f : 1.f,Shirt ? .82f : .55f};
     Settings->DampingCoefficient=.5f;
     Settings->GravityScale=0;
     auto* Shared=NewObject<UChaosClothSharedSimConfig>();
     Shared->IterationCount=5;
     Shared->SubdivisionCount=2;
-    if (Sleeve)
+    if (Sleeve || Shirt)
     {
         float Thickness=.15f;
         int32 Substeps=2;
@@ -176,7 +220,8 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
         if (!(Thickness>0 && Thickness<=.4f) || Substeps<1 || Substeps>8) return false;
         Settings->SelfCollisionThickness=Thickness;
         Shared->SubdivisionCount=Substeps;
-        UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE sleeve=%d rows thickness=%.3f substeps=%d"),ArmRows,Thickness,Substeps);
+        if (Shirt) { UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE shirt=%d faces=%d thickness=%.3f substeps=%d"),Fabric,GarmentTriangles,Thickness,Substeps); }
+        else UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE sleeve=%d rows thickness=%.3f substeps=%d"),ArmRows,Thickness,Substeps);
     }
     Config.Initialize(Settings,Shared,true);
     Cloth=MakeUnique<Chaos::FClothingSimulationCloth>(&Config,&Mesh,TArray<Chaos::FClothingSimulationCollider*>(),0);
@@ -190,6 +235,27 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
     auto P=Solver->GetParticlePandInvMsView(Id);
     if (X.Num()!=N+Fabric) return false;
     for (int32 I=0; I<Fabric; ++I) P[N+I].P=X[N+I]=Start[I];
+    if (Shirt)
+    {
+        // Matched front/back seam coordinates let both layers share one
+        // planar metric. Only replace the membrane constraints. A reset of
+        // the dihedrals here would crease the side seams through 180 degrees.
+        TArray<Chaos::Softs::FSolverVec3> Rest;
+        Rest.Reserve(N+Fabric);
+        for (int32 I=0; I<N; ++I) Rest.Emplace(Mesh.Points[I]);
+        for (int32 I=0; I<Fabric; ++I)
+        {
+            if (Tight[I].ContainsNaN() || Tight[I].Z!=0 || Tight[I].Size()>150) return false;
+            Rest.Emplace(Tight[I]);
+        }
+        const auto& Constraints=Solver->GetClothConstraints(Id);
+        const auto& Edges=Constraints.GetEdgeSpringConstraints();
+        const auto& Area=Constraints.GetAreaSpringConstraints();
+        if (!Edges || !Area) return false;
+        Edges->ResetRestLengths(Rest);
+        Area->ResetRestLengths(Rest);
+        UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE planar rest lengths edges=%d axial=%d"),Edges->GetConstraints().Num(),Area->GetConstraints().Num());
+    }
     Last=Motion ? Samples-1 : 180;
     return true;
 }
@@ -201,8 +267,8 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
     if (Index>0)
     {
         if (Bones) FMemory::Memcpy(Mesh.Matrices.GetData(),MotionMatrices.GetData()+Index*Bones,Bones*sizeof(FMatrix44f));
-        if (Index<=60 || (Index>Release && Index<=Release+60) ||
-            (!Blend.IsEmpty() && Blend[Index]!=Blend[Index-1]))
+        if (!Shirt && (Index<=60 || (Index>Release && Index<=Release+60) ||
+            (!Blend.IsEmpty() && Blend[Index]!=Blend[Index-1])))
         {
             const float T=Index<=60 ? Index/60.f : FMath::Min(1.f,(Release+60-Index)/60.f);
             for (int32 I=0; I<Start.Num(); ++I) Mesh.Deltas[I]=T*(Tight[I]-Start[I]);
@@ -210,7 +276,45 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
                 for (int32 I=0; I<Fold.Num(); ++I) Mesh.Deltas[I]+=T*Blend[Index]*Fold[I];
             Cloth->ResetRestLengthsWithMorphTarget(TEXT("CuffSize"));
         }
+        if (Shirt && Index<=60)
+        {
+            // Ramp the restoring force towards the original 2D cut. Expanding
+            // slack edges to the material limit would add spurious wrinkles.
+            const float T=Index/60.f, W=T*T*(3.f-2.f*T);
+            auto& Props=Config.GetProperties();
+            if (RampBend && Props.SetWeightedFloatValue(FName(TEXT("BendingElementStiffness")),{Bend*W,.8f})==INDEX_NONE) return false;
+            if (Props.SetWeightedFloatValue(FName(TEXT("EdgeSpringStiffness")),{Edge*W,.78f})==INDEX_NONE ||
+                Props.SetWeightedFloatValue(FName(TEXT("AreaSpringStiffness")),{.70f*W,.82f})==INDEX_NONE) return false;
+        }
+        if (Shirt && Index==91)
+        {
+            float Damping=.025f;
+            FParse::Value(FCommandLine::Get(),TEXT("TRPShirtDamping="),Damping);
+            if (!(Damping>=0 && Damping<=1) ||
+                Config.GetProperties().SetValue(FName(TEXT("DampingCoefficient")),Damping)==INDEX_NONE) return false;
+            UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_MOTION damping=%f edge=%f"),Damping,Edge);
+        }
         Solver->Update(Dt);
+        if (Shirt)
+        {
+            const int32 Id=Cloth->GetParticleRangeId(Solver.Get());
+            auto Xs=Solver->GetParticleXsView(Id).Slice(N,Start.Num());
+            if (!Limits.Constrain(Xs))
+            {
+                UE_LOG(LogTemp,Error,TEXT("TRP_SHIRT_LIMIT unresolved step=%d"),Index);
+                return false;
+            }
+            auto P=Solver->GetParticlePandInvMsView(Id);
+            auto V=Solver->GetParticleVsView(Id);
+            for (int32 I=0; I<Xs.Num(); ++I)
+            {
+                P[N+I].P=Xs[I];
+                V[N+I]+=(Xs[I]-Limits.Before[I])/Dt;
+            }
+            if (Index==Last || Index==90)
+                UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_LIMIT step=%d proposal=%f accepted=%f passes=%d"),
+                    Index,Limits.PeakProposal,Limits.PeakAccepted,Limits.MostPasses);
+        }
     }
     const auto X=Cloth->GetParticlePositions(Solver.Get());
     if (X.Num()!=N+Start.Num()) return false;
@@ -283,7 +387,9 @@ bool FBodyTuning::Load(const FString& Path)
     Other.SetNumUninitialized(Samples);
     R.Serialize(Other.GetData(),Samples*12);
     for (const FVector3f& V:Other) if (V.ContainsNaN()) return false;
-    if (FPaths::FileExists(Dir/TEXT("stiffness.txt"))) Store(false);
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPShirt")))
+        FParse::Value(FCommandLine::Get(),TEXT("TRPPatterns="),Sizes);
+    if (FPaths::FileExists(ProfilePath())) Store(false);
     return !R.IsError() && Restart() && State->N==Keep.Num()-Detached;
 }
 
@@ -294,7 +400,8 @@ bool FBodyTuning::Restart()
     State=MakeUnique<FWholeState>();
     FString RigDir=Dir;
     FParse::Value(FCommandLine::Get(),TEXT("TRPRig="),RigDir);
-    if (!State->Init(RigDir,true,true,Applied)) return false;
+    const FString SizeFile=Sizes.IsEmpty()?FString():Sizes/FString::Printf(TEXT("width-%d.bin"),Width);
+    if (!State->Init(RigDir,true,true,Applied,SizeFile)) return false;
     Dirty=false;
     Frame=0;
     Surface.Reset();

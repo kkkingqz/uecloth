@@ -159,10 +159,47 @@ class SFitPanel : public SCompoundWidget
             ]
         ];
     }
+    TSharedRef<SWidget> ShirtSizes()
+    {
+        auto* Live=State->Tuning.Get();
+        if (!State->HasShirt() || Live->Sizes.IsEmpty()) return SNullWidget::NullWidget;
+        auto Row=SNew(SHorizontalBox);
+        Row->AddSlot().FillWidth(1).VAlign(VAlign_Center)[Label(TEXT("Обхват кофты по груди, см"),11,Muted)];
+        for (int32 Width:{94,100,108,116})
+        {
+            Row->AddSlot().AutoWidth().Padding(2,0)
+            [
+                SNew(SButton).ContentPadding(FMargin(12,5))
+                .ButtonColorAndOpacity_Lambda([Live,Width]{
+                    return Live->Width==Width?FLinearColor(.04f,.41f,.39f):FLinearColor(.095f,.145f,.20f);
+                })
+                .OnClicked_Lambda([this,Live,Width]{
+                    if (Live->Width!=Width)
+                    {
+                        if (!FPaths::FileExists(Live->Dir/FString::Printf(TEXT("fit-width-%d.bin"),Width)))
+                        {
+                            Live->Status=TEXT("Нет допустимой посадки");
+                            return FReply::Handled();
+                        }
+                        State->Playing=false;
+                        Live->Width=Width;
+                        Live->Target=FMath::Max(90,Live->Target);
+                        Live->Preset(Live->Baseline);
+                    }
+                    return FReply::Handled();
+                })
+                [Label(*FString::Printf(TEXT("%.1f"),.8*Width),11,FLinearColor::White)]
+            ];
+        }
+        Row->AddSlot().AutoWidth().Padding(5,0,0,0)
+            [Button(TEXT("Руки вверх"),[this,Live]{State->Playing=false; Live->Target=675;})];
+        return SNew(SBox).Padding(FMargin(0,0,0,5))[Row];
+    }
     TSharedRef<SWidget> TuningControls()
     {
         auto* Live=State->Tuning.Get();
         return SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()[ShirtSizes()]
             +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,5)
             [
                 SNew(SHorizontalBox)
@@ -249,13 +286,13 @@ class SFitPanel : public SCompoundWidget
                     .ColorAndOpacity(Accent).Text_Lambda([this]{
                         const double T=State->Playhead;
                         const TCHAR* Phase=T<=105?TEXT("Посадка"):T<270?TEXT("Наклон"):
-                            T<450?TEXT("Поворот"):T<630?TEXT("Сгибание"):TEXT("Ослабление");
+                            T<450?TEXT("Поворот"):T<=630?TEXT("Сгибание"):State->HasShirt()?TEXT("Подъём рук"):TEXT("Ослабление");
                         return FText::FromString(FString::Printf(TEXT("%s   %.2f с"),Phase,T/60.));
                     })
                 ]
-                +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Пояс"),[Focus]{Focus(0);})]
-                +SHorizontalBox::Slot().AutoWidth().Padding(5,0)[Button(State->HasSleeve()?TEXT("Рукав"):TEXT("Предплечье"),[Focus]{Focus(1);})]
-                +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Бедро"),[Focus]{Focus(2);})]
+                +SHorizontalBox::Slot().AutoWidth()[Button(State->HasShirt()?TEXT("Грудь"):TEXT("Пояс"),[Focus]{Focus(0);})]
+                +SHorizontalBox::Slot().AutoWidth().Padding(5,0)[Button(State->HasShirt()||State->HasSleeve()?TEXT("Рукав"):TEXT("Предплечье"),[Focus]{Focus(1);})]
+                +SHorizontalBox::Slot().AutoWidth()[Button(State->HasShirt()?TEXT("Талия"):TEXT("Бедро"),[Focus]{Focus(2);})]
                 +SHorizontalBox::Slot().AutoWidth().Padding(5,0,0,0)
                 [
                     SNew(SButton).ContentPadding(FMargin(13,7)).ButtonColorAndOpacity(FLinearColor(.04f,.41f,.39f))
@@ -281,6 +318,8 @@ public:
     void Construct(const FArguments&, FFitDisplay* Display)
     {
         State = Display;
+        const FString ShirtTitle=State->HasShirt()?FString::Printf(TEXT("Кофта   ·   Anny %s   ·   Chaos Cloth"),
+            *FPaths::GetCleanFilename(State->Tuning->Dir)):FString();
         const auto* White = FCoreStyle::Get().GetBrush("WhiteBrush");
         SetVisibility(EVisibility::Visible);
         ChildSlot
@@ -290,7 +329,7 @@ public:
             [
                 SNew(SVerticalBox)
                 +SVerticalBox::Slot().AutoHeight()[Label(TEXT("TRP    /    ANNY"),14,Accent)]
-                +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(State->Tuning ? TEXT("Модель A   ·   Расчёт Chaos Cloth") : State->Replay() ? TEXT("Модель A   ·   Запись Chaos Cloth") : State->Region<0 ? TEXT("Левая рука   ·   Chaos Cloth") : TEXT("Модель A   ·   Chaos Cloth"),11,Muted)]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(State->HasShirt()?*ShirtTitle:State->Tuning ? TEXT("Модель A   ·   Расчёт Chaos Cloth") : State->Replay() ? TEXT("Модель A   ·   Запись Chaos Cloth") : State->Region<0 ? TEXT("Левая рука   ·   Chaos Cloth") : TEXT("Модель A   ·   Chaos Cloth"),11,Muted)]
             ]
             +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(22,18)
             [
@@ -299,7 +338,7 @@ public:
                 +SHorizontalBox::Slot().AutoWidth().Padding(6,0)[Button(TEXT("Крупно"),[this]{ State->View(true); })]
                 +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Выход"),[]{ FPlatformMisc::RequestExit(false); })]
             ]
-            +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(18,82,0,172)[TuningPanel()]
+            +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(18,82,0,State->HasShirt()?212:172)[TuningPanel()]
             +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(12,12)
             [
                 SNew(SBox).WidthOverride(State->Tuning?790:630)

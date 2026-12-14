@@ -1,6 +1,7 @@
 #pragma once
 #include "CuffScene.h"
 #include "BodyStiffness.h"
+#include "ShirtMesh.h"
 
 class UProceduralMeshComponent;
 class UMaterialInterface;
@@ -28,6 +29,8 @@ struct FFitDisplay
     TArray<FVector3f> Frames, Links;
     static constexpr int32 Originals=13718, Last=720, SleeveRows=41;
     int32 Stride=0;
+    FShirtMesh Shirt;
+    bool HasShirt() const { return Shirt.Count>0; }
     bool HasSleeve() const { return Stride==Originals+480+SleeveRows*Sides; }
     double Playhead=0;
     int32 Selected=0, Rendered=INDEX_NONE;

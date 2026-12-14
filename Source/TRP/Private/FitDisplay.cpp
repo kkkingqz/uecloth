@@ -95,9 +95,10 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
     }
     // Turn the band back into the contact gap at both edges. These rounded
     // hems and the narrow ribs are display geometry, outside the solver.
-    const int32 Bands=Replay()?3:1;
+    const int32 Bands=HasShirt()?0:Replay()?3:1;
     TArray<int32> Faces[7];
     for (int32 Part=0; Part<4; ++Part) Faces[Part] = M.Faces[Part];
+    if (HasShirt()) Shirt.BuildDisplay(Points,Faces);
     for (int32 J=0; J<Bands; ++J)
     {
         // Four interpolated intervals per sleeve panel smooth the elbow silhouette.
@@ -129,7 +130,8 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
         Section.Vertices.SetNumUninitialized(Section.Source.Num());
         Section.Normals.SetNumUninitialized(Section.Source.Num());
         auto* Instance = UMaterialInstanceDynamic::Create(Material, Mesh);
-        Instance->SetVectorParameterValue(TEXT("Color"), Colors[S]);
+        static const FLinearColor Knit[]={{.036f,.225f,.28f},{.018f,.07f,.125f},{.38f,.79f,.73f}};
+        Instance->SetVectorParameterValue(TEXT("Color"),HasShirt() && S>=4 ? Knit[S-4] : Colors[S]);
         Mesh->SetMaterial(S, Instance);
     }
     if (Replay()) UpdateReplay(M);
@@ -240,6 +242,8 @@ bool FFitDisplay::LoadTuning(const FString& Dir,int32 Count)
     if (!Tuning->Load(Dir) || !Tuning->Advance(0,false,Frames)) return false;
     Stride=Frames.Num();
     Playhead=Tuning->Frame;
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPShirt")))
+        return Shirt.Load(Dir) && Stride==Originals+Shirt.Count && LoadLinks(Dir,Count);
     return (Stride==Originals+640 || HasSleeve()) && LoadLinks(Dir,Count);
 }
 
@@ -271,7 +275,13 @@ void FFitDisplay::UpdateReplay(const FSceneModel& M)
     }
     for (int32 I=0; I<BandStart; ++I) Points[I]+=M.Body[I];
     Source+=Originals;
-    for (int32 J=0; J<3; ++J)
+    if (HasShirt())
+    {
+        Shirt.UpdateDisplay(Source,Points,BandStart);
+        for (int32 J=0; J<3; ++J)
+            Follow[J]=(FVector(Source[Shirt.Focus[J][0]])+FVector(Source[Shirt.Focus[J][1]]))*.5;
+    }
+    else for (int32 J=0; J<3; ++J)
     {
         const int32 Cols=J==0?64:32;
         const int32 Rows=J==1 && HasSleeve()?SleeveRows:BandRows;
@@ -440,7 +450,7 @@ void FFitDisplay::UpdateCamera(UWorld* World, const FSceneModel& M)
     const FVector Radial = Front.RotateAngleAxis(Angle-(Forearm?98.:0.),Up);
     const FVector Direction = Radial.RotateAngleAxis(Elevation,Radial ^ Up);
     const auto Rotation = FRotationMatrix::MakeFromXZ(-Direction, Up).Rotator();
-    const double Detail = Replay() ? (Selected==1 ? (HasSleeve()?54.:32.) : 50.) : Region<0 ? 26. : FMath::Max(24.,Base*.58);
+    const double Detail = HasShirt() ? (Selected==1?49.:68.) : Replay() ? (Selected==1 ? (HasSleeve()?54.:32.) : 50.) : Region<0 ? 26. : FMath::Max(24.,Base*.58);
     const double Height = (Arm ? Detail : (Region<0 && !Replay() ? 272. : 250.))*Zoom;
     PixelScale = H>0 ? Height/H : 0.;
     // Continue optically when moving the camera closer would enter the body.

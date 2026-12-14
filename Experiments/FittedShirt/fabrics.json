@@ -1,0 +1,6 @@
+{
+  "woven": {"across": 0.02, "along": 0.02},
+  "cotton": {"across": 0.15, "along": 0.10},
+  "stretch": {"across": 0.30, "along": 0.20},
+  "sport": {"across": 0.60, "along": 0.40}
+}

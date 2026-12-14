@@ -37,6 +37,11 @@ rotations={f'spine0{5-i}':[(Y,bend*a),(Z,twist*b)] for i,(a,b) in enumerate(
     [(6,3),(8,6),(7,9),(5,8),(2,4)])}
 rotations.update({'lowerarm01.L':[(axis,angle*flex)],'upperleg01.L':[(Y,-32*flex)],
                   'lowerleg01.L':[(Y,58*flex)]})
+if (out/'pattern.json').exists():
+    # Raise the arms symmetrically after returning from elbow flexion.
+    lift=.5+.5*np.cos(np.pi*np.clip((abs(t-675)-5)/40,0,1))
+    rotations['upperarm01.L']=[(X,35*lift)]
+    rotations['upperarm01.R']=[(X,-35*lift)]
 def rotate(axis,degrees,p):
     x,y,z=axis
     k=np.array([[0,-z,y],[z,0,-x],[-y,x,0]])

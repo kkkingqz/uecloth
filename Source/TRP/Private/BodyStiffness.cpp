@@ -103,7 +103,7 @@ void FBodyTuning::Preset(bool Flat)
 
 void FBodyTuning::Store(bool Write)
 {
-    const FString File=Dir/TEXT("stiffness.txt");
+    const FString File=ProfilePath();
     if (Write)
     {
         if (Baseline) { Status=TEXT("Сначала верните свои зоны"); return; }

@@ -21,7 +21,9 @@ struct FBodyTuning
     FBodyTuning();
     ~FBodyTuning();
     FBodyStiffness Map;
-    FString Dir, Status;
+    FString Dir, Status, Sizes;
+    int32 Width=100;
+    FString ProfilePath() const { return (Sizes.IsEmpty()?Dir:Sizes)/TEXT("stiffness.txt"); }
     TUniquePtr<FWholeState> State;
     TArray<uint8> Keep, Applied;
     TArray<float> Surface;

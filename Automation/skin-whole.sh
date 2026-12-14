@@ -16,14 +16,32 @@ case $profile in
     *) suffix=_Custom ;;
 esac
 case ${2:-} in
-    --motion|--elbow|--sleeve)
+    --motion|--elbow|--sleeve|--shirt)
     variant=${2#--}
     mode=motion
     args=(-TRPMotion)
     angle=${3:-65}
     [[ $angle =~ ^[0-9]+([.][0-9]+)?$ ]] || exit 2
     controls=("$angle")
-    if [[ $variant == sleeve ]]; then
+    if [[ $variant == shirt ]]; then
+        model=$(cat "$(cat "$src/input.txt")/profile.txt")
+        [[ $model =~ ^[A-E]$ ]] || exit 2
+        width=${4:-100}
+        steps=${5:-4}
+        thickness=${6:-0.20}
+        [[ $width =~ ^([89][0-9]|1[01][0-9]|120)$ && $steps =~ ^[1-8]$ && $thickness =~ ^0[.][0-9]+$ ]] || exit 2
+        profile=${profile:-regional}
+        suffix=${suffix:-_Regional}
+        bend=${7:-0.95}
+        [[ $bend =~ ^0[.][0-9]+$ ]] || exit 2
+        fabric=${TRP_FABRIC:-sport}
+        [[ $fabric =~ ^(woven|cotton|stretch|sport)$ ]] || exit 2
+        suffix="_${fabric}$suffix"
+        if [[ ${8:-} == untangle ]]; then args+=(-TRPUntangle); suffix="_Untangle$suffix"; fi
+        args+=(-TRPShirt "-TRPShirtBend=$bend" "-TRPThickness=$thickness" "-TRPSubsteps=$steps")
+        out=$(trp_result_directory "$PWD/Artifacts/FittedShirt" "Anny_${model}_Six_Panels_Width_${width}pct_Elbow_${angle}deg_${steps}Substeps_${thickness}cm_Bend${bend}${suffix}")
+        cp Experiments/FittedShirt/{pattern,fabrics}.json "$out/"
+    elif [[ $variant == sleeve ]]; then
         thickness=${4:-0.15}
         steps=${5:-2}
         prebend=${6:-0}
@@ -61,7 +79,18 @@ fi
 echo "$out"
 cp "$src"/{Anny.zones,Anny.trp,input.txt} "$out/"
 .venv-anny/bin/python "Automation/skin-$mode.py" "$(cat "$out/input.txt")" "$out" "${controls[@]}" | tee "$out/model.log"
-if [[ ${variant:-} == elbow || ${variant:-} == sleeve ]]; then
+if [[ ${variant:-} == shirt ]]; then
+    .venv-anny/bin/python Automation/arm-fit.py "$out" shirt | tee -a "$out/model.log"
+    .venv-anny/bin/python Automation/shirt.py "$out" "$width" | tee -a "$out/model.log"
+    g++ -std=c++17 -O3 -shared -fPIC Automation/shirt-placement.cpp -o "$out/place.so"
+    g++ -std=c++17 -O3 -fopenmp Automation/shirt-intersections.cpp -o "$out/inspect"
+    OMP_NUM_THREADS=1 .venv-anny/bin/python Automation/shirt-fit.py "$out" "$fabric" "$out" | tee -a "$out/model.log"
+    if [[ ! -s "$out/fit.bin" || ${TRP_PREFIT_ONLY:-0} == 1 ]]; then
+        (cd "$out"; sha256sum *.json *.bin shirt.npz > SHA256SUMS)
+        if [[ ! -s "$out/fit.bin" ]]; then echo 'Посадка отклонена до запуска UE. Причина записана в fit.json.'; exit 3; fi
+        exit 0
+    fi
+elif [[ ${variant:-} == elbow || ${variant:-} == sleeve ]]; then
     .venv-anny/bin/python Automation/arm-fit.py "$out" "$variant" "${prebend:-0}" "${takeup:-0}" "${shape:-arc}" | tee -a "$out/model.log"
 fi
 if [[ -n $profile ]]; then
@@ -78,6 +107,12 @@ if grep -m4 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:|
 (
     cd "$out"
     sha256sum Anny.* *.bin *.raw
+    if [[ ${variant:-} == shirt ]]; then sha256sum pattern.json fabrics.json fit.json seams.json shirt.npz; fi
     if [[ -n $profile ]]; then sha256sum regions.txt applied.txt; fi
     if [[ $mode == motion ]]; then sha256sum rig.npz; fi
 ) > "$out/SHA256SUMS"
+if [[ ${variant:-} == shirt ]]; then
+    (cd "$out"; OMP_NUM_THREADS=6 ./inspect belt.raw > hits.tmp; mv hits.tmp hits.csv)
+    .venv-anny/bin/python Automation/shirt-report.py "$out" | tee "$out/report.txt"
+    (cd "$out"; sha256sum hits.csv shirt-motion.csv motion.json report.txt >> SHA256SUMS)
+fi

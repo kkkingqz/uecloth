@@ -1,0 +1,26 @@
+{
+  "units": "cm",
+  "body": "Anny",
+  "placement": [
+    {"seam": "L_shoulder", "between": ["shoulder01.L", "upperarm01.L"], "position": 0.5},
+    {"seam": "R_shoulder", "between": ["shoulder01.R", "upperarm01.R"], "position": 0.5}
+  ],
+  "torso": {
+    "grain": "vertical",
+    "levels": [-8, 0, 8, 14, 18],
+    "quarter_width": [19, 16, 15.8, 17.8, 20],
+    "shoulder_tip": [17.5, 35],
+    "neck_half_width": 9.4,
+    "neck_top": 38,
+    "front_drop": 8,
+    "back_drop": 4,
+    "armhole_inset": 0.8
+  },
+  "sleeve": {
+    "grain": "along sleeve",
+    "centre": [30, 22],
+    "slope_degrees": 30,
+    "stations": [-13, -6, 0, 6, 13, 19],
+    "half_circumference": [13, 11.7, 11.1, 10.4, 8.7, 7.5]
+  }
+}

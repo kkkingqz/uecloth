@@ -202,6 +202,44 @@ void TickScene(UWorld* World, float Seconds)
         {
             auto& Live=*Display->Tuning;
             if (Live.Frame!=Live.Target || Live.Dirty) { --Frame; return; }
+            if (Display->HasShirt())
+            {
+                // Capture settled poses, not intermediate seek frames.
+                const bool Cycle=FParse::Param(FCommandLine::Get(),TEXT("TRPShirtCycle"));
+                const bool Sizes=FParse::Param(FCommandLine::Get(),TEXT("TRPSizeCheck"));
+                if (Frame==2) { Display->View(true); Display->Angle=24; }
+                if (Frame==5) Display->Angle=165;
+                if (Frame==8) { Display->View(false); Display->Scroll(3); }
+                if (Frame==11 && !Cycle && !Sizes) { FPlatformMisc::RequestExit(false); return; }
+                if (Frame>=11 && Frame%3==2)
+                {
+                    const int32 I=(Frame-11)/3;
+                    if (Sizes)
+                    {
+                        static const int32 Widths[]={94,108,116};
+                        if (I==3) { FPlatformMisc::RequestExit(false); return; }
+                        Live.Width=Widths[I];
+                        Live.Preset(false);
+                    }
+                    else
+                    {
+                        static const int32 Poses[]={180,360,540,675,720};
+                        if (I==5) { FPlatformMisc::RequestExit(false); return; }
+                        Live.Target=Poses[I];
+                        Display->Selected=I==2?1:0;
+                        Display->View(I!=3);
+                        if (I==0) Display->Angle=78;
+                        if (I==3) Display->Scroll(3);
+                    }
+                }
+                if (Frame%3==1)
+                {
+                    for (const auto& P:Display->Points) if (P.ContainsNaN()) UE_LOG(LogTemp,Error,TEXT("Invalid shirt point"));
+                    UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_VIEW step=%d width=%d"),Live.Frame,Live.Width);
+                    FScreenshotRequest::RequestScreenshot(Preview/FString::Printf(TEXT("shirt%d.png"),Frame/3),true,false);
+                }
+                return;
+            }
             if (Frame==1)
             {
                 const FString Profile=FPaths::CreateTempFilename(*Preview,TEXT("tuning"),TEXT(".txt"));

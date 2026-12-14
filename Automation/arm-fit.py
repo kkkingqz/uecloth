@@ -44,13 +44,14 @@ with (out/'rig.bin').open('r+b') as f:
     skin.tofile(f)
 print('elbow',mask.sum(),'vertices, median change',round(float(np.median(abs(w-lower))),4))
 
-if sys.argv[2]!='sleeve':
+if sys.argv[2] not in ('sleeve','shirt'):
     sys.exit(0)
 
 # Measure the actual surface along a bent centre line, with a smooth change
 # of the cutting plane near the elbow. The endpoint rings stay free.
 cols=32
-stations=np.arange(-21.,20.)
+shirt=sys.argv[2]=='shirt'
+stations=np.arange(-13. if shirt else -21.,20.)
 axis=unit(np.cross(u,v))
 phase=np.arange(cols)*2*np.pi/cols
 centres=elbow+np.minimum(0,stations[:,None])*u+np.maximum(0,stations[:,None])*v
@@ -77,6 +78,9 @@ for s,centre in zip(stations,centres):
 rays,radii=map(np.asarray,(rays,radii))
 def tube(radius):
     return centres[:,None]+radius[...,None]*rays
+if shirt:
+    np.save(out/'arm-placement.npy',tube(radii+.55))
+    sys.exit(0)
 def circumference(points):
     return np.linalg.norm(points-np.roll(points,1,axis=1),axis=2).sum(1)
 length=circumference(tube(radii))

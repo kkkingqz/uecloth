@@ -9,6 +9,7 @@ import anny
 from anny.shape_distribution import SimpleShapeDistribution
 import numpy as np
 import torch
+from torso_section import circumference_section
 
 out=Path(sys.argv[1])
 spec=importlib.util.spec_from_file_location('exporter',Path(__file__).with_name('anny-export.py'))
@@ -35,42 +36,6 @@ if selected not in styles:
 if len(sys.argv)>2:
     styles={selected:styles[selected]}
 
-def circumference_section(vertices,h):
-    # Trace the central contour of the torso by connectivity of cut mesh edges.
-    t=tri[(vertices[tri,2].min(1)<h)&(vertices[tri,2].max(1)>=h)]
-    edges=np.stack([t,np.roll(t,-1,axis=1)],2).reshape(-1,2)
-    p,q=vertices[edges.T]
-    cross=(p[:,2]<h)!=(q[:,2]<h)
-    p,q=p[cross],q[cross]
-    points=p+(q-p)*((h-p[:,2])/(q[:,2]-p[:,2]))[:,None]
-    links={}
-    for i,pair in enumerate(np.sort(edges[cross],axis=1)):
-        links.setdefault(tuple(pair),[]).append(i)
-    next_index={}
-    for i,j in links.values():
-        next_index[i]=j
-        next_index[j]=i
-    start=int(np.argmin(abs(points[:,0])))
-    index=start
-    ring=[]
-    while True:
-        ring.append(points[index,:2])
-        index=next_index[index^1]
-        if index==start: break
-        assert len(ring)<=len(points)
-    assert min(p[0] for p in ring)<0<max(p[0] for p in ring)
-    # A measuring tape bridges concavities. Compute the 2D convex hull.
-    def chain(ordered):
-        result=[]
-        for p in ordered:
-            while len(result)>1 and exporter.cross2(result[-1]-result[-2],p-result[-1])<=0:
-                result.pop()
-            result.append(p)
-        return result
-    ring.sort(key=tuple)
-    hull=np.array(chain(ring)[:-1]+chain(reversed(ring))[:-1])
-    return np.linalg.norm(hull-np.roll(hull,1,axis=0),axis=1).sum()
-
 summary={}
 for name,style in styles.items():
     description=style['description']
@@ -94,7 +59,7 @@ for name,style in styles.items():
     shoulder_z=joint('upperarm01.L')[2]
     hip_z=joint('upperleg01.L')[2]
     def widest(a,b):
-        return max((circumference_section(v,h),h) for h in np.linspace(a,b,31))
+        return max((circumference_section(v,tri,h),h) for h in np.linspace(a,b,31))
     chest=widest(waist_z+.35*(shoulder_z-waist_z),shoulder_z-.105*height/2)
     hips=widest(hip_z-.028*height,hip_z+.05*height)
     dims=dict(height=actual,bust=chest[0],waist=float(measure.waist_circumference(data['rest_vertices']))*100,
