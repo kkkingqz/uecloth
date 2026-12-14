@@ -12,7 +12,9 @@ with open(sys.argv[1]) as source:
 print(f"{float(config['rest_perimeter_cm']):g}x{float(config['width_cm']):g}cm")
 PYTHON
 )
-out=$(trp_result_directory "$PWD/Artifacts/Anny" "Anny_Arm_Cuff_$size")
+rows=${TRP_ARM_ROWS:-49}
+[[ "$rows" == 49 || "$rows" == 97 ]] || exit 2
+out=$(trp_result_directory "$PWD/Artifacts/Anny" "Anny_Arm_Cuff_${size}_Rows$rows")
 echo "$out"
 {
     "$python" --version

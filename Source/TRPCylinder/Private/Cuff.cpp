@@ -9,13 +9,10 @@ namespace TRPCuff
 {
 using namespace Chaos::Softs;
 constexpr int32 N = 96;
-constexpr int32 SkinRows = 49;
-constexpr int32 SkinCount = N * SkinRows;
 constexpr int32 Iterations = 4;
 constexpr float Dt = 1.f / 60.f;
 
 using FPoints = TArray<FSolverVec3>;
-using FSections = TStaticArray<double, SkinRows>;
 enum class EVolume { Global, Weighted, Regional, Free };
 
 // The paired OBJ exporter specifies the row order. Reconstruct triangles
@@ -40,8 +37,12 @@ static int32 Side(int32 I, int32 Delta)
     return I - I%N + (I+N+Delta)%N;
 }
 
+template<int32 Refinement>
 struct FTrial
 {
+    static constexpr int32 SkinRows = 48*Refinement+1;
+    static constexpr int32 SkinCount = N*SkinRows;
+    using FSections = TStaticArray<double, SkinRows>;
     FSolverParticles P;
     FPoints Initial, Rest, Radial;
     Chaos::FTriangleMesh Mesh;
@@ -53,6 +54,8 @@ struct FTrial
     TStaticArray<bool, SkinRows> Covered{};
     TArray<FSections> Kernel;
     int32 Count = 0;
+    float TightCm = 0;
+    int32 RampSteps = 60;
 
     bool Load(const FString& Dir, const FString& Shape)
     {
@@ -68,7 +71,8 @@ struct FTrial
         for (int32 I = 0; I < Count; ++I)
         {
             const bool bSkin = I < SkinCount;
-            P.M(I) = P.InvM(I) = P.PAndInvM(I).InvM = 1;
+            P.M(I) = 1.f/Refinement;
+            P.InvM(I) = P.PAndInvM(I).InvM = Refinement;
             P.V(I) = FSolverVec3(0);
             P.SetX(I, Rest[I]);
             P.SetP(I, Rest[I]);
@@ -142,12 +146,19 @@ struct FTrial
     void Support(bool bSoft, double Target)
     {
         if (!bSoft) return;
-        for (int32 I=0; I<SkinCount; ++I)
-            Shift[I] = (P.P(I)-Initial[I]).Dot(Radial[I]);
-        for (int32 I=N; I<SkinCount-N; ++I)
+        // Halving the axial step multiplies the axial Laplacian by four.
+        // Split the explicit update to keep it stable at the finer spacing.
+        constexpr int32 Substeps = Refinement*Refinement;
+        for (int32 K=0; K<Substeps; ++K)
         {
-            const float Laplace = Shift[I-N]+Shift[I+N]+Shift[Side(I,-1)]+Shift[Side(I,1)]-4*Shift[I];
-            P.P(I) += Radial[I] * (.12f*Laplace - .008f*Shift[I]);
+            for (int32 I=0; I<SkinCount; ++I)
+                Shift[I] = (P.P(I)-Initial[I]).Dot(Radial[I]);
+            for (int32 I=N; I<SkinCount-N; ++I)
+            {
+                const float Axial = Shift[I-N]+Shift[I+N]-2*Shift[I];
+                const float Around = Shift[Side(I,-1)]+Shift[Side(I,1)]-2*Shift[I];
+                P.P(I) += Radial[I] * (.12f*Axial + (.12f*Around - .008f*Shift[I])/Substeps);
+            }
         }
         FSections Weight{};
         if (Volume != EVolume::Global)
@@ -215,8 +226,35 @@ struct FTrial
             MoveTemp(Disabled),{},{},Layers,FSolverVec2(Thickness),.9f);
         const double Target = AreaSum(true);
         if (!(Target>0)) return false;
-        for (int32 Step=0; Step<=180; ++Step)
+        double RestCm = 0;
+        for (int32 I=SkinCount; I<SkinCount+N; ++I)
+            RestCm += (Rest[I]-Rest[Side(I,1)]).Size();
+        if (!(RestCm>0)) return false;
+        FPoints Resized;
+        if (TightCm>0) Resized=Rest;
+        const int32 LastStep = TightCm>0 ? 540 : 180;
+        float LastBlend=0;
+        const double StartTime=FPlatformTime::Seconds();
+        double SolveSeconds=0;
+        for (int32 Step=0; Step<=LastStep; ++Step)
         {
+            const double Before=FPlatformTime::Seconds();
+            // The spring targets change in place. Keep all particle positions
+            // and velocities, including at both ends of the size transition.
+            const float T = TightCm>0 ? FMath::Clamp(float(FMath::Min(Step-180,360+RampSteps-Step))/RampSteps,0.f,1.f) : 0.f;
+            const float Blend = T*T*(3.f-2.f*T);
+            const double Requested = RestCm + Blend*(TightCm-RestCm);
+            if (Blend!=LastBlend)
+            {
+                const float Scale = float(Requested/RestCm);
+                for (int32 I=SkinCount; I<Count; ++I)
+                {
+                    Resized[I].X=Rest[I].X*Scale;
+                    Resized[I].Z=Rest[I].Z*Scale;
+                }
+                Springs.ResetRestLengths(Resized);
+                LastBlend=Blend;
+            }
             int32 Cross=0;
             float Change=0;
             if (Step>0)
@@ -260,12 +298,17 @@ struct FTrial
                     P.SetX(I,P.P(I));
                 }
             }
+            SolveSeconds+=FPlatformTime::Seconds()-Before;
+            double Center=0;
+            for (int32 I=(SkinRows/2)*N; I<(SkinRows/2+1)*N; ++I)
+                Center+=(Initial[I]-P.P(I)).Dot(Radial[I]);
             double Length=0;
             for (int32 I=SkinCount; I<Count; ++I) Length += (P.P(I)-P.P(Side(I,1))).Size();
             Length /= (Count-SkinCount)/N;
-            Trace.Appendf(TEXT("%s,%d,%d,%d,%.8f,%.8f,%.8f\n"),*Name,Step,Cross,Contact.GetConstraints().Num()-Cross,Length,
-                100*(AreaSum(false)/Target-1),10*Change);
-            if (Step==0 || Step==30 || Step==90 || Step==180)
+            Trace.Appendf(TEXT("%s,%d,%d,%d,%.8f,%.8f,%.8f,%.6f,%.8f\n"),*Name,Step,Cross,Contact.GetConstraints().Num()-Cross,Length,
+                100*(AreaSum(false)/Target-1),10*Change,Requested,10*Center/N);
+            if (Step==0 || Step==30 || Step==90 || Step==180 ||
+                (Step>180 && Step%30==0))
             {
                 FString Data(TEXT("x_cm,y_cm,z_cm\n"));
                 for (int32 I=0; I<Count; ++I)
@@ -277,13 +320,21 @@ struct FTrial
                 if (!FFileHelper::SaveStringToFile(Data,*File,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return false;
             }
         }
-        UE_LOG(LogTemp,Display,TEXT("TRP_CUFF_TRIAL %s"),*Name);
+        UE_LOG(LogTemp,Display,TEXT("TRP_CUFF_TRIAL %s solve_ms_per_step=%.4f total_s=%.3f"),
+            *Name,1000*SolveSeconds/LastStep,FPlatformTime::Seconds()-StartTime);
         return true;
     }
 };
 
-bool Capture(const FString& Dir)
+template<int32 Refinement>
+bool CaptureGrid(const FString& Dir)
 {
+    float TightCm=0;
+    int32 RampSteps=60;
+    FParse::Value(FCommandLine::Get(),TEXT("TRPCuffCycle="),TightCm);
+    FParse::Value(FCommandLine::Get(),TEXT("TRPCuffRamp="),RampSteps);
+    if (TightCm<0 || !FMath::IsFinite(TightCm) || RampSteps<1 || RampSteps>180) return false;
+    UE_LOG(LogTemp,Display,TEXT("TRP_CUFF_GRID rows=%d cycle_cm=%.3f ramp=%d"),FTrial<Refinement>::SkinRows,TightCm,RampSteps);
     float GapMm = 3.6f;
     int32 Neighbors = 4;
     FString Mode = TEXT("global");
@@ -297,12 +348,14 @@ bool Capture(const FString& Dir)
     FParse::Value(FCommandLine::Get(),TEXT("TRPCuffNeighbors="),Neighbors);
     if (!FMath::IsFinite(GapMm) || GapMm<=0 || (Neighbors!=2 && Neighbors!=4)) return false;
     UE_LOG(LogTemp,Display,TEXT("TRP_CUFF_SETTINGS gap_mm=%f neighbors=%d"), GapMm, Neighbors);
-    FString Trace(TEXT("trial,step,cross_candidates,same_candidates,cuff_cm,volume_change_pct,max_step_mm\n"));
+    FString Trace(TEXT("trial,step,cross_candidates,same_candidates,cuff_cm,volume_change_pct,max_step_mm,rest_cm,center_mm\n"));
     for (const FString Shape : {TEXT("base"),TEXT("slim"),TEXT("muscle"),TEXT("full")})
     {
         for (bool bSoft : {false,true})
         {
-            FTrial Trial;
+            FTrial<Refinement> Trial;
+            Trial.TightCm=TightCm;
+            Trial.RampSteps=RampSteps;
             if (!Trial.Load(Dir,Shape)) return false;
             if (Mode==TEXT("weighted")) Trial.Volume=EVolume::Weighted;
             if (Mode==TEXT("regional")) Trial.Volume=EVolume::Regional;
@@ -312,5 +365,14 @@ bool Capture(const FString& Dir)
         }
     }
     return FFileHelper::SaveStringToFile(Trace,*(Dir / TEXT("trace.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+}
+
+bool Capture(const FString& Dir)
+{
+    int32 Rows=49;
+    FParse::Value(FCommandLine::Get(),TEXT("TRPCuffRows="),Rows);
+    if (Rows==49) return CaptureGrid<1>(Dir);
+    if (Rows==97) return CaptureGrid<2>(Dir);
+    return false;
 }
 }

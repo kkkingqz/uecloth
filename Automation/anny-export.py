@@ -4,6 +4,7 @@ from pathlib import Path
 import base64
 import json
 import sys
+import os
 
 import anny
 import numpy as np
@@ -14,7 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "Experiments/Anny"
 # weight, muscle. Keep all other parameters constant.
 SHAPES = {"base": (.5, .5), "slim": (.2, .5), "muscle": (.5, .9), "full": (.85, .5)}
-ROWS, COLS = 49, 96
+ROWS, COLS = int(os.getenv("TRP_ARM_ROWS", "49")), 96
+if ROWS not in (49, 97):
+    raise ValueError("TRP_ARM_ROWS must be 49 or 97")
 
 
 def cross2(a, b):

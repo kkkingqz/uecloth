@@ -78,7 +78,7 @@ def make(out, info, config):
     if not (0 < width <= 12 and 0 < rest and 0 < gap and np.isfinite([rest,gap]).all()):
         raise ValueError("Expected positive finite cuff dimensions within 12 cm arm sample")
     n = info["cols"]
-    bands = int(np.ceil(width/.25))
+    bands = int(np.ceil(width/.25))*((info["rows"]-1)//48)
     uv, weld, uv_faces = grid(bands+1, n)
     pattern = uv * [rest, width]
     faces = weld[uv_faces]
