@@ -5,6 +5,7 @@
 [План](Docs/Plan/TRP_Plan.md) · [Проверки G0](Docs/Plan/TRP_D_Agents.md) · [Среда](Docs/Decisions/001-g0.md) · [Запуск](Docs/Reports/G0-01-02.md) · [Результаты падения](Docs/Reports/G0-03-05.md)
 
 [Опыт с оболочкой и полосой](Experiments/Cylinder/README.md) · [Результаты сравнения](Docs/Reports/Cylinder.md) · [Запланированная проверка Flesh и Cloth](Tasks/FleshCloth.md)
+n[Геометрия Anny и материалы плеча](Experiments/Anny/README.md) · [Проверка сечений](Docs/Reports/Anny.md)
 
 ## Сборка и проверка на хосте
 

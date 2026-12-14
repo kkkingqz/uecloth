@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRP · Плечо Anny</title>
+<style>
+* {box-sizing:border-box}
+body{margin:0;background:#10171d;color:#f0f5f6;font:16px/1.5 system-ui}
+main{max-width:1080px;margin:auto;padding:4vh 4vw;display:grid;gap:28px;grid-template-columns:1fr minmax(260px,31%)}
+canvas{display:block;background:radial-gradient(#354754,#1c2934);width:100%;height:min(86vh,760px);border-radius:16px;touch-action:none;cursor:grab}
+h1{font-size:28px;letter-spacing:-1px;margin:5px 0 22px}small,output{color:#7ee5d6;font-weight:600}
+label{display:block;margin-top:16px}select,input{display:block;font:inherit;width:100%;margin-top:6px;accent-color:#7ee5d6}
+select{background:#243744;border:1px solid #526977;padding:9px;color:white;border-radius:7px}
+p{color:#b0c1cd;font-size:14px}output{display:block;margin:10px 0}
+@media(max-width:740px){main{display:flex;flex-direction:column;padding:15px}canvas{height:46vh}h1{margin:0}}
+</style>
+<main>
+<canvas aria-label="Образец поверхности левого плеча"></canvas>
+<section><small>TRP　/　ANNY</small>
+<h1>Левое плечо</h1>
+<label>Телосложение<select id="shape">
+<option value="base">Базовое</option><option value="slim">Худощавое</option>
+<option value="muscle">Мускулистое</option><option value="full">Полное</option></select></label>
+<output id="girth"></output>
+<label>Материал<select id="mode">
+<option value="0">Кожа</option><option value="1">Сетка</option><option value="2">Матовая поверхность</option>
+</select></label>
+<label>Поворот<input id="yaw" type="range" min="-180" max="180" value="0"></label>
+<label>Боковой свет<input id="light" type="range" min="-100" max="100" value="-55"></label>
+<p>Потяни мышью для поворота. Вверх по оси руки — к плечевому суставу. Высота участка 12 см. Поперечные линии идут через 1 см вдоль оси, продольные делят окружность на 32 сектора.</p>
+<p>Исходная форма без нагрузки. Здесь нет симуляции тканей. Освещение условное.</p>
+<output id="status" role="status">Загрузка…</output></section></main>
+<script>
+const model = @MODEL@;
+const $ = id => document.getElementById(id);
+const canvas = document.querySelector('canvas');
+const gl = canvas.getContext('webgl2', {alpha:true, antialias:true});
+async function start() {
+  if (!gl) throw Error('Нужен браузер с WebGL 2');
+  const program = gl.createProgram();
+  function shader(kind, code) {
+    const s = gl.createShader(kind);
+    gl.shaderSource(s, code);
+    gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(program,s);
+  }
+  shader(gl.VERTEX_SHADER, `#version 300 es
+  layout(location=0) in vec3 pos;
+  layout(location=1) in vec3 norm;
+  layout(location=2) in vec2 uv;
+  uniform vec2 scale;
+  uniform float angle;
+  out vec3 n;
+  out vec2 st;
+  void main(){
+    float c=cos(angle),s=sin(angle);
+    mat3 R=mat3(c,0,-s, 0,1,0, s,0,c);
+    vec3 p=R*pos;
+    gl_Position=vec4(p.xy*scale,-p.z/12.,1.);
+    n=R*norm;
+    st=uv;
+  }`);
+  shader(gl.FRAGMENT_SHADER, `#version 300 es
+  precision highp float;
+  in vec3 n;
+  in vec2 st;
+  uniform sampler2D pigment, detail, roughness;
+  uniform float light;
+  uniform int mode;
+  out vec4 color;
+  void main(){
+    vec3 N=normalize(n);
+    vec3 L=normalize(vec3(light,.5,.68));
+    vec3 H=normalize(L+vec3(0,0,1));
+    vec3 albedo=vec3(.31,.4,.45);
+    float rough=.65;
+    if(mode==0){
+      vec2 uv=st*vec2(4.,.1);
+      albedo=pow(texture(pigment,uv).rgb,vec3(2.2));
+      rough=texture(roughness,uv).r;
+      vec3 T=normalize(cross(vec3(0,1,0),N));
+      vec3 B=cross(T,N);
+      N=normalize(mat3(T,B,N)*(texture(detail,uv).xyz*2.-1.));
+    }else if(mode==1){
+      vec2 cells=st*vec2(32.,1.);
+      vec2 d=abs(fract(cells+.5)-.5)/max(fwidth(cells),vec2(.0001));
+      albedo=mix(vec3(.028,.102,.13),vec3(.48,.89,.84),1.-smoothstep(.55,1.6,min(d.x,d.y)));
+      if(abs(st.y-6.)<.045) albedo=vec3(1.,.42,.12);
+    }
+    float diffuse=max(dot(N,L),0.);
+    float gloss=pow(max(dot(H,N),0.),mix(108.,8.,rough))*.22*(1.-rough);
+    color=vec4(pow(albedo*(.26+.78*diffuse)+gloss,vec3(1./2.2)),1.);
+  }`);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const loc = name => gl.getUniformLocation(program,name);
+  const sources=['@BaseColor@','@Normal_DX@','@Roughness@'];
+  await Promise.all(sources.map(async (src,i)=>{
+    const img=new Image();
+    img.src='data:image/png;base64,'+src;
+    await img.decode();
+    gl.activeTexture(gl.TEXTURE0+i);
+    const target=gl.TEXTURE_2D;
+    gl.bindTexture(target,gl.createTexture());
+    gl.texImage2D(target,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+    if(!i) for(const dir of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
+      gl.texParameteri(target,dir,gl.MIRRORED_REPEAT);
+    gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(target);
+    gl.uniform1i(loc(['pigment','detail','roughness'][i]),i);
+  }));
+  const nx=model.cols, ny=model.rows, indices=[];
+  for(let j=0;j<ny-1;j++) for(let i=0;i<nx;i++){
+    const a=j*(nx+1)+i,b=a+nx+1;
+    indices.push(a,a+1,b,b,a+1,b+1);
+  }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  [3,3,2].forEach((size,i)=>{
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i,size,gl.FLOAT,false,32,i*12);
+  });
+  gl.enable(gl.DEPTH_TEST);
+  function mesh(){
+    const shape=model.shapes[$('shape').value], vertices=[];
+    const point=(i,j)=>{
+      i=(i+nx)%nx;
+      j=Math.max(0,Math.min(j,ny-1));
+      const r=shape.radius[j*nx+i],a=2*Math.PI*i/nx;
+      return [r*Math.sin(a),12*j/(ny-1)-6,r*Math.cos(a)];
+    };
+    const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+    for(let j=0;j<ny;j++) for(let i=0;i<=nx;i++){
+      const p=point(i,j);
+      const [a,b,c]=sub(point(i+1,j),point(i-1,j));
+      const [x,y,z]=sub(point(i,j+1),point(i,j-1));
+      vertices.push(...p,b*z-c*y,c*x-a*z,a*y-b*x,i/nx,6-p[1]);
+    }
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+    $('girth').textContent='Обхват в центре '+shape.upper_arm_cm.toFixed(2).replace('.',',')+' см';
+    draw();
+  }
+  function draw(){
+    const dpi=Math.min(window.devicePixelRatio,2);
+    canvas.width=canvas.clientWidth*dpi;
+    canvas.height=canvas.clientHeight*dpi;
+    gl.viewport(0,0,canvas.width,canvas.height);
+    const k=Math.min(canvas.width/8.8,canvas.height/7.4);
+    gl.uniform2f(loc('scale'),k/canvas.width,k/canvas.height);
+    gl.uniform1f(loc('angle'),$('yaw').value*Math.PI/180);
+    gl.uniform1f(loc('light'),$('light').value*.015);
+    gl.uniform1i(loc('mode'),Number($('mode').value));
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
+  }
+  $('shape').onchange=mesh;
+  for(const key of ['mode','light','yaw']) $(key).oninput=draw;
+  window.onresize=draw;
+  let x;
+  canvas.onpointerdown=e=>{x=e.clientX;canvas.setPointerCapture(e.pointerId)};
+  canvas.onpointermove=e=>{
+    if(!canvas.hasPointerCapture(e.pointerId))return;
+    $('yaw').value=(Number($('yaw').value)+(e.clientX-x)*.8+540)%360-180;
+    x=e.clientX;
+    draw();
+  };
+  mesh();
+  $('status').textContent='';
+}
+start().catch(err=>$('status').textContent=err.message);
+</script></html>

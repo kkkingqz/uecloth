@@ -10,3 +10,5 @@ Artifacts/
 *.user
 *.log
 __pycache__/
+
+.venv-anny/
