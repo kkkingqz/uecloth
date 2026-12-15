@@ -1,5 +1,7 @@
 # Technology Research Prototype
 
+[Действующий план исследования одежды · Посадка, кэш и движение в игре](Tasks/GarmentRuntimePlan.md)
+
 Техническое исследование персонажей, одежды, физики и движения. Этап G0 проверяет автоматизацию на Linux. В проекте есть проверка запуска G0-02 и [эксперимент с падением куба G0-05](Experiments/G0-05/README.md) на базе C++ плагина TRPDrop.
 
 [План](Docs/Plan/TRP_Plan.md) · [Что уже проверено](Docs/Reports/Progress.md) · [Проверки G0](Docs/Plan/TRP_D_Agents.md) · [Среда](Docs/Decisions/001-g0.md) · [Запуск](Docs/Reports/G0-01-02.md) · [Результаты падения](Docs/Reports/G0-03-05.md)
