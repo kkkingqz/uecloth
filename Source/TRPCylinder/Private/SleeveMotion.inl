@@ -275,3 +275,25 @@ bool Run(const FString& Dir)
     return true;
 }
 }
+
+// Stage 7 uses the same capture path for every cut. Closure belongs to the fitted item.
+namespace HybridCloth::Motion
+{
+bool CheckShirts(const FString& Dir)
+{
+    FString Inputs;
+    if (!FParse::Value(FCommandLine::Get(),TEXT("ShirtFits="),Inputs)) return false;
+    for (const TCHAR* Item:{TEXT("teagan"),TEXT("closed"),TEXT("relaxed"),TEXT("open")})
+    {
+        const FString Root=Inputs/(FString(Item)+TEXT("_1"))/TEXT("paths");
+        for (const TCHAR* Track:{TEXT("common"),TEXT("paths")})
+        {
+            const FString Name=FString(Track)+TEXT("_")+Item;
+            FModel Model;
+            if (!Model.Load(Root,Track,Root,34) || !Capture(Model,Dir/Name,1)) return false;
+            UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_SAVED %s"),*Name);
+        }
+    }
+    return CheckWardrobe(Dir);
+}
+}

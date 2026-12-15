@@ -1,0 +1,9 @@
+style,track,piece,first,last,affected,pairs,peak
+closed,common,back,475,491,17,291,29
+closed,paths,back,46,568,228,3843,34
+relaxed,common,back,473,491,19,534,47
+relaxed,paths,back,39,568,255,5751,52
+relaxed,paths,frontLeft,44,563,180,1806,14
+relaxed,paths,sleeve+,36,567,225,3012,15
+open,common,back,470,490,21,750,64
+open,paths,back,34,569,282,10290,75

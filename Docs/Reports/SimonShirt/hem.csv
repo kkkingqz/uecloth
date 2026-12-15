@@ -1,0 +1,7 @@
+case,max_inland_mm,frame,faces
+common_closed,28.725,483,14
+common_relaxed,28.725,483,17
+common_open,44.385,483,21
+paths_closed,28.725,127,13
+paths_relaxed,13.065,127,15
+paths_open,44.385,127,35
