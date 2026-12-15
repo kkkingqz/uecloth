@@ -1,0 +1,7 @@
+size,from,to,mm50,mm95,mm_max
+32,continuous,fine,2.036,7.972,15.194
+32,fine,continuous,1.664,7.922,18.232
+34,continuous,fine,2.411,8.516,19.39
+34,fine,continuous,2.142,7.845,21.649
+30,continuous,fine,1.249,7.166,29.083
+30,fine,continuous,0.98,6.504,29.428

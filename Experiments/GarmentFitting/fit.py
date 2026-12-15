@@ -22,9 +22,14 @@ def tree(p,f):
     return BVHTree.FromPolygons(p.tolist(),f.tolist(),all_triangles=True)
 
 
-def run(source,folder,out,size,step,frames,mode,shift,contact,mass_scale,bend,damping):
-    data=json.loads((folder/f'teagan{size}.json').read_text())
-    rest,start,tri,seams,regions,dims=cut(data,step)
+def run(source,folder,out,size,step,frames,mode,shift,contact,mass_scale,bend,damping,cache=None):
+    pattern=folder/f'teagan{size}.json'
+    if cache:
+        from fit_cache import load
+        assert (mode,shift,contact,mass_scale,bend,damping)==('self_contact',0,'reference',1000,'ANGULAR',None)
+        rest,start,tri,seams,regions,dims=load(cache,source,pattern,step,size)
+    else:
+        rest,start,tri,seams,regions,dims=cut(json.loads(pattern.read_text()),step)
     if shift:
         # Move only the interior of the front panel away from the chest.
         front=start[slice(*regions['front'])]
@@ -75,7 +80,7 @@ def run(source,folder,out,size,step,frames,mode,shift,contact,mass_scale,bend,da
     shirt.active_shape_key_index=0
     # Retain Rest2D in the evaluated mesh. Verify topology below.
     pre=shirt.modifiers.new('Keep rest data','WELD')
-    pre.merge_threshold=1e-7
+    pre.merge_threshold=1e-9
     cloth=shirt.modifiers.new('Blender Cloth','CLOTH')
     s=cloth.settings
     s.rest_shape_key=key
@@ -106,7 +111,7 @@ def run(source,folder,out,size,step,frames,mode,shift,contact,mass_scale,bend,da
         avatar.collision.thickness_inner=.001
         cs.distance_min=.001
     assert s.rest_shape_key==key
-    meta=dict(mode=mode,shift_mm=shift,contact=contact,outer_m=avatar.collision.thickness_outer,
+    meta=dict(cached=bool(cache),mode=mode,shift_mm=shift,contact=contact,outer_m=avatar.collision.thickness_outer,
               distance_m=cs.distance_min,size=size,blender=bpy.app.version_string,pieces=regions,dims_mm=dims,
               vertices=len(rest),faces=len(tri),sewing_edges=len(pairs),area_m2=area.sum(),
               fps=scene.render.fps,time_scale=s.time_scale,friction=avatar.collision.cloth_friction,
@@ -114,11 +119,14 @@ def run(source,folder,out,size,step,frames,mode,shift,contact,mass_scale,bend,da
               nominal_kg_m2=.17,step_mm=step)
     print(meta,flush=True)
     (out/'input.json').write_text(json.dumps(meta,indent=2)+'\n')
+    cloth.point_cache.frame_end=max(250,frames)
     prev=None
     history=[]
     for frame in range(1,frames+1):
         scene.frame_set(frame)
         obj=shirt.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        if len(obj.data.vertices)!=len(rest):
+            raise ValueError(f"Topology changed at {frame}: {len(rest)} -> {len(obj.data.vertices)}")
         p=np.empty((len(rest),3),'f')
         obj.data.vertices.foreach_get('co',p.ravel())
         assert np.isfinite(p).all() and abs(p).max()<2
@@ -141,7 +149,7 @@ def run(source,folder,out,size,step,frames,mode,shift,contact,mass_scale,bend,da
                  seam_mm=q(gap),edge=q(ratio),warp=q(np.linalg.norm(grad[:,1],axis=1)),
                  weft=q(np.linalg.norm(grad[:,0],axis=1)),
                  speed_mm_s=None if prev is None else q(np.linalg.norm(p-prev,axis=1)*60000))
-        if frame in [1,2,10,30,60,frames]:
+        if frame in [1,2,10,30,60,120,250,300,frames]:
             print(json.dumps(row),flush=True)
         with (out/'measurements.jsonl').open('a') as f:
             print(json.dumps(row),file=f)
@@ -159,5 +167,6 @@ contact=args[2] if len(args)>2 else 'reference'
 assert contact in ('reference','frictionless','thin')
 mass_scale=float(args[3]) if len(args)>3 else 1.
 bend=args[4] if len(args)>4 else 'ANGULAR'
-damping=float(args[5]) if len(args)>5 else None
-run(Path(source),Path(folder),Path(out),size,float(step),int(frames),mode,shift,contact,mass_scale,bend,damping)
+damping=float(args[5]) if len(args)>5 and args[5]!='default' else None
+cache=Path(args[6]) if len(args)>6 else None
+run(Path(source),Path(folder),Path(out),size,float(step),int(frames),mode,shift,contact,mass_scale,bend,damping,cache)
