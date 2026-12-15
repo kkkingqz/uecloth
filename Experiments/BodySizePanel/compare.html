@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRP · Сравнение фигур Anny</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1450px;padding:24px 3%;font:16px/1.4 system-ui,sans-serif;color:#112f45;background:#f5f8fa}
+h1{font-size:clamp(22px,3vw,35px);margin:4px 0 12px;letter-spacing:-.03em}header{border-top:5px solid #00736e;padding:14px 0 0;color:#08736d;font-weight:bold;letter-spacing:.1em;font-size:13px}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 16px}button,select{background:white;border:1px solid #bacece;font:inherit;color:#17384e;border-radius:6px;padding:7px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#006d69;color:white}button:hover{border-color:#00736e}button:focus-visible,select:focus-visible{outline:3px solid #ec901f}
+main{display:grid;grid-template-columns:1fr minmax(360px,33%);gap:20px}#selectors,.stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+select{width:100%;font-size:15px;font-weight:600}#selectors{margin-bottom:8px}
+.stage{background:#ebf1f3;position:relative;overflow:hidden}img{display:block;width:100%;height:min(67vh,750px);object-fit:contain}
+.overlay img{grid-area:1/1/2/3}aside{padding:18px;background:white;border:1px solid #d6e2e5;border-radius:8px;align-self:start}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:10px 3px;text-align:right;border-bottom:1px solid #dae4e6}tr :first-child{text-align:left}
+th{color:#006e6b}td:last-child{font-weight:bold}p,small{font-size:14px;color:#4c6676}input{accent-color:#00736e;vertical-align:middle}#mix{padding:10px 0}#mix input{width:55%}
+@media(max-width:900px){main{grid-template-columns:100%}img{height:auto}.overlay img{height:min(75vh,90vw)}aside{padding:10px}body{padding:12px}button,select{font-size:14px;padding:6px}}
+</style>
+<header>TRP &nbsp; / &nbsp; 8.1 &nbsp; / &nbsp; ANNY · 25 ЛЕТ</header>
+<h1>Сравнение фигур в одном масштабе</h1>
+<div class="tools">
+<button data-view="front" aria-pressed="true">Спереди</button><button data-view="side" aria-pressed="false">Профиль</button><button data-view="back" aria-pressed="false">Сзади</button>
+<button id="base">Сравнить с A</button><button id="wide">Сравнить S и T</button>
+<label><input id="overlay" type="checkbox"> Наложить</label>
+</div>
+<main><section>
+<div id="selectors"><select id="left" aria-label="Первая фигура"></select><select id="right" aria-label="Вторая фигура"></select></div>
+<div class="stage"><img id="first" alt=""><img id="second" alt=""></div>
+<div id="mix" hidden><label>Доля второй фигуры <input type="range" id="ratio" min="0" max="100" value="50"></label> <output id="amount"></output></div>
+</section>
+<aside><table aria-label="Мерки в сантиметрах"><thead><tr><th>Мерки, см</th><th id="key1"></th><th id="key2"></th><th>Разница</th></tr></thead><tbody></tbody></table>
+<p>Разница вычислена до округления. Из второй мерки вычтена первая.</p>
+<p>Грудь, талия, бёдра и верх руки — обхваты. Плечи — расстояние между центрами суставов. Длины конечностей измерены по костям до запястья и голеностопа.</p>
+<small>А — контроль. B–F — прежние фигуры. G–R — по одной изменённой мерке относительно A. S и T — разные пропорции при близком обхвате груди. Купальник добавлен только для просмотра.</small>
+</aside></main>
+<script>
+const pool=__DATA__;
+const labels=['Рост','Грудь','Плечи','Верх руки','Талия','Бёдра','Длина руки','Длина ноги'];
+const el=id=>document.getElementById(id), left=el('left'),right=el('right');
+let view='front';
+for(const [k,p] of Object.entries(pool)) for(const select of [left,right]) select.add(new Option(k+' · '+p.name,k));
+function showMix(){
+  const on=el('overlay').checked;
+  document.querySelector('.stage').classList.toggle('overlay',on);
+  el('mix').hidden=!on;
+  el('second').style.opacity=on?el('ratio').value/100:1;
+  el('amount').value=el('ratio').value+' %';
+}
+function show(){
+  const a=pool[left.value],b=pool[right.value];
+  el('first').src=a[view];el('first').alt=a.name;
+  el('second').src=b[view];el('second').alt=b.name;
+  el('key1').textContent=left.value;el('key2').textContent=right.value;
+  const fmt=x=>x.toFixed(1).replace('.',',');
+  const delta=x=>Math.abs(x)<.05?'0,0':(x>0?'+':'−')+fmt(Math.abs(x));
+  document.querySelector('tbody').innerHTML=labels.map((n,i)=>'<tr><td>'+n+'</td><td>'+fmt(a.cm[i])+'</td><td>'+fmt(b.cm[i])+'</td><td>'+delta(b.cm[i]-a.cm[i])+'</td></tr>').join('');
+  showMix();
+}
+for(const button of document.querySelectorAll('[data-view]'))button.onclick=()=>{
+  view=button.dataset.view;
+  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b===button));
+  show()
+};
+el('overlay').onchange=el('ratio').oninput=showMix;
+left.onchange=right.onchange=show;
+el('base').onclick=()=>{left.value='A';show()};
+el('wide').onclick=()=>{left.value='S';right.value='T';show()};
+left.value='A';right.value='S';show();
+</script></html>
