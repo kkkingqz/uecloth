@@ -3,7 +3,18 @@ import sys
 from pathlib import Path
 import numpy as np
 
-root,dest=map(Path,sys.argv[1:])
+root,dest=map(Path,sys.argv[1:3])
+if len(sys.argv)==5 and sys.argv[4]=='compare':
+    response=Path(sys.argv[3])
+    panels=[('32 · исходный опыт',root/'shift_0_reference_1'),
+            ('32 · линейный изгиб',response/'mass_1_LINEAR_1'),
+            ('32 · масса ×1000',response/'mass_1000_ANGULAR_1')]
+elif len(sys.argv)==4:
+    transfer=Path(sys.argv[3])
+    panels=[(f'Профиль {n}',transfer/f'Teagan_{n}_1' if n!=32 else root/'mass_1000_ANGULAR_1')
+            for n in (30,32,34)]
+else:
+    panels=[(f'Профиль {n}',root/f'Teagan_{n}_repeat_1') for n in (30,32,34)]
 colors=['#abd5d7','#3c90a0','#fade83','#f49749','#bc3542']
 labels=['до 5%','5–10%','10–20%','20–40%','от 40%']
 lines=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 552" width="1440" height="552">',
@@ -11,8 +22,7 @@ lines=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 552" width="14
        '<g font-family="DejaVu Sans,sans-serif" fill="#173442">',
        '<text x="36" y="47" font-weight="bold" font-size="27">Где растягивается ткань</text>',
        '<text x="36" y="79" font-size="18">Teagan с длинным рукавом  ·  Anny A  ·  вид спереди  ·  первый повтор, кадр 120</text>']
-for index,size in enumerate([30,32,34]):
-    path=root/f'Teagan_{size}_repeat_1'
+for index,(caption,path) in enumerate(panels):
     cut=np.load(path/'cut.npz')
     tri=cut['tri']
     flat=cut['rest_mm'][tri]
@@ -22,7 +32,7 @@ for index,size in enumerate([30,32,34]):
     ratio=lengths(xyz)/lengths(flat)
     palette=np.searchsorted([1.05,1.10,1.20,1.40],ratio.max(axis=1))
     x=index*476+244
-    lines.append(f'<text x="{x}" y="128" font-size="22" font-weight="bold" text-anchor="middle">Профиль {size}</text>')
+    lines.append(f'<text x="{x}" y="128" font-size="22" font-weight="bold" text-anchor="middle">{caption}</text>')
     points=(xyz[:,:,[0,2]]*[.44,-.44]+[x,421]).round().astype(int)
     assert points.min()>=0 and points[:,:,1].min()>130 and points[:,:,1].max()<457
     order=np.argsort(-xyz[:,:,1].mean(1))

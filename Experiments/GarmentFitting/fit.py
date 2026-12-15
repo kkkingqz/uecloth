@@ -22,9 +22,15 @@ def tree(p,f):
     return BVHTree.FromPolygons(p.tolist(),f.tolist(),all_triangles=True)
 
 
-def run(source,folder,out,size,step,frames,mode):
+def run(source,folder,out,size,step,frames,mode,shift,contact,mass_scale,bend,damping):
     data=json.loads((folder/f'teagan{size}.json').read_text())
     rest,start,tri,seams,regions,dims=cut(data,step)
+    if shift:
+        # Move only the interior of the front panel away from the chest.
+        front=start[slice(*regions['front'])]
+        x,y,z=front.T
+        weight=np.clip((155-abs(x))/45,0,1)*np.clip((145-abs(z-410))/80,0,1)
+        y-=shift*weight**2*(3-2*weight)
     out.mkdir(parents=True,exist_ok=False)
     u,v,w=start[tri].transpose(1,0,2)
     assert np.linalg.norm(np.cross(v-u,w-u),axis=1).min()>1e-4
@@ -77,11 +83,14 @@ def run(source,folder,out,size,step,frames,mode):
     s.sewing_force_max=0
     s.quality=8
     s.time_scale=.15
-    s.mass=.17*area.sum()/len(rest)
+    s.bending_model=bend
+    s.mass=mass_scale*.17*area.sum()/len(rest)
     s.tension_stiffness=3
     s.compression_stiffness=3
     s.shear_stiffness=1
     s.bending_stiffness=.015
+    if damping is not None:
+        s.bending_damping=damping
     s.air_damping=1
     cs=cloth.collision_settings
     cs.distance_min=.002
@@ -90,11 +99,19 @@ def run(source,folder,out,size,step,frames,mode):
     cs.use_self_collision=mode=="self_contact"
     if cs.use_self_collision:
         cs.self_distance_min=.002
+    if contact=='frictionless':
+        avatar.collision.cloth_friction=0
+    if contact=='thin':
+        avatar.collision.thickness_outer=.001
+        avatar.collision.thickness_inner=.001
+        cs.distance_min=.001
     assert s.rest_shape_key==key
-    meta=dict(mode=mode,size=size,blender=bpy.app.version_string,pieces=regions,dims_mm=dims,
+    meta=dict(mode=mode,shift_mm=shift,contact=contact,outer_m=avatar.collision.thickness_outer,
+              distance_m=cs.distance_min,size=size,blender=bpy.app.version_string,pieces=regions,dims_mm=dims,
               vertices=len(rest),faces=len(tri),sewing_edges=len(pairs),area_m2=area.sum(),
               fps=scene.render.fps,time_scale=s.time_scale,friction=avatar.collision.cloth_friction,
-              mass_setting=float(s.mass),target_kg_m2=.17,step_mm=step)
+              mass_setting=float(s.mass),mass_scale=mass_scale,bending_model=bend,bending_damping=s.bending_damping,
+              nominal_kg_m2=.17,step_mm=step)
     print(meta,flush=True)
     (out/'input.json').write_text(json.dumps(meta,indent=2)+'\n')
     prev=None
@@ -137,4 +154,10 @@ def run(source,folder,out,size,step,frames,mode):
 source,folder,out,size,step,frames,*args=sys.argv[sys.argv.index('--')+1:]
 mode=args[0] if args else "baseline"
 assert mode in ("baseline","no_body","self_contact")
-run(Path(source),Path(folder),Path(out),size,float(step),int(frames),mode)
+shift=float(args[1]) if len(args)>1 else 0.
+contact=args[2] if len(args)>2 else 'reference'
+assert contact in ('reference','frictionless','thin')
+mass_scale=float(args[3]) if len(args)>3 else 1.
+bend=args[4] if len(args)>4 else 'ANGULAR'
+damping=float(args[5]) if len(args)>5 else None
+run(Path(source),Path(folder),Path(out),size,float(step),int(frames),mode,shift,contact,mass_scale,bend,damping)

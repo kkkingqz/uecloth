@@ -1,6 +1,6 @@
 # Technology Research Prototype
 
-[Действующий план исследования одежды · Посадка, кэш и движение в игре](Tasks/GarmentRuntimePlan.md) · [Первые примерки FreeSewing на Anny A](Docs/Reports/GarmentFitting/README.md)
+[Действующий план исследования одежды · Посадка, кэш и движение в игре](Tasks/GarmentRuntimePlan.md) · [Первые примерки FreeSewing на Anny A](Docs/Reports/GarmentFitting/README.md) · [Проверка контакта и материала](Docs/Reports/GarmentResponse/README.md)
 
 [Сводный отчёт о проекте на 15 декабря 2026 года](Docs/Reports/ProjectStatus-2026-12-15/README.md) · [PDF с иллюстрациями, 17 страниц](Docs/Reports/ProjectStatus-2026-12-15/TRP-2026-12-15.pdf)
 
