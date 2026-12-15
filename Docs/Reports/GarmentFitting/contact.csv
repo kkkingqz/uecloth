@@ -1,0 +1,4 @@
+mode,body_frames,self_frames,self_peak,self_end,body_end,end_seam_max_mm,edge_p95,edge_max
+Teagan_32_repeat_1,0,119,86,53,0,5.6115,1.1441,2.1421
+no_body,119,90,57,57,2125,0.4538,1.0256,1.1106
+self_contact,0,10,2,0,0,6.7041,1.1351,2.1419

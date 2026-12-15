@@ -22,7 +22,7 @@ def tree(p,f):
     return BVHTree.FromPolygons(p.tolist(),f.tolist(),all_triangles=True)
 
 
-def run(source,folder,out,size,step,frames):
+def run(source,folder,out,size,step,frames,mode):
     data=json.loads((folder/f'teagan{size}.json').read_text())
     rest,start,tri,seams,regions,dims=cut(data,step)
     out.mkdir(parents=True,exist_ok=False)
@@ -86,9 +86,12 @@ def run(source,folder,out,size,step,frames):
     cs=cloth.collision_settings
     cs.distance_min=.002
     cs.collision_quality=4
-    cs.use_self_collision=False
+    cs.use_collision=mode!="no_body"
+    cs.use_self_collision=mode=="self_contact"
+    if cs.use_self_collision:
+        cs.self_distance_min=.002
     assert s.rest_shape_key==key
-    meta=dict(size=size,blender=bpy.app.version_string,pieces=regions,dims_mm=dims,
+    meta=dict(mode=mode,size=size,blender=bpy.app.version_string,pieces=regions,dims_mm=dims,
               vertices=len(rest),faces=len(tri),sewing_edges=len(pairs),area_m2=area.sum(),
               fps=scene.render.fps,time_scale=s.time_scale,friction=avatar.collision.cloth_friction,
               mass_setting=float(s.mass),target_kg_m2=.17,step_mm=step)
@@ -131,5 +134,7 @@ def run(source,folder,out,size,step,frames):
     np.save(out/'motion_m.npy',np.array(history))
 
 
-source,folder,out,size,step,frames=sys.argv[sys.argv.index('--')+1:]
-run(Path(source),Path(folder),Path(out),size,float(step),int(frames))
+source,folder,out,size,step,frames,*args=sys.argv[sys.argv.index('--')+1:]
+mode=args[0] if args else "baseline"
+assert mode in ("baseline","no_body","self_contact")
+run(Path(source),Path(folder),Path(out),size,float(step),int(frames),mode)
