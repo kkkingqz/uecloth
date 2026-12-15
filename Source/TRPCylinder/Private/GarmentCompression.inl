@@ -294,3 +294,4 @@ bool CheckCompression(const FString& Dir)
     return true;
 }
 }
+#include "SleeveMotion.inl"
