@@ -1,0 +1,25 @@
+label,track,size,event,frame,front_cm2,back_cm2,left_cm2,right_cm2,body_bones,rest_cm,deepest_bones,depth_mm
+A,common,32,deep,434,0.0,0.0,4.2282,0.0,lowerarm01.L/upperarm02.L,34.1 -1.3 31.3,lowerarm01.L/upperarm02.L,1.39988
+A,common,32,area,432,0.0,0.0,5.6376,0.0,lowerarm01.L/upperarm02.L,34.1 -1.1 31.4,lowerarm01.L,1.28361
+A,common,34,deep,435,0.0,0.0,2.8188,0.0,lowerarm01.L/upperarm02.L,34.0 -1.0 31.9,lowerarm01.L/upperarm02.L,0.51682
+A,common,34,area,347,0.0,0.0,2.8188,0.0,lowerarm01.L/upperarm02.L,34.0 -1.0 31.9,,0
+A,paths,32,deep,20,0.0,0.0,4.2282,0.0,lowerarm01.L/upperarm02.L,34.1 -1.3 31.3,lowerarm01.L,1.33335
+A,paths,32,area,48,5.6376,0.0,6.2484,0.0,lowerarm01.L/spine02/upperarm02.L,13.3 -8.8 38.6,spine02,1.19708
+A,paths,34,deep,134,8.4564,0.0,2.8188,0.0,spine02/upperarm02.L,5.3 -12.9 39.6,spine02,0.53658
+A,paths,34,area,126,8.4564,0.0,11.5501,0.0,spine02/upperarm02.L,12.2 -8.4 39.2,spine02,0.49825
+D,common,32,deep,435,0.0,0.0,4.2282,0.0,lowerarm01.L/upperarm02.L,32.9 -1.1 29.8,lowerarm01.L/upperarm02.L,0.89911
+D,common,32,area,434,0.0,0.0,5.6376,0.0,lowerarm01.L/upperarm02.L,33.2 -1.0 29.9,lowerarm01.L/upperarm02.L,0.80256
+D,common,34,deep,432,0.0,0.0,4.2282,0.0,lowerarm01.L/upperarm02.L,33.8 -0.9 30.3,lowerarm01.L/upperarm02.L,0.52247
+D,common,34,area,432,0.0,0.0,4.2282,0.0,lowerarm01.L/upperarm02.L,33.8 -0.9 30.3,lowerarm01.L/upperarm02.L,0.52247
+D,paths,32,deep,126,11.2752,0.0,25.3628,0.0,spine02/upperarm02.L,14.2 -5.7 39.1,upperarm02.L,2.46061
+D,paths,32,area,53,12.6846,0.0,27.8741,0.0,lowerarm01.L/spine02/upperarm02.L,15.2 -5.7 38.1,upperarm02.L,2.29213
+D,paths,34,deep,126,9.8658,0.0,14.7477,0.0,spine02/upperarm02.L,11.7 -7.5 37.8,upperarm02.L,1.09198
+D,paths,34,area,126,9.8658,0.0,14.7477,0.0,spine02/upperarm02.L,11.7 -7.5 37.8,upperarm02.L,1.09198
+F,common,32,deep,434,0.0,0.0,4.2282,0.0,lowerarm01.L/upperarm02.L,33.8 -1.1 34.0,lowerarm01.L/upperarm02.L,1.09296
+F,common,32,area,341,0.0,0.0,4.2282,0.0,lowerarm01.L/upperarm02.L,33.8 -1.1 34.0,lowerarm01.L/upperarm02.L,0.36918
+F,common,34,deep,433,0.0,0.0,1.4094,0.0,lowerarm01.L/upperarm02.L,32.8 -1.0 34.0,lowerarm01.L/upperarm02.L,0.29998
+F,common,34,area,345,0.0,0.0,1.4094,0.0,lowerarm01.L/upperarm02.L,32.8 -1.0 34.0,,0
+F,paths,32,deep,20,0.0,0.0,4.2282,0.0,lowerarm01.L/upperarm02.L,33.8 -1.1 34.0,lowerarm01.L/upperarm02.L,0.99826
+F,paths,32,area,14,0.0,0.0,4.2282,0.0,lowerarm01.L/upperarm02.L,33.8 -1.1 34.0,lowerarm01.L,0.51525
+F,paths,34,deep,19,0.0,0.0,1.4094,0.0,lowerarm01.L/upperarm02.L,32.8 -1.0 34.0,lowerarm01.L/upperarm02.L,0.24259
+F,paths,34,area,16,0.0,0.0,1.4094,0.0,lowerarm01.L/upperarm02.L,32.8 -1.0 34.0,lowerarm01.L/upperarm02.L,0.04792

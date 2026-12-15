@@ -1,0 +1,14 @@
+{
+  "description": "Новая фигура с более широкими плечами",
+  "height_cm": 171,
+  "weight": 0.41,
+  "muscle": 0.57,
+  "proportions": 0.54,
+  "cupsize": 0.49,
+  "firmness": 0.52,
+  "local_changes": {
+    "measure-shoulder-dist-incr": 0.12,
+    "measure-waist-circ-incr": -0.04,
+    "measure-hips-circ-incr": 0.07
+  }
+}

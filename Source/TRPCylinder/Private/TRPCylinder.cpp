@@ -205,7 +205,7 @@ bool Capture(const FString& Path)
 }
 }
 
-namespace HybridCloth { bool Run(const FString& Dir); }
+namespace HybridCloth { bool CheckWardrobe(const FString& Dir); bool Run(const FString& Dir); }
 namespace StockCloth { bool Run(const FString& Dir); }
 namespace TRPNative { bool Capture(const FString& Dir); }
 namespace TRPCuff { bool Capture(const FString& Dir); }
@@ -213,19 +213,31 @@ namespace TRPCuff { bool Capture(const FString& Dir); }
 class FTRPCylinderModule final : public IModuleInterface
 {
     FString Path;
-    bool bCuff = false;
-    bool bNative = false;
-    bool bStock = false;
-    bool bHybrid = false;
+    struct FExperiment
+    {
+        const TCHAR* Option;
+        const TCHAR* Name;
+        bool (*Execute)(const FString&);
+    };
+    const FExperiment* Selected = nullptr;
 public:
     virtual void StartupModule() override
     {
-        bCuff = FParse::Value(FCommandLine::Get(), TEXT("TRPCuff="), Path);
-        bNative = FParse::Value(FCommandLine::Get(), TEXT("TRPNative="), Path);
-        bHybrid = FParse::Value(FCommandLine::Get(), TEXT("TRPHybrid="), Path);
-        bStock = FParse::Value(FCommandLine::Get(), TEXT("TRPStock="), Path);
-        if (bHybrid || bStock || bNative || bCuff || FParse::Value(FCommandLine::Get(), TEXT("TRPCylinder="), Path))
+        static const FExperiment Experiments[] = {
+            {TEXT("TRPTransfer="), TEXT("TRANSFER"), HybridCloth::CheckWardrobe},
+            {TEXT("TRPHybrid="), TEXT("HYBRID"), HybridCloth::Run},
+            {TEXT("TRPStock="), TEXT("STOCK"), StockCloth::Run},
+            {TEXT("TRPNative="), TEXT("NATIVE"), TRPNative::Capture},
+            {TEXT("TRPCuff="), TEXT("CUFF"), TRPCuff::Capture},
+            {TEXT("TRPCylinder="), TEXT("CYLINDER"), TRPCylinder::Capture},
+        };
+        for (const FExperiment& Experiment : Experiments)
+        {
+            if (!FParse::Value(FCommandLine::Get(), Experiment.Option, Path)) continue;
+            Selected = &Experiment;
             FWorldDelegates::OnWorldTickStart.AddRaw(this, &FTRPCylinderModule::Run);
+            break;
+        }
     }
     virtual void ShutdownModule() override
     {
@@ -234,8 +246,8 @@ public:
     void Run(UWorld* World, ELevelTick, float)
     {
         if (!World || !World->IsGameWorld() || !World->HasBegunPlay() || IsEngineExitRequested()) return;
-        const bool bOK = bHybrid ? HybridCloth::Run(Path) : bStock ? StockCloth::Run(Path) : bNative ? TRPNative::Capture(Path) : bCuff ? TRPCuff::Capture(Path) : TRPCylinder::Capture(Path);
-        UE_LOG(LogTemp, Display, TEXT("TRP_%s_%s"), bHybrid ? TEXT("HYBRID") : bStock ? TEXT("STOCK") : bNative ? TEXT("NATIVE") : bCuff ? TEXT("CUFF") : TEXT("CYLINDER"),
+        const bool bOK = Selected->Execute(Path);
+        UE_LOG(LogTemp, Display, TEXT("TRP_%s_%s"), Selected->Name,
             bOK ? TEXT("COMPLETE") : TEXT("FAILED"));
         FPlatformMisc::RequestExitWithStatus(false, bOK ? 0 : 1);
     }

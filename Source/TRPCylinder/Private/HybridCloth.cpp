@@ -252,3 +252,4 @@ bool Run(const FString& Dir)
     return FFileHelper::SaveStringToFile(Log,*(Dir/TEXT("profile.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 }
 }
+#include "GarmentTransfer.inl"

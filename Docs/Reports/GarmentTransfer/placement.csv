@@ -1,0 +1,13 @@
+label,size,method,body,self,max_shift_mm
+A,32,original,0,0,0.0
+A,32,carried,0,0,0.0
+D,32,original,270,0,0.0
+D,32,carried,0,6,20.515757203889383
+F,32,original,336,0,0.0
+F,32,carried,0,0,32.147608469510125
+A,34,original,0,0,0.0
+A,34,carried,0,0,0.0
+D,34,original,230,0,0.0
+D,34,carried,0,4,20.505201846856405
+F,34,original,336,0,0.0
+F,34,carried,0,0,32.2456974517937
