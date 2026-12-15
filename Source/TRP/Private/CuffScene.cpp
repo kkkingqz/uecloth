@@ -232,6 +232,37 @@ void TickScene(UWorld* World, float Seconds)
         {
             auto& Live=*Display->Tuning;
             if (Live.Frame!=Live.Target || Live.Dirty) { --Frame; return; }
+            if (Live.Combined && FParse::Param(FCommandLine::Get(),TEXT("TRPTissueCheck")))
+            {
+                bool Ok=!Live.Blocked && Live.Frame==90;
+                UE_LOG(LogTemp,Display,TEXT("TRP_TISSUE_VIEW index=%d mesh=%d stop=%d order=%d mass=%d reference=%d bands=%d springs=%d"),
+                    Frame,int(Live.Core),int(Live.Backstop),int(Live.Ordered),Live.MassPreset,int(Display->ShowReference),int(Live.Bands),Live.SpringPreset);
+                switch (Frame)
+                {
+                    case 1: Live.CycleSupport(); Live.Preset(false); break;
+                    case 2: Ok &= Display->Compare(true); Live.CycleSupport(); Live.Preset(false); break;
+                    case 3: Ok &= Live.Backstop && !Live.Core && Display->Compare(false); break;
+                    case 4: Ok &= Display->ShowReference && Display->Compare(false); break;
+                    case 5: Live.Ordered=true; Live.MassPreset=2; Live.Preset(false); break;
+                    case 6: Live.CycleSprings(); Live.Preset(false); break;
+                    case 7:
+                        Ok &= Live.SpringPreset==1 && Live.Backstop;
+                        Live.NextBody=Live.Sizes/TEXT("Bands"); break;
+                    case 8:
+                        Ok &= Live.Bands && Live.Backstop && Live.Ordered && Live.MassPreset==2 &&
+                              Live.SpringPreset==1 && Display->Reference.IsEmpty();
+                        Live.CycleSprings(); Live.Preset(false); break;
+                    case 9:
+                        Ok &= Live.SpringPreset==2 && !Live.Core;
+                        Live.CycleSupport(); Live.Preset(false); break;
+                    case 10:
+                        Ok &= Live.Core && !Live.Backstop && Live.SpringPreset==0;
+                        if (Ok) FPlatformMisc::RequestExit(false);
+                        break;
+                }
+                if (!Ok) FPlatformMisc::RequestExitWithStatus(false,1);
+                return;
+            }
             if (Live.Combined && FParse::Param(FCommandLine::Get(),TEXT("TRPLayerCheck")))
             {
                 const int32 I=(Frame-1)/3;

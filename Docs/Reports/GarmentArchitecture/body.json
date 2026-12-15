@@ -1,0 +1,28 @@
+{
+  "source": "/home/king/Projects/TRP/Artifacts/GarmentIntegration/2026-12-15_11-03-05Z_Anny_Loaded_Shirt_Move_A/Move-A-100-sport",
+  "first_max_mm": 7.68876780057326e-05,
+  "max_lbs_motion_mm": 427.83770751953125,
+  "inputs": {
+    "whole.bin": "2585720d3a06928cb059d16f0162fb3ef1a1202088a00039db55b9d6752c16f0",
+    "rig.bin": "3aae9fba6e6f074fa98979031e9d960e83839921e2a6d01e34ee201aa4938546",
+    "control.raw": "f4c6b4e71965aef82e216325b7bcc6aa33646fac205a051c490143475c189870"
+  },
+  "lbs": {
+    "initial": 30,
+    "peak": 32,
+    "new_pairs": 2,
+    "frames_new": 39,
+    "first_new": 521
+  },
+  "unloaded": {
+    "initial": 30,
+    "peak": 30,
+    "new_pairs": 0,
+    "frames_new": 0,
+    "first_new": null
+  },
+  "unloaded_only": {
+    "frames": 0,
+    "distinct": 0
+  }
+}

@@ -1,0 +1,2 @@
+Temporary-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPGravity -TRPShoulderK=100 -TRPReleaseShoulders
+Held-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPGravity -TRPShoulderK=100

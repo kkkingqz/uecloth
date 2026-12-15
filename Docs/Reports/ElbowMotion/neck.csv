@@ -1,0 +1,13 @@
+name,stage,accepted,cross_steps,introduced,cleared,peak_pairs,fold_steps,peak_ratio,stop,first_frame,substep,panels
+All-Hold-A-100-sport,chaos,120,52,12,0,71,0,1.100063,,75,4,back
+All-Hold-A-100-sport,virtual,120,0,0,52,0,0,1.11392,,,,
+All-Hold-A-100-sport,final,120,41,41,0,40,0,0.999997,,77,3,back
+All-Hold-A-116-sport,chaos,120,52,17,2,50,5,1.103815,,75,2,back
+All-Hold-A-116-sport,virtual,120,0,0,52,0,5,1.103815,,,,
+All-Hold-A-116-sport,final,120,38,38,0,36,5,0.999999,,77,4,back
+Mid-Hold-A-100-sport,chaos,120,54,9,0,68,0,1.244302,,76,1,back
+Mid-Hold-A-100-sport,virtual,120,0,0,54,0,0,1.136045,,,,
+Mid-Hold-A-100-sport,final,120,46,46,0,36,0,0.999996,,77,2,back
+Mid-Hold-A-116-sport,chaos,105,45,11,0,42,6,1.095829,87,75,2,back
+Mid-Hold-A-116-sport,virtual,105,0,0,45,0,5,1.09682,87,,,
+Mid-Hold-A-116-sport,final,105,35,35,0,20,5,0.999998,87,77,1,back

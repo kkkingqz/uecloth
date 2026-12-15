@@ -40,6 +40,11 @@ struct FFitDisplay
     void Seek(double Frame) { Playhead=Frame; Playing=false; }
     TUniquePtr<FBodyTuning> Tuning;
     TArray<FSection> Heat;
+    // A visual reference for one pose on the same figure and garment topology.
+    TArray<FVector3f> Reference;
+    int32 ReferenceFrame=INDEX_NONE;
+    bool ShowReference=false;
+    bool Compare(bool Capture);
     bool MapVisible=false;
     bool LoadTuning(const FString& Dir,int32 Count);
     bool LoadLinks(const FString& Dir,int32 Count);

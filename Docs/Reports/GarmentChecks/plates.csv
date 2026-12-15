@@ -1,0 +1,13 @@
+mode,contact,substeps,skin_m_s,cloth_m_s,final_separation_mm
+combined,0,8,0.0,1.000003,-80.0001
+combined,0,16,0.0,0.999994,-79.9999
+combined,1,8,0.679996,0.319999,30.4998
+combined,1,16,0.499998,0.499994,2.0004
+separate_shared_solver,0,8,0.0,1.000003,-80.0001
+separate_shared_solver,0,16,0.0,0.999994,-79.9999
+separate_shared_solver,1,8,0.0,1.000003,-80.0001
+separate_shared_solver,1,16,0.0,0.999994,-79.9999
+independent_solvers,0,8,0.0,1.000003,-80.0001
+independent_solvers,0,16,0.0,0.999994,-79.9999
+independent_solvers,1,8,0.0,1.000003,-80.0001
+independent_solvers,1,16,0.0,0.999994,-79.9999

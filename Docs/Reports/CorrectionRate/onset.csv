@@ -1,0 +1,2 @@
+case,frame,phase,skin_vertex,cloth_face,pairs,in_inside,in_signed_mm,out_inside,out_signed_mm
+Full4-C-100-sport,93,4,8432,1647,6,1,-0.0001073,1,0.0305199

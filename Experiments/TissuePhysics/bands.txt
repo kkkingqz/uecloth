@@ -1,0 +1,8 @@
+BandsBase -TRPTissueProbe
+BandsStop -TRPTissueProbe -TRPStopRadius=5
+BandsOrder -TRPTissueProbe -TRPLayerOrder=1
+BandsStopOrder -TRPTissueProbe -TRPStopRadius=5 -TRPLayerOrder=1
+BandsFloor -TRPTissueProbe -TRPMassFloor=.00000001
+BandsMass -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=1.4
+BandsCore -TRPTissueProbe -TRPCore -TRPSlideMM=2
+BandsRigid -TRPTissueProbe -TRPStopRadius=20

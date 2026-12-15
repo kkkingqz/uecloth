@@ -1,0 +1,16 @@
+case,samples,crossings,max_unseparated
+Fixed-A-100-sport,210,0,0
+Yield-A-100-sport,210,0,0
+Spread-A-100-sport,210,0,0
+Fixed-C-100-sport,210,0,0
+Yield-C-100-sport,210,0,0
+Spread-C-100-sport,210,0,0
+Fixed-E-100-sport,210,0,0
+Yield-E-100-sport,210,0,0
+Spread-E-100-sport,210,0,0
+Fixed-A-100-length10,161,0,0
+Yield-A-100-length10,168,0,0
+Spread-A-100-length10,168,0,8
+Fixed-B-100-length10,175,0,0
+Yield-B-100-length10,175,0,0
+Spread-B-100-length10,168,0,0

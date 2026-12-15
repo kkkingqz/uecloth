@@ -2,7 +2,8 @@
 
 // Input: the original body connectivity, then one 60 Hz whole-skin trace.
 int main(int argc,char** argv) {
-    const bool self=argc==3 && strcmp(argv[2],"--skin")==0;
+    const bool body=argc==3 && strcmp(argv[2],"--body")==0;
+    const bool self=body || (argc==3 && strcmp(argv[2],"--skin")==0);
     if(argc!=2 && !self) return 1;
     FILE* file=fopen("whole.bin","rb");
     int n,m;
@@ -16,7 +17,7 @@ int main(int argc,char** argv) {
     if(!file || fseek(file,0,SEEK_END)) return 1;
     int rows=ftell(file)==12LL*frames*(n+480+41*32)?41:5;
     rewind(file);
-    int stride=3*(n+480+rows*32);
+    int stride=body?3*n:3*(n+480+rows*32);
     vector<float> trace(frames*stride);
     if(!file || fread(trace.data(),4,trace.size(),file)!=trace.size() || fgetc(file)!=EOF) return 1;
     fclose(file);

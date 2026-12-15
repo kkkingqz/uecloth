@@ -1,5 +1,8 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "ShirtSweep.h"
+#include "VirtualContact.h"
+#include "ShoulderSupport.h"
 #include "Chaos/Vector.h"
 
 namespace Chaos::Softs { class FPBDCollisionSpringConstraints; }
@@ -11,7 +14,16 @@ namespace TRPNative
 struct FShirtLimits
 {
     struct FLink { int32 A,B; float Length; };
+    FShirtSweep Sweep;
+    FVirtualContact Virtual;
+    bool UseVirtualStart=false,UseAcceptedStart=false;
+    int32 MaxPasses=640;
+    TArray<Chaos::TVec3<float>> VirtualStart;
+    struct FDirection { int32 A,B,C; float U,V,Scale; };
+    TArray<FDirection> Grain;
+    FShoulderSupport Shoulder;
     TArray<FLink> Links;
+    TArray<FLink> Tethers,Binding;
     TArray<Chaos::TVec3<float>> Before;
     float PeakProposal=0, PeakAccepted=0;
     int32 MostPasses=0, Checks=0, Relaxed=0;

@@ -1,0 +1,5 @@
+case,stop,pose,substep,frames,first_cross,cross_frames,peak_pairs,fold_frames,new_skin_pairs
+Hold-A-100-sport,97,90,4,97,77,19,66,0,0
+Motion-A-100-sport,86,86,4,86,77,8,13,0,0
+Hold-A-116-sport,91,90,1,91,77,10,20,2,0
+Motion-A-116-sport,92,92,4,92,77,11,44,2,0

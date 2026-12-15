@@ -1,5 +1,5 @@
 // Geometric fitting only. Move the guide onto the outside of the undeformed
-// body subject to the cut's edge lengths. No time integration or skin forces.
+// body subject to the cut's edge and material-direction limits. No time integration or skin forces.
 #include "triangle-tree.h"
 
 static V operator+(V a,V b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
@@ -50,9 +50,10 @@ struct Plane {
     }
 };
 
-extern "C" double place(int m,const V* triangles,int n,V* x,int count,
+extern "C" double place_directional(int m,const V* triangles,int n,V* x,int count,
                          const int* edges,const double* limit,double gap,int passes,
-                         int supports,const int* ids,const V* targets) {
+                         int supports,const int* ids,const V* targets,
+                         int faces,const int* tri,const double* gradients) {
     vector<Patch> patches((m+31)/32);
     BodyTree tree{patches,{},{}};
     for(int i=0;i<m;i++) {
@@ -101,6 +102,18 @@ extern "C" double place(int m,const V* triangles,int n,V* x,int count,
             V change=d*(.54*(1-cap/sqrt(l)));
             a=a+change;
             b=b-change;
+        }
+        // Each row maps three positions to a unit material vector divided
+        // by its admissible stretch. Project all three nodes together.
+        for(int j=0;j<2*faces;j++) {
+            const int k=pass%2 ? 2*faces-1-j : j;
+            const int* t=tri+3*(k/2);
+            const double* w=gradients+3*k;
+            V d=(x[t[1]]-x[t[0]])*w[1]+(x[t[2]]-x[t[0]])*w[2];
+            const double size=norm2(d),cap=pass<passes*2/3?.976:.998;
+            if(size<=cap*cap) continue;
+            V correction=d*((cap/sqrt(size)-1)/(w[0]*w[0]+w[1]*w[1]+w[2]*w[2]));
+            for(int h=0;h<3;h++) x[t[h]]=x[t[h]]+correction*w[h];
         }
         for(int i=0;i<n;i++) {
             V dx=x[i]-previous[i];

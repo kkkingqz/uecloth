@@ -1,3 +1,5 @@
+#include "SleeveTissue.h"
+#include "RigidContact.h"
 #include "SleeveMotion.h"
 #include "ClothMesh.h"
 #include "ChaosCloth/ChaosClothConfig.h"
@@ -79,7 +81,7 @@ struct FArm
 };
 
 // 1 s settling, a slow flex and return, then a quicker repetition.
-float Fraction(int32 Frame)
+float Fraction(float Frame)
 {
     auto Ramp = [Frame](int32 A, int32 B)
     {
@@ -94,6 +96,8 @@ bool Simulate(const FString& Folder, const TArray<FString>& Trial)
     FArm Arm;
     const bool Separate = FCString::Atoi(*Trial[12]) != 0;
     if (!Arm.Load(Folder / (Trial[1]+TEXT(".bin")), Separate)) return false;
+    const bool Rigid=FParse::Param(FCommandLine::Get(),TEXT("TRPRigidBody"));
+    if (Rigid) RigidContact::Prepare(Arm.Mesh,Arm.Skin);
     auto* Settings = NewObject<UChaosClothConfig>();
     const float Stretch = FCString::Atof(*Trial[2]);
     Settings->bUseBendingElements = true;
@@ -114,6 +118,7 @@ bool Simulate(const FString& Folder, const TArray<FString>& Trial)
     const float Delta = FMath::DegreesToRadians(FCString::Atof(*Trial[7]));
     Chaos::FClothingSimulationConfig Config;
     Config.Initialize(Settings, Shared, true);
+    if (Rigid) RigidContact::Enable(Config,Settings->SelfCollisionFriction);
     Chaos::FClothingSimulationCloth Cloth(&Config, &Arm.Mesh, {}, 0);
     Chaos::FClothingSimulationSolver Solver(&Config, false);
     Solver.SetGravity(Arm.Gravity);
@@ -127,8 +132,27 @@ bool Simulate(const FString& Folder, const TArray<FString>& Trial)
     if (X.Num() != Arm.Start.Num()) return false;
     // Bring the rest tube onto the bent arm after constraints were created.
     // Only the top ring follows the fixed yoke. The other cloth vertices have no drive.
-    const float Raise = Trial.Num() == 16 ? FMath::DegreesToRadians(FCString::Atof(*Trial[14])) : 0.f;
-    const FVector3f Pivot(0, 0, Trial.Num() == 16 ? -FCString::Atof(*Trial[15]) : 0.f);
+    const bool Timed=Trial.Num()==19;
+    const int32 Hz=Timed ? FCString::Atoi(*Trial[16]) : 60;
+    const int32 Hitch=Timed ? FCString::Atoi(*Trial[17]) : 0;
+    if (Timed && ((Hz!=30 && Hz!=60 && Hz!=120) || (Hitch!=0 && Hitch!=50 && Hitch!=100))) return false;
+    if (Timed && FCString::Atoi(*Trial[18])==0) Arm.Gravity=FVector3f::ZeroVector;
+    const bool FixedClock=Timed && FParse::Param(FCommandLine::Get(),TEXT("TRPFixedClock"));
+    if (FixedClock && Shared->SubdivisionCount!=4) return false;
+    FSleeveTissue Tissue;
+    const bool DisplayOnly=FParse::Param(FCommandLine::Get(),TEXT("TRPSleeveDisplay"));
+    if (DisplayOnly && !FParse::Param(FCommandLine::Get(),TEXT("TRPSleeveTissue"))) return false;
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPSleeveTissue")) &&
+        (!Rigid || !FixedClock || FCString::Atoi(*Trial[10])<=0 || !Tissue.Load(Folder,Trial[0],Arm.Mesh))) return false;
+    TUniquePtr<FArchive> Replay;
+    if (DisplayOnly)
+    {
+        Replay.Reset(IFileManager::Get().CreateFileReader(*(Folder/(Trial[1]+TEXT("-T0.f32")))));
+        if (!Replay || Replay->TotalSize()!=601LL*12*X.Num() || !Tissue.Mode) return false;
+    }
+    FString Timing=TEXT("tick,dt_ticks,substeps,iterations,angle,display_tick\n");
+    const float Raise = Trial.Num() >= 16 ? FMath::DegreesToRadians(FCString::Atof(*Trial[14])) : 0.f;
+    const FVector3f Pivot(0, 0, Trial.Num() >= 16 ? -FCString::Atof(*Trial[15]) : 0.f);
     for (int32 I = Arm.Skin; I < X.Num(); ++I)
     {
         P[I].P = X[I] = Arm.Start[I];
@@ -145,8 +169,18 @@ bool Simulate(const FString& Folder, const TArray<FString>& Trial)
     }
     const double Begin = FPlatformTime::Seconds();
     bool Success = true;
-    for (int32 Frame = 0; Frame <= 355; ++Frame)
+    // Integer 1/120 s clock. A hitch replaces several updates, without
+    // changing the pose curve or the elapsed physical time.
+    int32 Advance=0,DisplayTick=0;
+    for (int32 Tick=0; Tick<=(Timed?1200:710); )
     {
+        // A 120 Hz integer clock represents all test intervals exactly.
+        // Consume a 60 Hz physics tick whenever accumulated time permits.
+        if (FixedClock)
+            while (DisplayTick<Tick)
+                DisplayTick+=(Hitch && DisplayTick==492) ? Hitch*120/1000 : 120/Hz;
+        else DisplayTick=Tick;
+        const float Frame=Tick*.5f;
         const FQuat4f Rotation(FVector3f(0,1,0), Fraction(Frame)*Delta);
         const FQuat4f Lift(FVector3f(1,0,0), Fraction(Frame)*Raise);
         const FVector3f Origin = Pivot-Lift.RotateVector(Pivot);
@@ -163,15 +197,51 @@ bool Simulate(const FString& Folder, const TArray<FString>& Trial)
             Cloth.ResetRestLengthsWithMorphTarget(TEXT("CuffSize"));
             Solver.SetGravity(Arm.Gravity * T);
         }
-        if (Frame) Solver.Update(Dt);
+        if (Replay)
+        {
+            Replay->Serialize(X.GetData(),12*X.Num());
+            if (Replay->IsError()) return false;
+        }
+        else if (Tick) Solver.Update(Advance/120.f);
+        if (!Replay && Rigid && Tick==Advance && Tick && !RigidContact::Check(Solver,Id,2*(Arm.Skin-Arm.Skin/29)))
+        {
+            Success=false;
+            break;
+        }
+        if (Timed) Timing.Appendf(TEXT("%d,%d,%d,%d,%.6f,%d\n"),Tick,Advance,
+            Tick&&!Replay?Solver.GetNumUsedSubsteps():0,Tick&&!Replay?Solver.GetNumUsedIterations():0,Fraction(Frame)*Delta,DisplayTick);
+        Advance=FixedClock ? 2 : (Hitch && Tick==492) ? Hitch*120/1000 : 120/Hz;
+        Tick+=Advance;
         const auto Positions = Solver.GetParticleXsView(Id);
         for (const auto& V : Positions)
             if (V.ContainsNaN() || V.SizeSquared() > 10000.f) Success = false;
         if (!Success) break;
-        File->Serialize((void*)Positions.GetData(), Positions.Num()*sizeof(FVector3f));
+        if (DisplayOnly && Tissue.Mode && Tick>Advance)
+        {
+            // S2: derive the visible shape from this step without modifying
+            // the rigid collider. Retain the same local skinning weights.
+            Tissue.Respond(Arm.Mesh,Positions,false);
+            TArray<FVector3f> Display;
+            Display.Append(Positions.GetData(),Positions.Num());
+            for (int32 I=0;I<Arm.Skin;++I)
+            {
+                const auto Dir=Tissue.Region[I].Direction;
+                const float W=Arm.Mesh.Bones[I].BoneWeights[1];
+                const auto Local=Dir*(1-W)+Rotation.RotateVector(Dir)*W;
+                Display[I]+=Lift.RotateVector(Local)*Tissue.Displacement(I);
+            }
+            File->Serialize(Display.GetData(),Display.Num()*sizeof(FVector3f));
+        }
+        else
+        {
+            File->Serialize((void*)Positions.GetData(),Positions.Num()*sizeof(FVector3f));
+            if (Tissue.Mode && Tick>Advance) Tissue.Respond(Arm.Mesh,Positions,true);
+        }
     }
     UE_LOG(LogTemp, Display, TEXT("TRP_SLEEVE_CASE %s %.3fs"), *Trial[0], FPlatformTime::Seconds()-Begin);
     Solver.RemoveCloth(&Cloth);
+    if (Timed && !FFileHelper::SaveStringToFile(Timing,*(Folder/(Trial[0]+TEXT(".csv"))),
+        FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return false;
     return File->Close() && Success;
 }
 }
@@ -184,7 +254,7 @@ bool RunSleeveMotion(const FString& Folder)
     {
         TArray<FString> Trial;
         Lines[I].ParseIntoArray(Trial, TEXT(","));
-        if ((Trial.Num() != 14 && Trial.Num() != 16) || Trial[0] != FPaths::GetCleanFilename(Trial[0]) ||
+        if ((Trial.Num() != 14 && Trial.Num() != 16 && Trial.Num() != 19) || Trial[0] != FPaths::GetCleanFilename(Trial[0]) ||
             Trial[1] != FPaths::GetCleanFilename(Trial[1]) ||
             !Sleeve::Simulate(Folder, Trial)) return false;
     }

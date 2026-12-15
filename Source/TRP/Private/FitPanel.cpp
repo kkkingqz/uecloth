@@ -269,11 +269,12 @@ class SFitPanel : public SCompoundWidget
         auto* Live=State->Tuning.Get();
         if (!Live || !Live->Combined) return SNullWidget::NullWidget;
         auto Stack=SNew(SVerticalBox);
-        auto Option=[this,Live,Stack](TFunction<FString()> Title,TFunction<void()> Change)
+        auto Option=[this,Live,Stack](TFunction<FString()> Title,TFunction<void()> Change,bool MeshOnly=false)
         {
             Stack->AddSlot().AutoHeight().Padding(0,2)
             [
-                SNew(SButton).ContentPadding(FMargin(8,6)).HAlign(HAlign_Center)
+                SNew(SButton).ContentPadding(FMargin(8,5)).HAlign(HAlign_Center)
+                .Visibility_Lambda([Live,MeshOnly]{return !MeshOnly || Live->Core ? EVisibility::Visible:EVisibility::Collapsed;})
                 .ButtonColorAndOpacity(FLinearColor(.05f,.21f,.25f))
                 .OnClicked_Lambda([this,Live,Change]{
                     State->Playing=false;
@@ -318,14 +319,25 @@ class SFitPanel : public SCompoundWidget
             Stack->AddSlot().AutoHeight().Padding(0,0,0,9)[Materials];
         }
         Stack->AddSlot().AutoHeight().Padding(0,0,0,3)[Label(TEXT("Кожа и одежда"),12,Accent)];
-        Option([Live]{return Live->Core?TEXT("Внутренняя сетка   вкл"):TEXT("Внутренняя сетка   выкл");},
-            [Live]{Live->Core=!Live->Core;});
-        Option([Live]{return Live->Core && Live->SlideMM ? FString::Printf(TEXT("Скольжение    %d мм"),Live->SlideMM):FString(TEXT("Скольжение    свободно"));},
-            [Live]{Live->SlideMM=Live->Core?(Live->SlideMM+1)%3:2; Live->Core=true;});
+        Option([Live]{return Live->Core?TEXT("Упор   ·   сетка"):Live->Backstop?TEXT("Упор   ·   Backstop"):TEXT("Упор   ·   выкл");},
+            [Live]{Live->CycleSupport();});
+        Option([Live]{return Live->SlideMM ? FString::Printf(TEXT("Скольжение    %d мм"),Live->SlideMM):FString(TEXT("Скольжение    свободно"));},
+            [Live]{Live->SlideMM=(Live->SlideMM+1)%3;},true);
         Option([Live]{
             const TCHAR* Modes[]={TEXT("Объём    выкл"),TEXT("Вид    25 %"),TEXT("Вид    50 %"),TEXT("Физика    25 %"),TEXT("Физика    50 %")};
-            return FString(Modes[Live->Core?Live->Response:0]);
-        },[Live]{Live->Response=Live->Core?(Live->Response+1)%5:1; Live->Core=true;});
+            return FString(Modes[Live->Response]);
+        },[Live]{Live->Response=(Live->Response+1)%5;},true);
+        Option([Live]{
+            const TCHAR* Modes[]={TEXT("Масса   ·   штатная"),TEXT("Кожа   ·   0,35 кг/м²"),TEXT("Кожа   ·   0,70 кг/м²"),TEXT("Кожа   ·   1,40 кг/м²")};
+            return FString(Modes[Live->MassPreset]);
+        },[Live]{Live->MassPreset=(Live->MassPreset+1)%4;});
+        Option([Live]{
+            const TCHAR* Modes[]={TEXT("Пружины   ·   выкл"),TEXT("Прямые   ·   K 1"),TEXT("С наклонными   ·   K 1"),
+                TEXT("Прямые   ·   K 3"),TEXT("С наклонными   ·   K 10")};
+            return FString(Modes[Live->SpringPreset]);
+        },[Live]{Live->CycleSprings();});
+        Option([Live]{return Live->Ordered?TEXT("Порядок слоёв   вкл"):TEXT("Порядок слоёв   выкл");},
+            [Live]{Live->Ordered=!Live->Ordered;});
         Option([Live]{return Live->Gravity?TEXT("Гравитация    вкл"):TEXT("Гравитация    выкл");},
             [Live]{Live->Gravity=!Live->Gravity;});
         Stack->AddSlot().AutoHeight().Padding(0,9,0,0)
@@ -548,23 +560,44 @@ class SFitPanel : public SCompoundWidget
                     else State->Seek(V*State->Last);})
             ];
     }
+    TSharedRef<SWidget> CompareBar()
+    {
+        if (!State->Tuning || !State->Tuning->Combined) return SNullWidget::NullWidget;
+        return SNew(SHorizontalBox)
+            +SHorizontalBox::Slot().AutoWidth()
+            [ SNew(SBox).IsEnabled_Lambda([this]{return !State->ShowReference;})
+                [Button(TEXT("Запомнить A"),[this]{State->Compare(true);})] ]
+            +SHorizontalBox::Slot().AutoWidth().Padding(5,0)
+            [Button(TEXT("A / B"),[this]{State->Compare(false);})]
+            +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+            [
+                SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),11)).ColorAndOpacity(Accent)
+                .Text_Lambda([this]{
+                    if (State->ReferenceFrame<0) return FText::GetEmpty();
+                    return FText::FromString(FString::Printf(TEXT("%s   ·   A на %d"),
+                        State->ShowReference?TEXT("Кадр A"):TEXT("Текущий B"),State->ReferenceFrame));
+                })
+            ];
+    }
 public:
     SLATE_BEGIN_ARGS(SFitPanel) {}
     SLATE_END_ARGS()
     void Construct(const FArguments&, FFitDisplay* Display)
     {
         State = Display;
+        auto Current=[this]{ return State->ShowReference?EVisibility::Collapsed:EVisibility::Visible; };
         const FString ShirtTitle=TEXT("Кофта   ·   Chaos Cloth");
         const auto* White = FCoreStyle::Get().GetBrush("WhiteBrush");
         SetVisibility(EVisibility::Visible);
         ChildSlot
         [
             SNew(SOverlay)
+            +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0,18)[CompareBar()]
             +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(22,18)
             [
                 SNew(SVerticalBox)
                 +SVerticalBox::Slot().AutoHeight()[Label(TEXT("TRP    /    ANNY"),14,Accent)]
-                +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,0)[Figures()]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,0)[SNew(SBox).Visibility_Lambda(Current)[Figures()]]
                 +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(State->HasShirt()?*ShirtTitle:State->Tuning ? TEXT("Модель A   ·   Расчёт Chaos Cloth") : State->Replay() ? TEXT("Модель A   ·   Запись Chaos Cloth") : State->Region<0 ? TEXT("Левая рука   ·   Chaos Cloth") : TEXT("Модель A   ·   Chaos Cloth"),11,Muted)]
             ]
             +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(22,18)
@@ -574,12 +607,13 @@ public:
                 +SHorizontalBox::Slot().AutoWidth().Padding(6,0)[Button(TEXT("Крупно"),[this]{ State->View(true); })]
                 +SHorizontalBox::Slot().AutoWidth()[Button(TEXT("Выход"),[]{ FPlatformMisc::RequestExit(false); })]
             ]
-            +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0,82,22,0)[ShirtOptions()]
+            +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Fill).Padding(0,78,22,State->HasShirt()?212:172)
+            [SNew(SScrollBox).Visibility_Lambda(Current)+SScrollBox::Slot()[ShirtOptions()]]
             +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0,82,22,0)[ForearmPanel()]
-            +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(18,State->HasShirt()?112:82,0,State->HasShirt()?212:172)[TuningPanel()]
+            +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(18,State->HasShirt()?112:82,0,State->HasShirt()?212:172)[SNew(SBox).Visibility_Lambda(Current)[TuningPanel()]]
             +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(12,12)
             [
-                SNew(SBox).WidthOverride(State->Tuning?790:630)
+                SNew(SBox).Visibility_Lambda(Current).WidthOverride(State->Tuning?790:630)
                 [
                     SNew(SBorder).BorderImage(White).BorderBackgroundColor(Background).Padding(FMargin(20,12))
                     [

@@ -28,6 +28,21 @@ struct FBodyTuning
     TArray<TArray<FVector3f>> History;
     bool Combined=false,Core=true,Gravity=false,DepthMode=false,Bands=false;
     int32 Material=0,Response=0;
+    bool Backstop=false,Ordered=false;
+    int32 MassPreset=0, SpringPreset=0;
+    void CycleSprings()
+    {
+        SpringPreset=(SpringPreset+1)%5;
+        if (SpringPreset) Core=false;
+    }
+    void CycleSupport()
+    {
+        // Inner mesh -> free skin -> native backstop -> inner mesh.
+        const bool Free=!Core && !Backstop;
+        Core=Backstop;
+        if (Core) SpringPreset=0;
+        Backstop=Free;
+    }
     FString FitPath(int32 Fabric,int32 Cut) const;
     bool Available(int32 Fabric,int32 Cut) const;
     bool Blocked=false, CuffStudy=false;

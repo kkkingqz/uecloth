@@ -1,0 +1,21 @@
+mode,case,step,face,piece,row,column,body_faces
+Chaos,Hold-A-100-sport,48,7701,back,39,10,2373 2374
+Chaos,Hold-A-100-sport,48,7723,back,39,21,15567 15568
+Chaos,Motion-A-100-sport,48,7701,back,39,10,2373 2374
+Chaos,Motion-A-100-sport,48,7723,back,39,21,15567 15568
+LargerChaos,Hold-A-116-sport,50,8400,L_back,20,8,18983 18984 18985 19020 19021 19023
+LargerChaos,Hold-A-116-sport,50,9712,R_back,20,8,5791 5792 5793 5828 5829 5831
+LargerChaos,Motion-A-116-sport,50,8400,L_back,20,8,18983 18984 18985 19020 19021 19023
+LargerChaos,Motion-A-116-sport,50,9712,R_back,20,8,5791 5792 5793 5828 5829 5831
+LargerLimited,Hold-A-116-sport,47,7701,back,39,10,2373 2374
+LargerLimited,Hold-A-116-sport,47,7723,back,39,21,15567 15568
+LargerLimited,Motion-A-116-sport,47,7701,back,39,10,2373 2374
+LargerLimited,Motion-A-116-sport,47,7723,back,39,21,15567 15568
+Limited,Hold-A-100-sport,52,7698,back,39,9,2372 2389
+Limited,Hold-A-100-sport,52,7699,back,39,9,2372 2389
+Limited,Hold-A-100-sport,52,7724,back,39,22,15566 15583
+Limited,Hold-A-100-sport,52,7725,back,39,22,15566 15583
+Limited,Motion-A-100-sport,52,7698,back,39,9,2372 2389
+Limited,Motion-A-100-sport,52,7699,back,39,9,2372 2389
+Limited,Motion-A-100-sport,52,7724,back,39,22,15566 15583
+Limited,Motion-A-100-sport,52,7725,back,39,22,15566 15583

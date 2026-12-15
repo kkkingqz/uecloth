@@ -1,0 +1,7 @@
+case,gap_mm,cap_mm,cross_steps,peak_cross,fold_steps,peak_grain_ratio,mean_changed_vertices,peak_correction_mm,peak_change_60hz_mm
+Hold-A-100-sport,0,0,41,40,0,0.999997,0.0,0.0,0.0
+Hold-A-100-sport,0.75,0.75,10,8,0,1.021613,9.2,0.75,0.75
+Hold-A-100-sport,1.5,1.5,0,0,0,1.079318,301.1,1.5,1.245
+Hold-A-116-sport,0,0,38,36,5,0.999999,0.0,0.0,0.0
+Hold-A-116-sport,0.75,0.75,8,12,5,1.008898,9.0,0.75,0.75
+Hold-A-116-sport,1.5,1.5,1,8,5,1.064999,234.8,1.5,1.3252

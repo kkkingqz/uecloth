@@ -1,0 +1,5 @@
+width,ramp,first_along,first_across,first_over,first_cross,crossings,folds,peak_along,peak_across
+100,False,1.37346,1.68134,1,199,34,0,7.1632,11.8337
+100,True,1.36663,1.56176,57,145,96,0,1.6423,2.4615
+116,False,1.38119,1.6763,1,197,44,0,7.5152,10.9033
+116,True,1.36649,1.5616,62,129,112,0,1.6128,2.8442

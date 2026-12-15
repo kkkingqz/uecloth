@@ -1,0 +1,13 @@
+name,first_direction,material_panel,first_cross,frame,substep,panel,faces,pairs,cross_states,local_speed_mm_s
+Chaos-Hold-A-100-sport-fit-chaos,1,front,199,50,3,back,1,2,34,2.807
+Chaos-Motion-A-100-sport-fit-chaos,1,front,199,50,3,back,1,2,34,2.807
+LargerChaos-Hold-A-116-sport-fit-chaos,1,front,197,50,1,L_back+back,2,8,44,14.717
+LargerChaos-Motion-A-116-sport-fit-chaos,1,front,197,50,1,L_back+back,2,8,44,14.717
+Limited-Hold-A-100-sport-fit-chaos,1,front,18,5,2,R_back,3,6,33,27.949
+Limited-Hold-A-100-sport-fit-projected,1,front,18,5,2,R_back,3,6,33,27.949
+Limited-Motion-A-100-sport-fit-chaos,1,front,18,5,2,R_back,3,6,33,27.949
+Limited-Motion-A-100-sport-fit-projected,1,front,18,5,2,R_back,3,6,33,27.949
+LargerLimited-Hold-A-116-sport-fit-chaos,1,front,183,46,3,back,1,2,58,35.788
+LargerLimited-Hold-A-116-sport-fit-projected,1,front,183,46,3,back,1,2,58,35.788
+LargerLimited-Motion-A-116-sport-fit-chaos,1,front,183,46,3,back,1,2,58,35.788
+LargerLimited-Motion-A-116-sport-fit-projected,1,front,183,46,3,back,1,2,58,35.788

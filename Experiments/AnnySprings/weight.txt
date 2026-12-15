@@ -1,0 +1,3 @@
+Gravity-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPGravity
+Late-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPGravity -TRPGravityStart=60 -TRPGravityRamp=30
+Ramp-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPGravity -TRPGravityRamp=60

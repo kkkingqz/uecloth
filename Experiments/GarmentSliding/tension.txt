@@ -1,0 +1,4 @@
+Coupled-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.5 -TRPShirtCarry=.12 -TRPShirtCouple
+Firm-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.5 -TRPShirtCarry=.12 -TRPShirtEdge=.98
+Coupled-A-100-stretch -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.5 -TRPShirtCarry=.12 -TRPShirtCouple
+Firm-A-100-stretch -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.5 -TRPShirtCarry=.12 -TRPShirtEdge=.98

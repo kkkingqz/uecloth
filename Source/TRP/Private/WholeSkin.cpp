@@ -1,8 +1,14 @@
+#include "RigidContact.h"
 #include "ClothMesh.h"
+#include "Chaos/SoftsExternalForces.h"
 #include "SkinLiner.h"
+#include "TissueProbe.h"
+#include "TissueLinks.h"
 #include "ForearmResponse.h"
 #include "ShirtMesh.h"
 #include "ShirtLimits.h"
+#include "AstraDiagnostics.h"
+#include "AstraTorso.h"
 #include "ChaosCloth/ChaosClothConstraints.h"
 #include "Chaos/PBDSpringConstraints.h"
 #include "Chaos/PBDCollisionSpringConstraints.h"
@@ -24,6 +30,8 @@ struct FWholeState
 {
     FMesh Mesh;
     FSkinLiner Liner;
+    FTissueProbe Probe;
+    FTissueLinks Foundation;
     bool MeshHasContact=false,UseCore=false,Gravity=false,Bands=false;
     float UpperScale=1,LowerScale=1;
     FForearmResponse Arm;
@@ -35,10 +43,15 @@ struct FWholeState
     TArray<float> Blend;
     TArray<FMatrix44f> MotionMatrices, ToWorld;
     int32 Bones=0, N=0, Last=0;
-    bool Shirt=false;
+    bool Rigid=false,Shirt=false,ObserveStretch=false,VerifiedPanelLoad=false;
     FShirtLimits Limits;
-    int32 StepsPerFrame=1, Iterations=5;
+    int32 StepsPerFrame=1, Iterations=5, CorrectionStride=1;
+    TUniquePtr<FArchive> InnerInput,InnerOutput,FitChaos,FitProjected,FitSpeed,NeckTrace;
+    TUniquePtr<FArchive> AstraTrace;
+    TUniquePtr<Astra::FTorso> Torso;
     float Edge=.78f, Bend=.8f, Carry=0, Friction=.5f;
+    float ProjectionGain=1.f;
+    bool LimitProjectionSpeed=false;
     struct FSleeveWeight { int32 Particle,Upper,Lower; float Mix,Strength; };
     TArray<FSleeveWeight> Sleeves;
     bool LoadSleeves(const FString& Dir);
@@ -302,7 +315,8 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
         Settings->AnimDriveDamping={0.f,SkinDamping};
         FParse::Value(FCommandLine::Get(),TEXT("TRPShirtSmooth="),Limits.Smooth);
         if (!(SkinDamping>=0 && SkinDamping<=1 && Limits.Smooth>=0 && Limits.Smooth<=1)) return false;
-        if (Limits.Smooth>0)
+        Limits.Sweep.Spread=Contact && FParse::Param(FCommandLine::Get(),TEXT("TRPSweepSpread"));
+        if (Limits.Smooth>0 || Limits.Sweep.Spread)
         {
             Limits.Degree.Init(0,N);
             for (int32 I=0; I<3*Faces; ++I)
@@ -313,6 +327,36 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
             }
         }
         Couple=Contact && FParse::Param(FCommandLine::Get(),TEXT("TRPShirtCouple"));
+        float SweepMM=0;
+        if (Contact && FParse::Value(FCommandLine::Get(),TEXT("TRPSweepMM="),SweepMM))
+        {
+            if (!(SweepMM>0 && SweepMM<=5) || Couple || Limits.Smooth>0) return false;
+            Limits.Sweep.Indices=Mesh.Indices;
+            Limits.Sweep.SkinFaces=Faces;
+            Limits.Sweep.Gap=.1f*SweepMM;
+            Limits.Sweep.Refine=FParse::Param(FCommandLine::Get(),TEXT("TRPSweepRefine"));
+            Limits.Sweep.MoveSkin=FParse::Param(FCommandLine::Get(),TEXT("TRPSweepSkin"));
+        }
+        float VirtualMM=0;
+        if (FParse::Value(FCommandLine::Get(),TEXT("TRPVirtualMM="),VirtualMM))
+        {
+            if (!(VirtualMM>0 && VirtualMM<=2 && Limits.Sweep.Gap>0) ||
+                !FParse::Param(FCommandLine::Get(),TEXT("TRPRigidBody"))) return false;
+            Limits.Virtual.Gap=VirtualMM*.1f;
+            FParse::Value(FCommandLine::Get(),TEXT("TRPProjectionGain="),ProjectionGain);
+            if (!(ProjectionGain>=0 && ProjectionGain<=1)) return false;
+            LimitProjectionSpeed=FParse::Param(FCommandLine::Get(),TEXT("TRPLimitProjectionSpeed"));
+            Limits.UseVirtualStart=FParse::Param(FCommandLine::Get(),TEXT("TRPUseVirtualStart"));
+            Limits.UseAcceptedStart=FParse::Param(FCommandLine::Get(),TEXT("TRPUseAcceptedStart"));
+            if (Limits.UseAcceptedStart && (Limits.UseVirtualStart || !FParse::Param(FCommandLine::Get(),TEXT("TRPStaticFit")))) return false;
+            FParse::Value(FCommandLine::Get(),TEXT("TRPProjectionPasses="),Limits.MaxPasses);
+            if (Limits.MaxPasses<640 || Limits.MaxPasses>2560) return false;
+            UE_LOG(LogTemp,Display,TEXT("TRP_SWEEP_START accepted=%d passes=%d"),int(Limits.UseAcceptedStart),Limits.MaxPasses);
+            UE_LOG(LogTemp,Display,TEXT("TRP_PROJECTION gain=%f limit=%d virtual_start=%d"),
+                ProjectionGain,int(LimitProjectionSpeed),int(Limits.UseVirtualStart));
+            Limits.Virtual.MidpointsOnly=FParse::Param(FCommandLine::Get(),TEXT("TRPMidpointsOnly"));
+        }
+        if (Limits.Sweep.Spread && !Limits.Sweep.MoveSkin) return false;
         FParse::Value(FCommandLine::Get(),TEXT("TRPGapFraction="),Limits.Margin);
         if (!(Limits.Margin>=0 && Limits.Margin<=1)) return false;
         UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_CONTACT coupled=%d gap=%f skinDamping=%f smooth=%f"),
@@ -354,10 +398,69 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
             Shared->IterationCount=Iterations*Substeps;
             Shared->MaxIterationCount=Iterations;
         }
+        if (Shirt && StepsPerFrame==1 && FParse::Value(FCommandLine::Get(),TEXT("TRPShirtIterations="),Iterations))
+        {
+            if (Iterations<1 || Iterations>20) return false;
+            Shared->MaxIterationCount=Shared->IterationCount=Iterations;
+        }
         if (Shirt) { UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE shirt=%d faces=%d thickness=%.3f substeps=%d"),Fabric,GarmentTriangles,Thickness,Substeps); }
         else UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE sleeve=%d rows thickness=%.3f substeps=%d"),ArmRows,Thickness,Substeps);
     }
+    if (Probe.Enable || FParse::Param(FCommandLine::Get(),TEXT("TRPTissueProbe")))
+    {
+        if (Liner.Thickness.IsEmpty())
+        {
+            FBodyStiffness Map;
+            if (!Map.Load(Dir)) return false;
+            Liner.Thickness=Map.BakeThickness();
+        }
+        if (!Probe.Prepare(Mesh,N,Faces,Liner.Thickness) || (UseCore && Probe.Radius>0)) return false;
+        Settings->MinPerParticleMass=Probe.Floor;
+        Settings->bUseLegacyBackstop=false;
+    }
+    Rigid=Shirt && FParse::Param(FCommandLine::Get(),TEXT("TRPRigidBody"));
     Config.Initialize(Settings,Shared,true);
+    if (Rigid)
+    {
+        if (UseCore || Couple || Limits.Sweep.MoveSkin || !Probe.Enable) return false;
+        RigidContact::Prepare(Mesh,N);
+        if (Contact) RigidContact::Enable(Config,Friction);
+    }
+    if (Probe.Enable)
+    {
+        auto& Props=Config.GetProperties(0);
+        const FName Key(TEXT("MassValue"));
+        if (Props.SetWeightedFloatValue(Key,Probe.Bounds())==INDEX_NONE ||
+            Props.SetStringValue(Key,TEXT("MassValue"))==INDEX_NONE) return false;
+        if (!Foundation.Build(Dir,Mesh,N,Faces,Liner.Thickness,Start,Shirt,Contact,Config)) return false;
+    }
+    // Mesh.Drive (also exported as EdgeStiffness) is 1 on skin and 0 on cloth.
+    int32 GravityMask=0;
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPGravityMask="),GravityMask))
+    {
+        if (!Shirt || !Gravity || GravityMask<0 || GravityMask>3 || Foundation.Extra) return false;
+        auto& Props=Config.GetProperties(0);
+        for (int32 I=0; I<Mesh.Drive.Num(); ++I)
+            if (Mesh.Drive[I]!=(I<N ? 1.f : 0.f)) return false;
+        const FName Key(TEXT("GravityScale"));
+        if (Props.SetWeightedFloatValue(Key,{float(GravityMask&1),float((GravityMask>>1)&1)})==INDEX_NONE ||
+            Props.SetStringValue(Key,TEXT("EdgeStiffness"))==INDEX_NONE) return false;
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPPanelLoad")))
+    {
+        TArray<uint8> Weights;
+        if (!Shirt || !Gravity || Foundation.Extra || !Probe.Enable ||
+            FParse::Value(FCommandLine::Get(),TEXT("TRPGravityMask="),GravityMask) ||
+            !FFileHelper::LoadFileToArray(Weights,*(Dir/TEXT("panel-gravity.bin"))) ||
+            Weights.Num()!=Fabric*int32(sizeof(float))) return false;
+        Mesh.PanelGravity.Init(1.f,N+Fabric);
+        FMemory::Memcpy(Mesh.PanelGravity.GetData()+N,Weights.GetData(),Weights.Num());
+        for (float G:Mesh.PanelGravity) if (!(G>=0.f && G<=1.f)) return false;
+        auto& Props=Config.GetProperties(0);
+        const FName Key(TEXT("GravityScale"));
+        if (Props.SetWeightedFloatValue(Key,{0.f,1.f})==INDEX_NONE ||
+            Props.SetStringValue(Key,TEXT("TRPPanelGravity"))==INDEX_NONE) return false;
+    }
     Cloth=MakeUnique<Chaos::FClothingSimulationCloth>(&Config,&Mesh,TArray<Chaos::FClothingSimulationCollider*>(),0);
     Solver=MakeUnique<Chaos::FClothingSimulationSolver>(&Config,false);
     Solver->SetGravity(Chaos::TVec3<float>(0.f,0.f,Gravity?-981.f:0.f));
@@ -365,9 +468,17 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
     Solver->Update(0.f);
     const int32 Id=Cloth->GetParticleRangeId(Solver.Get());
     if (Id==INDEX_NONE) return false;
+    if (Probe.Enable && !Probe.Check(Mesh,*Solver,Id,N,Rigid)) return false;
     auto X=Solver->GetParticleXsView(Id);
     auto P=Solver->GetParticlePandInvMsView(Id);
-    if (X.Num()!=N+Fabric) return false;
+    if (X.Num()!=N+Fabric+Foundation.Extra) return false;
+    if (Foundation.Count)
+    {
+        const auto& Links=Solver->GetClothConstraints(Id).GetClothVertexSpringConstraints();
+        if (!Links || Links->GetConstraints().Num()!=Foundation.Count) return false;
+        const auto Inv=Solver->GetParticleInvMassesView(Id);
+        for (int32 I=N+Fabric; I<X.Num(); ++I) if (Inv[I]!=0) return false;
+    }
     for (int32 I=0; I<Fabric; ++I) P[N+I].P=X[N+I]=Start[I];
     if (Shirt)
     {
@@ -382,6 +493,7 @@ bool FWholeState::Init(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
             if (Tight[I].ContainsNaN() || Tight[I].Z!=0 || Tight[I].Size()>150) return false;
             Rest.Emplace(Tight[I]);
         }
+        for (int32 I=N+Fabric; I<Mesh.Points.Num(); ++I) Rest.Emplace(Mesh.Points[I]);
         const auto& Constraints=Solver->GetClothConstraints(Id);
         const auto& Edges=Constraints.GetEdgeSpringConstraints();
         const auto& Area=Constraints.GetAreaSpringConstraints();
@@ -413,6 +525,7 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
     if (Unloaded && !Unloaded->Step(Index,Arm.Free)) return false;
     if (Index>0)
     {
+        if (!Foundation.Update(Index,Config)) return false;
         if (Bones && StepsPerFrame==1) FMemory::Memcpy(Mesh.Matrices.GetData(),MotionMatrices.GetData()+Index*Bones,Bones*sizeof(FMatrix44f));
         if (!Shirt && (Index<=60 || (Index>Release && Index<=Release+60) ||
             (!Blend.IsEmpty() && Blend[Index]!=Blend[Index-1])))
@@ -428,7 +541,7 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
             // Ramp the restoring force towards the original 2D cut. Expanding
             // slack edges to the material limit would add spurious wrinkles.
             const float T=Index/60.f, W=T*T*(3.f-2.f*T);
-            auto& Props=Config.GetProperties();
+            auto& Props=Config.GetProperties(0);
             if (RampBend && Props.SetWeightedFloatValue(FName(TEXT("BendingElementStiffness")),{Bend*W,.8f})==INDEX_NONE) return false;
             if (Props.SetWeightedFloatValue(FName(TEXT("EdgeSpringStiffness")),{Edge*W,.78f})==INDEX_NONE ||
                 Props.SetWeightedFloatValue(FName(TEXT("AreaSpringStiffness")),{.70f*W,.82f})==INDEX_NONE) return false;
@@ -438,7 +551,7 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
             float Damping=.025f;
             FParse::Value(FCommandLine::Get(),TEXT("TRPShirtDamping="),Damping);
             if (!(Damping>=0 && Damping<=1) ||
-                Config.GetProperties().SetValue(FName(TEXT("DampingCoefficient")),Damping)==INDEX_NONE) return false;
+                Config.GetProperties(0).SetValue(FName(TEXT("DampingCoefficient")),Damping)==INDEX_NONE) return false;
             UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_MOTION damping=%f edge=%f"),Damping,Edge);
         }
         const float StepDt=Dt/StepsPerFrame;
@@ -454,12 +567,77 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
                     Mesh.Matrices[J]=Next[J-Bones]*(1.f-Alpha)+Next[J]*Alpha;
             }
             if (Index>90 && Carry>0) TransferMotion(Index);
-            if (Gravity && !ToWorld.IsEmpty())
-                Solver->SetGravity(FVector3f(ToWorld[Index].InverseFast().TransformVector(FVector3f(0,0,-981.f))));
+            if (Gravity)
+            {
+                const FVector3f G(0,0,-981.f*Foundation.Load(Index));
+                Solver->SetGravity(ToWorld.IsEmpty()?G:FVector3f(ToWorld[Index].InverseFast().TransformVector(G)));
+            }
+            if (Limits.UseAcceptedStart)
+            {
+                // For this static control, sweep from the last accepted
+                // configuration rather than the unconstrained solver proposal.
+                const auto Accepted=Solver->GetParticleXsView(Cloth->GetParticleRangeId(Solver.Get()));
+                Limits.VirtualStart.Reset(Accepted.Num());
+                Limits.VirtualStart.Append(Accepted.GetData(),Accepted.Num());
+            }
+            const double SolverStart=Torso ? FPlatformTime::Seconds() : 0.;
             Solver->Update(StepDt);
+            const double SolverSeconds=Torso ? FPlatformTime::Seconds()-SolverStart : 0.;
+            if (Rigid && MeshHasContact && Index==1 && Step==1 &&
+                !RigidContact::Check(*Solver,Cloth->GetParticleRangeId(Solver.Get()),26692)) return false;
+            if (InnerInput)
+            {
+                const int32 Used=Solver->GetNumUsedSubsteps(), Loops=Solver->GetNumUsedIterations();
+                UE_LOG(LogTemp,Display,TEXT("TRP_CADENCE tick=%d phase=%d substeps=%d iterations=%d project=%d"),
+                    Limits.Shoulder.Tick,Step,Used,Loops,int(Step%CorrectionStride==0));
+                if (Used!=1 || Loops!=Iterations) return false;
+            }
+            if (Gravity && Index==70 && Step==1)
+            {
+                const int32 RangeId=Cloth->GetParticleRangeId(Solver.Get());
+                const auto& Forces=Solver->GetClothConstraints(RangeId).GetExternalForces();
+                if (Forces) UE_LOG(LogTemp,Display,TEXT("TRP_LOAD skin=%.3f cloth=%.3f"),
+                    Forces->GetScaledGravity(0).Size(),Forces->GetScaledGravity(N).Size());
+            }
+            if (!Mesh.PanelGravity.IsEmpty() && !VerifiedPanelLoad && Step==1 && (Index==70 || Index==90))
+            {
+                const int32 RangeId=Cloth->GetParticleRangeId(Solver.Get());
+                const auto& Forces=Solver->GetClothConstraints(RangeId).GetExternalForces();
+                const auto Inv=Solver->GetParticleInvMassesView(RangeId);
+                if (!Forces || !Forces->HasPerParticleGravity() || Inv.Num()!=Mesh.PanelGravity.Num()) return false;
+                const float Accel=981.f*Foundation.Load(Index);
+                double Mass=0,Weight=0;
+                float Error=0;
+                for (int32 J=0; J<Inv.Num(); ++J)
+                {
+                    const float G=Forces->GetScaledGravity(J).Size();
+                    Error=FMath::Max(Error,FMath::Abs(G-Accel*Mesh.PanelGravity[J]));
+                    if (J<N) continue;
+                    if (!(Inv[J]>0)) return false;
+                    Mass+=1./Inv[J];
+                    Weight+=G/Inv[J];
+                }
+                UE_LOG(LogTemp,Display,TEXT("TRP_PANEL_LOAD contact=%d step=%d skin=%.4f mass=%.9f loaded=%.9f error=%.7f"),
+                    int(MeshHasContact),Index,Forces->GetScaledGravity(0).Size(),Mass,Weight/Accel,Error);
+                if (!(Accel>0) || !(Error<.005f)) return false;
+                VerifiedPanelLoad=Index==90;
+            }
             // In the unloaded gravity control the disconnected garment
             // falls out of the scene. Hold only those dummy particles at
             // their initial positions. The skin still sees full gravity.
+            if (Foundation.Count && Step==StepsPerFrame && (Index==1 || Index==90 || Index==540))
+            {
+                const auto& Springs=Solver->GetClothConstraints(Cloth->GetParticleRangeId(Solver.Get())).GetClothVertexSpringConstraints();
+                int32 Active=0;
+                float Peak=0;
+                for (int32 I=0; I<Foundation.Count; ++I)
+                {
+                    const float Value=Springs->GetExtensionStiffness(I);
+                    if (Value>0) ++Active;
+                    Peak=FMath::Max(Peak,Value);
+                }
+                UE_LOG(LogTemp,Display,TEXT("TRP_LINKS step=%d active=%d peak=%f"),Index,Active,Peak);
+            }
             if (Gravity && !MeshHasContact)
             {
                 const int32 Id=Cloth->GetParticleRangeId(Solver.Get());
@@ -558,24 +736,84 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
                     StepsPerFrame,Solver->GetNumUsedSubsteps(),Solver->GetNumUsedIterations(),StepDt);
                 if (StepsPerFrame>1 && (Solver->GetNumUsedSubsteps()!=1 || Solver->GetNumUsedIterations()!=Iterations)) return false;
             }
+            // Offline control only. Keep the exact fitted start and the
+            // Chaos trajectory, including any material limit violations.
+            if (FitChaos && Index<=60)
+            {
+                const int32 Range=Cloth->GetParticleRangeId(Solver.Get());
+                const auto Points=Solver->GetParticleXsView(Range);
+                const auto Speed=Solver->GetParticleVsView(Range);
+                FitChaos->Serialize(Points.GetData(),12*Points.Num());
+                FitSpeed->Serialize(Speed.GetData()+N,12*Start.Num());
+                if (FitChaos->IsError() || FitSpeed->IsError()) return false;
+            }
+            if (ObserveStretch) continue;
             const int32 Id=Cloth->GetParticleRangeId(Solver.Get());
             auto All=Solver->GetParticleXsView(Id);
+            if (InnerInput)
+            {
+                // Solver-space positions are sufficient in the static trial.
+                static_assert(sizeof(FShirtLimits::FPoint)==12);
+                if (All.Num()!=N+Start.Num()) return false;
+                InnerInput->Serialize(All.GetData(),12*All.Num());
+                if (Step%CorrectionStride)
+                {
+                    InnerOutput->Serialize(All.GetData(),12*All.Num());
+                    continue;
+                }
+            }
             const auto* Contacts=Couple ? Solver->GetClothConstraints(Id).GetSelfCollisionConstraints().Get() : nullptr;
-            if ((Couple && !Contacts) || !Limits.Constrain(All,N,Contacts,Solver->GetParticleInvMassesView(Id),
-                Solver->GetAnimationPositionsView(Id),Mesh.Limits))
+            Limits.Virtual.Trace=Index>=61 && Index<=90 ? NeckTrace.Get() : nullptr;
+            const double LimitsStart=Torso ? FPlatformTime::Seconds() : 0.;
+            const bool Solved=(!Couple || Contacts) && Limits.Constrain(All,N,Contacts,Solver->GetParticleInvMassesView(Id),
+                Solver->GetAnimationPositionsView(Id),Mesh.Limits);
+            const double LimitsSeconds=Torso ? FPlatformTime::Seconds()-LimitsStart : 0.;
+            if (AstraTrace && Limits.Shoulder.Tick>=55 && Limits.Shoulder.Tick<=180 &&
+                !Astra::Capture(*AstraTrace,Limits.Shoulder.Tick,Step,N,Limits,All,
+                    Solver->GetClothConstraints(Id).GetSelfCollisionConstraints().Get())) return false;
+            if (Limits.Virtual.Trace)
+            {
+                NeckTrace->Serialize(All.GetData(),12*All.Num());
+                if (NeckTrace->IsError()) return false;
+            }
+            if (Limits.Virtual.Gap>0)
+                UE_LOG(LogTemp,Display,TEXT("TRP_VIRTUAL frame=%d phase=%d samples=%d"),Index,Step,Limits.Virtual.Active);
+            if (Limits.Shoulder.Joint) Limits.Shoulder.Record();
+            const auto& Sweep=Limits.Sweep;
+            if (Sweep.Gap>0)
+                UE_LOG(LogTemp,Display,TEXT("TRP_SWEEP step=%d mm=%.3f scans=%d planes=%d unseparated=%d solved=%d spread_steps=%d"),
+                    Index,10*Sweep.Gap,Sweep.Scans,Sweep.Planes.Num(),Sweep.Unseparated,int(Solved),Sweep.SpreadSteps);
+            if (!Solved)
             {
                 UE_LOG(LogTemp,Error,TEXT("TRP_SHIRT_LIMIT unresolved step=%d substep=%d"),Index,Step);
                 return false;
             }
+            if (Torso && !Torso->Update(Limits.Shoulder.Tick,Step,Mesh,Limits,All,
+                Solver->GetClothConstraints(Id).GetSelfCollisionConstraints().Get(),SolverSeconds,LimitsSeconds)) return false;
             auto P=Solver->GetParticlePandInvMsView(Id);
             auto V=Solver->GetParticleVsView(Id);
-            const int32 First=(Couple || Limits.Smooth>0) ? 0 : N;
+            const int32 First=(Couple || Sweep.MoveSkin || Limits.Smooth>0) ? 0 : N;
             for (int32 I=First; I<All.Num(); ++I)
             {
                 if (All[I].ContainsNaN()) return false;
                 P[I].P=All[I];
-                V[I]+=(All[I]-Limits.Before[I])/StepDt;
+                // Restore velocity over the elapsed interval since the last
+                // projection. The previous one-per-frame case uses 1/60 s.
+                const FVector3f Correction=(All[I]-Limits.Before[I])/(StepDt*CorrectionStride);
+                if (Index<=60 || (!LimitProjectionSpeed && ProjectionGain==1.f)) V[I]+=Correction;
+                else
+                {
+                    // These controls affect velocity feedback only, after mounting.
+                    const FVector3f Proposed=FVector3f(V[I])+ProjectionGain*Correction;
+                    V[I]=LimitProjectionSpeed ? Proposed.GetClampedToMaxSize(V[I].Size()) : Proposed;
+                }
             }
+            if (FitProjected && Index<=60)
+            {
+                FitProjected->Serialize(All.GetData(),12*All.Num());
+                if (FitProjected->IsError()) return false;
+            }
+            if (InnerOutput) InnerOutput->Serialize(All.GetData(),12*All.Num());
             if ((Index==Last || Index==90) && Step==StepsPerFrame)
                 UE_LOG(LogTemp,Display,TEXT("TRP_SHIRT_LIMIT step=%d proposal=%f accepted=%f passes=%d corrections=%lld checks=%d relaxed=%d"),
                     Index,Limits.PeakProposal,Limits.PeakAccepted,Limits.MostPasses,Limits.ContactCorrections,Limits.Checks,Limits.Relaxed);
@@ -588,9 +826,9 @@ bool FWholeState::Step(int32 Index,TArray<FVector3f>& Positions)
         for (const auto& V:X) DisplayOnly.Add(V);
         Liner.Redistribute(DisplayOnly,Solver->GetAnimationPositionsView(Cloth->GetParticleRangeId(Solver.Get())),Mesh.Limits);
     }
-    if (X.Num()!=N+Start.Num()) return false;
-    Positions.Reset(X.Num());
-    for (const auto& V:X)
+    if (X.Num()!=N+Start.Num()+Foundation.Extra) return false;
+    Positions.Reset(N+Start.Num());
+    for (const auto& V:X.Left(N+Start.Num()))
     {
         FVector3f Q(DisplayOnly.IsEmpty()?FVector3f(V):FVector3f(DisplayOnly[Positions.Num()]));
         if (!ToWorld.IsEmpty()) Q=FVector3f(ToWorld[Index].TransformPosition(Q));
@@ -610,24 +848,142 @@ static bool WholeTrial(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
     Sim.Arm.Depth=.1f*Depth;
     Sim.Arm.Slide=.1f*Slide;
     if (!Sim.Init(Dir,Contact,Motion,Levels)) return false;
-    TArray<uint8> Frames,CoreSamples;
-    TArray<FVector3f> X;
-    Frames.Reserve(12*(Sim.N+Sim.Start.Num())*(Motion ? Sim.Last+1 : 37));
-    const double Begin=FPlatformTime::Seconds();
-    for (int32 Step=0; Step<=Sim.Last; ++Step)
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPFitSubsteps")))
     {
-        if (!Sim.Step(Step,X)) return false;
+        if (!Sim.Rigid || !Contact || Sim.StepsPerFrame!=4) return false;
+        auto Writer=[&](const TCHAR* Name){ return IFileManager::Get().CreateFileWriter(*(Dir/Name)); };
+        Sim.FitChaos.Reset(Writer(TEXT("fit-chaos.raw")));
+        Sim.FitSpeed.Reset(Writer(TEXT("fit-speed.raw")));
+        if (!Sim.FitChaos || !Sim.FitSpeed) return false;
+        if (!FParse::Param(FCommandLine::Get(),TEXT("TRPObserveStretch")))
+        {
+            Sim.FitProjected.Reset(Writer(TEXT("fit-projected.raw")));
+            if (!Sim.FitProjected) return false;
+        }
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPNeckTrace")))
+    {
+        if (!Sim.Rigid || !Contact || Sim.StepsPerFrame!=4 || Sim.Limits.Virtual.Gap<=0) return false;
+        Sim.NeckTrace.Reset(IFileManager::Get().CreateFileWriter(*(Dir/TEXT("neck.raw"))));
+        if (!Sim.NeckTrace) return false;
+    }
+    TArray<uint8> Frames,CoreSamples,BeforeLimit;
+    const bool TraceMotion=Contact && Sim.Shirt && FParse::Param(FCommandLine::Get(),TEXT("TRPTraceMotionLimit"));
+    const bool TraceFit=TraceMotion || (Contact && Sim.Shirt && FParse::Param(FCommandLine::Get(),TEXT("TRPTraceLimit")));
+    const bool StaticFit=FParse::Param(FCommandLine::Get(),TEXT("TRPStaticFit"));
+    if (StaticFit && (!Motion || !Sim.Shirt || Sim.Last<90)) return false;
+    int32 Hold=0;
+    FParse::Value(FCommandLine::Get(),TEXT("TRPHoldFrames="),Hold);
+    if (Hold<0 || Hold>300 || (Hold && (!Motion || !Sim.Shirt || Sim.Last<90 || Sim.Unloaded))) return false;
+    const bool Elbow=FParse::Param(FCommandLine::Get(),TEXT("TRPAstraElbow"));
+    if (Elbow && (!StaticFit || !Contact || !Sim.Rigid || !Sim.Gravity || Hold!=120 || Sim.StepsPerFrame!=4 ||
+        !Astra::ElbowClip(Sim.MotionMatrices,Sim.ToWorld,Sim.Bones))) return false;
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPAstraTrace")))
+    {
+        if (!StaticFit || !Contact || !Sim.Rigid || !Sim.Limits.UseVirtualStart || Sim.StepsPerFrame!=4) return false;
+        Sim.AstraTrace.Reset(IFileManager::Get().CreateFileWriter(*(Dir/TEXT("astra.raw"))));
+        if (!Sim.AstraTrace) return false;
+    }
+    const int32 EndStep=(StaticFit ? 90 : Sim.Last)+Hold+(Elbow?150:0);
+    int32 TorsoMode=0;
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPAstraTorso="),TorsoMode))
+    {
+        if (!StaticFit || Elbow || !Contact || !Sim.Rigid || !Sim.Gravity || Sim.StepsPerFrame!=4 ||
+            !Sim.Limits.UseVirtualStart || Sim.Foundation.Extra || Sim.ObserveStretch) return false;
+        Sim.Torso=MakeUnique<Astra::FTorso>();
+        if (!Sim.Torso->Init(Dir,TorsoMode,Sim.Mesh,Levels,Sim.Liner.Thickness,Sim.Limits)) return false;
+    }
+    const int32 TraceEnd=TraceMotion ? EndStep : 90;
+    int32 Frequency=0;
+    if (Contact && FParse::Value(FCommandLine::Get(),TEXT("TRPCorrections="),Frequency))
+    {
+        if (!TraceMotion || !StaticFit || Sim.StepsPerFrame!=4 || Sim.Iterations!=5 ||
+            Sim.Mesh.PanelGravity.IsEmpty() || Sim.Limits.Sweep.Gap<=0 || Sim.Foundation.Extra ||
+            (Frequency!=1 && Frequency!=2 && Frequency!=4)) return false;
+        Sim.CorrectionStride=Sim.StepsPerFrame/Frequency;
+        Sim.InnerInput.Reset(IFileManager::Get().CreateFileWriter(*(Dir/TEXT("inner-in.raw"))));
+        Sim.InnerOutput.Reset(IFileManager::Get().CreateFileWriter(*(Dir/TEXT("inner-out.raw"))));
+        if (!Sim.InnerInput || !Sim.InnerOutput) return false;
+    }
+    else if (TraceFit && Sim.StepsPerFrame!=1) return false;
+    if (Contact && FParse::Value(FCommandLine::Get(),TEXT("TRPShoulderMode="),Sim.Limits.Shoulder.Mode))
+    {
+        const bool FixedStudy=StaticFit && Sim.Rigid && Sim.StepsPerFrame==4 && Sim.Limits.Virtual.Gap>0;
+        if ((!TraceMotion && !FixedStudy) || !Sim.Gravity || Sim.Foundation.Extra || Sim.Limits.Sweep.Gap<=0 ||
+            Sim.Limits.Sweep.MoveSkin || !Sim.Limits.Shoulder.Load(Dir,Sim.Start.Num())) return false;
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPObserveStretch")))
+    {
+        if (!Sim.Shirt || Sim.Couple || TraceFit || Sim.Limits.Smooth>0) return false;
+        Sim.ObserveStretch=true;
+        UE_LOG(LogTemp,Display,TEXT("TRP_OBSERVE_STRETCH contact=%d limit=off"),int(Contact));
+    }
+    TArray<FVector3f> X;
+    if (TraceFit)
+    {
+        BeforeLimit.Reserve(12*(Sim.N+Sim.Start.Num())*(TraceEnd+1));
+        UE_LOG(LogTemp,Display,TEXT("TRP_LIMIT_TRACE end=%d gravity=%d start=%d ramp=%d"),TraceEnd,
+            int(Sim.Gravity),Sim.Foundation.GravityStart,Sim.Foundation.GravityRamp);
+    }
+    Frames.Reserve(12*(Sim.N+Sim.Start.Num())*(Motion ? EndStep+1 : 37));
+    const double Begin=FPlatformTime::Seconds();
+    for (int32 Step=0; Step<=EndStep; ++Step)
+    {
+        // Keep integrating the same particles at pose 90 before the first
+        // animated frame. Motion indexing, including velocity transfer, stays intact.
+        const int32 PoseStep=Step-FMath::Clamp(Step-90,0,Hold);
+        if (Hold && (Step==90 || Step==90+Hold || Step==91+Hold))
+            UE_LOG(LogTemp,Display,TEXT("TRP_HOLD contact=%d step=%d pose=%d"),int(Contact),Step,PoseStep);
+        Sim.Limits.Shoulder.Tick=Step;
+        if (!Sim.Step(PoseStep,X))
+        {
+            UE_LOG(LogTemp,Display,TEXT("TRP_STOP contact=%d step=%d pose=%d"),int(Contact),Step,PoseStep);
+            if (Sim.Torso) Sim.Torso->Finish();
+            if (Contact && Sim.Probe.Enable && !Frames.IsEmpty())
+            {
+                if (TraceFit && Step<=TraceEnd &&
+                    !FFileHelper::SaveArrayToFile(BeforeLimit,*(Dir/TEXT("before-limit.raw")))) return false;
+                if (!FFileHelper::SaveArrayToFile(Frames,*(Dir/TEXT("partial.raw")))) return false;
+                FFileHelper::SaveStringToFile(Sim.Probe.Rows,*(Dir/TEXT("partial.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+            }
+            return false;
+        }
+        if (Sim.Limits.Shoulder.Mode)
+            Sim.Limits.Shoulder.Capture(Sim.Solver->GetParticleXsView(Sim.Cloth->GetParticleRangeId(Sim.Solver.Get())),
+                Sim.N,Sim.Limits.Sweep.Indices,Sim.Limits.Sweep.SkinFaces);
+        // Diagnostic only. FShirtLimits stores the state it received from
+        // Chaos. Compare against the same step after the material projection.
+        if (TraceFit && Step<=TraceEnd)
+        {
+            if (!Step) BeforeLimit.Append(reinterpret_cast<const uint8*>(X.GetData()),12*X.Num());
+            else
+            {
+                if (Sim.Limits.Before.Num()<X.Num()) return false;
+                for (int32 I=0; I<X.Num(); ++I)
+                {
+                    FVector3f P=Sim.Limits.Before[I];
+                    if (!Sim.ToWorld.IsEmpty()) P=FVector3f(Sim.ToWorld[PoseStep].TransformPosition(P));
+                    BeforeLimit.Append(reinterpret_cast<const uint8*>(&P),12);
+                }
+            }
+            if (Step==TraceEnd && !FFileHelper::SaveArrayToFile(BeforeLimit,*(Dir/TEXT("before-limit.raw")))) return false;
+        }
+        if (Sim.Probe.Enable && Step>0)
+            Sim.Probe.Sample(*Sim.Solver,Sim.Cloth->GetParticleRangeId(Sim.Solver.Get()),Step,Sim.Mesh,Sim.Liner.Thickness);
         if (Contact && Sim.UseCore && Step%30==0)
         {
             for (auto V:Sim.Liner.Points)
             {
-                if (!Sim.ToWorld.IsEmpty()) V=FVector3f(Sim.ToWorld[Step].TransformPosition(V));
+                if (!Sim.ToWorld.IsEmpty()) V=FVector3f(Sim.ToWorld[PoseStep].TransformPosition(V));
                 CoreSamples.Append(reinterpret_cast<const uint8*>(&V),12);
             }
         }
         if (Motion || Step%5==0) Frames.Append(reinterpret_cast<const uint8*>(X.GetData()),12*X.Num());
     }
     UE_LOG(LogTemp,Display,TEXT("TRP_WHOLE contact=%d time=%.3f"),int(Contact),FPlatformTime::Seconds()-Begin);
+    if (Sim.Torso && !Sim.Torso->Finish()) return false;
+    if (Sim.Probe.Enable && !FFileHelper::SaveStringToFile(Sim.Probe.Rows,
+        *(Dir/(Contact?TEXT("loaded.csv"):TEXT("free.csv"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return false;
     if (Sim.UseCore)
     {
         UE_LOG(LogTemp,Display,TEXT("TRP_CORE hits=%lld depth_cm=%f slide_cm=%f"),Sim.Liner.Hits,Sim.Liner.MaxDepth,Sim.Liner.MaxSlide);
@@ -657,11 +1013,16 @@ static bool WholeTrial(const FString& Dir,bool Contact,bool Motion,TConstArrayVi
             if (!FFileHelper::SaveArrayToFile(Result,*(Dir/FString::Printf(TEXT("rim%d.raw"),Ratio)))) return false;
         }
     }
+    if (Contact && Sim.ObserveStretch)
+        return FFileHelper::SaveArrayToFile(Frames,*(Dir/TEXT("unconstrained.raw")));
     return FFileHelper::SaveArrayToFile(Frames,*(Dir/(Contact?TEXT("belt.raw"):TEXT("control.raw"))));
 }
 
+bool RunTissueBench(const FString& Dir);
+
 bool RunWholeSkin(const FString& Dir)
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPTissueBench"))) return RunTissueBench(Dir);
     const bool Motion=FParse::Param(FCommandLine::Get(),TEXT("TRPMotion"));
     TArray<uint8> Levels;
     if (FParse::Param(FCommandLine::Get(),TEXT("TRPRegionalDrive")))
@@ -673,6 +1034,8 @@ bool RunWholeSkin(const FString& Dir)
         Levels=Map.Bake();
         if (!Map.Save(Dir/TEXT("applied.txt")) || !FFileHelper::SaveArrayToFile(Levels,*(Dir/TEXT("levels.bin")))) return false;
     }
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPRigidBody")))
+        return Motion && FParse::Param(FCommandLine::Get(),TEXT("TRPShirt")) && WholeTrial(Dir,true,Motion,Levels);
     return WholeTrial(Dir,false,Motion,Levels) && WholeTrial(Dir,true,Motion,Levels);
 }
 
@@ -770,6 +1133,16 @@ bool FBodyTuning::Restart()
     {
         State->Bands=Bands;
         State->UseCore=Core;
+        if (Backstop || Ordered || MassPreset || SpringPreset)
+        {
+            State->Foundation.K=SpringPreset==4?10.f:SpringPreset==3?3.f:SpringPreset?1.f:0.f;
+            State->Foundation.Diagonal=SpringPreset==2 || SpringPreset==4;
+            State->Probe.Enable=true;
+            State->Probe.Radius=Backstop?5.f:0.f;
+            State->Probe.Order=Ordered?1:0;
+            State->Probe.Floor=MassPreset?1.e-8f:.0001f;
+            State->Probe.Density=MassPreset==3?1.4f:MassPreset==2?.7f:.35f;
+        }
         State->Gravity=Gravity;
         State->Liner.Thickness=Map.BakeThickness();
         State->Liner.Slide=.1f*SlideMM;

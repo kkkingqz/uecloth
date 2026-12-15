@@ -1,0 +1,3 @@
+Base-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.5 -TRPShirtCarry=.12
+Glide-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.05 -TRPShirtCarry=.12
+Grip-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.85 -TRPShirtCarry=.12

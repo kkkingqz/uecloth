@@ -1,0 +1,11 @@
+case,stage,step,face_a,face_b,cell_a,cell_b
+Girth-E-100-sport,out,3,6910,7780,"back[26,31]","L_back[1,2]"
+Girth-E-100-sport,in,3,6910,7781,"back[26,31]","L_back[1,2]"
+Shape-E-100-sport,out,66,6848,9094,"back[26,0]","R_back[1,3]"
+Shape-E-100-sport,in,66,6848,9094,"back[26,0]","R_back[1,3]"
+Original-E-100-sport,out,59,6848,9094,"back[26,0]","R_back[1,3]"
+Original-E-100-sport,in,59,6848,9094,"back[26,0]","R_back[1,3]"
+Soft-E-100-sport,out,1,6848,9092,"back[26,0]","R_back[1,2]"
+Soft-E-100-sport,in,1,6848,9092,"back[26,0]","R_back[1,2]"
+Untangle-E-100-sport,out,59,6913,9065,"back[27,0]","R_back[0,4]"
+Untangle-E-100-sport,in,59,6913,9065,"back[27,0]","R_back[0,4]"

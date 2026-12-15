@@ -108,7 +108,7 @@ TArray<float> FBodyStiffness::BakeThickness() const
 
 void FBodyTuning::Edit(int32 Level)
 {
-    if (DepthMode) { Map.Depths[Zone]=FMath::Clamp(Level,1,15); Core=true; }
+    if (DepthMode) { Map.Depths[Zone]=FMath::Clamp(Level,1,15); if (!Backstop && !SpringPreset) Core=true; }
     else Map.Levels[Zone]=FMath::Clamp(Level,FBodyStiffness::Minimum,FBodyStiffness::Maximum);
     Baseline=false;
     Status.Reset();

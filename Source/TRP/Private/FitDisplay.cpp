@@ -153,6 +153,10 @@ bool FFitDisplay::SwitchBody(FSceneModel& M,const FString& Path)
     }
     Live.Gravity=Tuning->Gravity;
     Live.Core=Tuning->Core;
+    Live.Backstop=Tuning->Backstop;
+    Live.Ordered=Tuning->Ordered;
+    Live.MassPreset=Tuning->MassPreset;
+    Live.SpringPreset=Tuning->SpringPreset;
     Live.Response=Tuning->Response;
     Live.SlideMM=Tuning->SlideMM;
     Live.Map.Depths=Tuning->Map.Depths;
@@ -319,11 +323,42 @@ bool FFitDisplay::LoadLinks(const FString& Dir,int32 Count)
     return true;
 }
 
+bool FFitDisplay::Compare(bool Capture)
+{
+    auto& Live=*Tuning;
+    if (Live.Dirty || Live.ShowMap || Live.Frame!=Live.Target || !Live.NextBody.IsEmpty())
+    {
+        Live.Status=TEXT("Дождитесь кадра и закройте карту");
+        return false;
+    }
+    if (Capture)
+    {
+        if (ShowReference) return false;
+        Reference=Frames;
+        ReferenceFrame=Live.Frame;
+        Live.Status=TEXT("Кадр A сохранён до смены фигуры");
+    }
+    else
+    {
+        if (ReferenceFrame!=Live.Frame || Reference.Num()!=Frames.Num())
+        {
+            Live.Status=ReferenceFrame<0 ? TEXT("Сначала запомните кадр A") :
+                FString::Printf(TEXT("Вернитесь на шаг %d"),ReferenceFrame);
+            return false;
+        }
+        ShowReference=!ShowReference;
+        Rendered=INDEX_NONE;
+    }
+    Playing=false;
+    return true;
+}
+
 void FFitDisplay::UpdateReplay(const FSceneModel& M)
 {
     const int32 Frame=FMath::RoundToInt(Playhead);
     if (Frame==Rendered && (!Tuning || (Tuning->ShowMap==MapVisible && (!MapVisible || Tuning->Surface.Num()>Originals)))) return;
-    const FVector3f* Source=Frames.GetData()+(Tuning ? 0 : Frame*Stride);
+    // Preserve B's tracking point in close-up, so the camera stays put.
+    const FVector3f* Source=ShowReference?Reference.GetData():Frames.GetData()+(Tuning ? 0 : Frame*Stride);
     for (int32 I=0; I<Originals; ++I) Points[I]=FVector(Source[I]);
     for (int32 I=0; I<Links.Num(); ++I)
     {
@@ -336,7 +371,7 @@ void FFitDisplay::UpdateReplay(const FSceneModel& M)
     {
         Shirt.UpdateDisplay(Source,Points,BandStart);
         for (int32 J=0; J<3; ++J)
-            Follow[J]=(FVector(Source[Shirt.Focus[J][0]])+FVector(Source[Shirt.Focus[J][1]]))*.5;
+            if (!ShowReference) Follow[J]=(FVector(Source[Shirt.Focus[J][0]])+FVector(Source[Shirt.Focus[J][1]]))*.5;
     }
     else for (int32 J=0; J<3; ++J)
     {
@@ -351,7 +386,7 @@ void FFitDisplay::UpdateReplay(const FSceneModel& M)
             for (int32 I=0; I<Cols; ++I) Centers[R]+=FVector(Band[R*Cols+I])/Cols;
         }
         const int32 Segments=FabricSegments[J];
-        Follow[J]=Centers[Rows==SleeveRows ? 21 : 2];
+        if (!ShowReference) Follow[J]=Centers[Rows==SleeveRows ? 21 : 2];
         for (int32 R=-2; R<=Segments+2; ++R)
         {
             const int32 Side=FMath::Min(R,Segments-R);

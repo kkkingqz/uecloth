@@ -1,0 +1,1 @@
+YieldA-A-100-length10 -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.25 -TRPShirtCarry=.12 -TRPTraceMotionLimit -TRPGravity -TRPGravityStart=60 -TRPGravityRamp=30 -TRPStaticFit -TRPSweepMM=.5 -TRPSweepSkin

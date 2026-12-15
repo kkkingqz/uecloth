@@ -1,0 +1,13 @@
+case,substep,pairs,after_chaos,after_projection,first_feature,cloth_vertex_min_mm,body_vertex_min_mm,prev_midpoint_mm,prev_center_mm,skin_face,cloth_face
+Chaos-Hold-A-100-sport-fit-chaos,199,2,2,,edge_edge,2.000004,3.583548,0.607952,1.1065,2372,7701
+Chaos-Motion-A-100-sport-fit-chaos,199,2,2,,edge_edge,2.000004,3.583548,0.607952,1.1065,2372,7701
+LargerChaos-Hold-A-116-sport-fit-chaos,197,8,8,,body_vertex,1.999998,0.0,1.205997,0.452267,18983,8400
+LargerChaos-Motion-A-116-sport-fit-chaos,197,8,8,,body_vertex,1.999998,0.0,1.205997,0.452267,18983,8400
+LargerLimited-Hold-A-116-sport-fit-chaos,183,2,2,,edge_edge,2.305248,1.122662,0.309889,0.990312,2373,7701
+LargerLimited-Hold-A-116-sport-fit-projected,183,2,2,2,edge_edge,2.305248,1.122662,0.309889,0.990312,2373,7701
+LargerLimited-Motion-A-116-sport-fit-chaos,183,2,2,,edge_edge,2.305248,1.122662,0.309889,0.990312,2373,7701
+LargerLimited-Motion-A-116-sport-fit-projected,183,2,2,2,edge_edge,2.305248,1.122662,0.309889,0.990312,2373,7701
+Limited-Hold-A-100-sport-fit-chaos,18,6,6,,edge_edge,2.180278,3.216359,0.462035,0.637816,2641,9092
+Limited-Hold-A-100-sport-fit-projected,18,6,6,6,edge_edge,2.180278,3.216359,0.462035,0.637816,2641,9092
+Limited-Motion-A-100-sport-fit-chaos,18,6,6,,edge_edge,2.180278,3.216359,0.462035,0.637816,2641,9092
+Limited-Motion-A-100-sport-fit-projected,18,6,6,6,edge_edge,2.180278,3.216359,0.462035,0.637816,2641,9092

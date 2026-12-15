@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRP · Сгибание руки · Anny A</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#111a24;color:#ecf3fb;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1440px;margin:auto;padding:28px 3vw}h1{font-size:clamp(23px,3vw,38px);margin:5px 0 16px;font-weight:530;letter-spacing:-.02em}
+small,footer{font-size:14px;color:#9eb8cd}section{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0}
+article{display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{margin:0;min-width:0;background:#1a2a38;border-radius:14px;overflow:hidden;padding:15px}
+select,button{background:#273e51;border:1px solid #41617b;padding:8px 12px;font:inherit;color:inherit;border-radius:8px;max-width:100%;cursor:pointer}
+figure select{width:100%;font-weight:600}input{accent-color:#73d9c6;vertical-align:middle}
+#play{color:#12323c;background:#82ddcb;min-width:100px;font-weight:600}
+#time{flex:1;min-width:130px}#time,canvas{touch-action:none}canvas{display:block;width:100%;cursor:grab}
+output,figcaption{font-variant-numeric:tabular-nums;color:#8de4ca}figcaption{font-size:14px}footer{max-width:1060px}
+@media(max-width:740px){article{grid-template-columns:1fr}figure{padding:10px}section{gap:7px}main{padding-top:12px}}
+</style>
+<main>
+<small>TRP　 /　 ANNY A　 /　 B03 + B08</small>
+<h1>Рукав при сгибании руки</h1>
+<section>
+<select id="fit" aria-label="Рукав"><option value="sport">Узкий · 220–169 мм</option><option value="close">Обычный · 290–250 мм</option><option value="loose">Свободный · 410–370 мм</option></select>
+<select id="print" aria-label="Рисунок ткани"><option value="solid">Без рисунка</option><option value="check">Клетка</option><option value="bands">Поперечные полосы</option><option value="lines">Продольные полосы</option><option value="strain">Изменение рисунка</option></select>
+<label><input type="checkbox" id="cloth" checked> Ткань</label>
+<label><input type="checkbox" id="grid"> Сетка</label>
+<button id="reset">Вернуть ракурс</button>
+</section>
+<article>
+<figure><select id="left" aria-label="Слева"></select><canvas></canvas><figcaption></figcaption></figure>
+<figure><select id="right" aria-label="Справа"></select><canvas></canvas><figcaption></figcaption></figure>
+</article>
+<section><button id="play">Пуск</button><output id="clock"></output><input type="range" id="time" aria-label="Время" min="0" max="300" value="133"><span id="phase"></span></section>
+<section><button id="slow">Плавный сгиб</button><button id="fast">Быстрый сгиб</button><button id="rest">После движения</button><button id="external">Сравнить с Newton</button></section>
+<div id="legend" hidden><b style="color:#5ccac8">До 1%</b>　<b style="color:#f5cd6e">1–3%</b>　<b style="color:#ff985a">3–5%</b>　<b style="color:#ff5a62">Свыше 5%</b>　·　Изменение длины в наиболее затронутом направлении относительно T2</div>
+<footer>Перетащите модель для поворота. Колесо меняет масштаб, зажатое колесо перемещает обе камеры. Снимите галочку «Ткань», чтобы увидеть кожу.<br>
+T1 даёт вдавливание, T2 добавляет подъём краёв. Вариант «Только кожа» воспроизводит ткань с жёсткой руки. Варианты с поправкой меняют только отображение после расчёта T2. Newton доступен для узкого рукава на жёсткой руке.<br>
+Под каждым видом указано число пересекающихся пар треугольников в текущем кадре записи, включая скрытую ткань. Ноль не гарантирует отсутствия зазоров или дрожания. Запись 30 кадров/с, точность координат 0,01 мм.</footer>
+</main>
+<script>
+"use strict";
+const tracks={};
+/*RECORDINGS*/
+const el=id=>document.getElementById(id),time=el("time"),fit=el("fit"),play=el("play");
+const printed=Boolean(tracks["sport-spread"]);
+const live=typeof liveControls!=="undefined";
+const names=live?{T2:"696 · Расчёт",view:"348 · Расчёт",smooth:"696 · Отображение",spread:"348 · Отображение"}:printed?{T2:"T2 · До поправки",view:"Поправка ткани",smooth:"Сглаживание и поправка",spread:"Сглаживание и распределённая поправка"}:{T0:"Жёсткая рука · Chaos",T1:"T1 · Вдавливание",T2:"T2 · Исходная запись",D2:"Только кожа · Жёсткая опора",view:"T2 · Поправка ткани",smooth:"T2 · Сглаживание и поправка",Newton:"Жёсткая рука · Newton"};
+const views=Array.from(document.querySelectorAll("canvas"));
+const W=780,H=536;
+if(printed){
+  document.querySelector("h1").textContent="Как меняется рисунок на локте";
+  document.title="TRP · Рисунок ткани · Anny A";
+  el("print").value="check";
+  el("external").textContent="Локоть крупно";
+  document.querySelector("footer").textContent="Все варианты используют одну запись T2 для выбранного рукава. Координаты рисунка закреплены на ткани. Распределённая поправка смягчает переход между соседними точками. Карта показывает дополнительное искажение после поправки, без исходного растяжения при посадке. Счётчик пересечений рассчитан по координатам просмотра. Потяните модель для поворота, колесо меняет масштаб, зажатое колесо перемещает камеру.";
+}else el("print").querySelector('[value="strain"]').disabled=true;
+if(live){
+  document.querySelector("h1").textContent="Сгибание руки · 696 и 348 узлов";
+  document.title="TRP · Управляемая поверхность · Anny A";
+  document.querySelector("footer").textContent="Две независимые записи Chaos с разным числом управляющих узлов. Контактная сетка руки всегда содержит 696 вершин. Карта показывает искажение рисунка при отображении относительно своего расчёта T2. Поверните мышью, приблизьте колесом, перемещайте зажатым колесом.";
+}
+let yaw=0,pitch=0,zoom=1,panX=0,panY=0;
+function options(id,choice){
+  const list=el(id);
+  list.innerHTML="";
+  for(const key of Object.keys(names)){
+    if(key==="Newton"&&fit.value!=="sport")continue;
+    list.add(new Option(names[key],key))
+  }
+  list.value=choice==="Newton"&&fit.value!=="sport"?"T0":choice
+}
+function frame(key,t){
+  const len=meta[key].n*8,raw=atob(tracks[key].slice(t*len,(t+1)*len));
+  const data=new Uint8Array(raw.length);
+  for(let i=0;i<data.length;i++)data[i]=raw.charCodeAt(i);
+  return new Int16Array(data.buffer)
+}
+const topology=new Map();
+function faces(n,skin){
+  if(topology.has(n))return topology.get(n);
+  const result=[];
+  for(let i=0;i<n;i++){
+    if(i>=skin-24&&i<skin||i>=n-24)continue;
+    const j=i%24===23?i-23:i+1;
+    result.push([i,j,j+24],[i,j+24,i+24])
+  }
+  topology.set(n,result);return result
+}
+// The seam closes at 24 samples. Each pattern repeats an integer
+// number of times around the arm, including the 23-to-0 triangles.
+const ink=[32,60,94],ocean=[44,118,145],cream=[246,231,192],rust=[234,117,67],blue=[53,168,171];
+function clothColor(pattern,u,v){
+  const a=((u%4)+4)%4,b=((v%3)+3)%3;
+  if(pattern==="bands")return b<1.2?ink:b<1.55?rust:cream;
+  if(pattern==="lines")return a<1.7?ink:a<2.1?rust:cream;
+  if(pattern!=="check")return blue;
+  if(Math.abs(a-2)<.12||Math.abs(b-1.5)<.09)return rust;
+  if(Math.abs(a-3.5)<.07||Math.abs(b-2.6)<.06)return cream;
+  return a<1.45&&b<1.08?ink:a<1.45||b<1.08?ocean:cream
+}
+function render(view,key,t){
+  const info=meta[key],a=frame(key,t),skin=info.n-504,n=el("cloth").checked?info.n:skin;
+  const ctx=view.getContext("2d"), img=ctx.createImageData(W,H),rgba=img.data;
+  const zbuf=new Float32Array(W*H).fill(-1e6),p=[];
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const scale=zoom*1.62;
+  for(let i=0;i<n;i++){
+    const x=a[i*3]*.01-62,y=a[i*3+1]*.01,z=a[i*3+2]*.01+32;
+    const s=.8660254*z+.5*x,v=.5*z-.8660254*x;
+    const u=s*cy-y*sy,w=-y*cy-s*sy;
+    p.push([W/2+panX+scale*u,H/2+panY+scale*(v*cp-w*sp),w*cp+v*sp,0,0,0,0])
+  }
+  const mesh=faces(n,skin);
+  for(const [i,j,k] of mesh){
+    const u=p[i],v=p[j],w=p[k],x=(v[0]-u[0])/scale,y=(v[1]-u[1])/scale,z=v[2]-u[2],
+          X=(w[0]-u[0])/scale,Y=(w[1]-u[1])/scale,Z=w[2]-u[2];
+    for(const q of [u,v,w]){q[3]+=y*Z-z*Y;q[4]+=z*X-x*Z;q[5]+=x*Y-y*X}
+  }
+  for(const v of p){
+    const len=Math.hypot(v[3],v[4],v[5])||1;
+    v[6]=.45+.69*Math.max(0,(-.32*v[3]-.54*v[4]+.77*v[5])/len)
+  }
+  const wire=el("grid").checked,pattern=el("print").value;
+  const field=pattern==="strain"&&info.strain?atob(info.strain.slice(1280*t,1280*(t+1))):null;
+  let clothFace=0;
+  for(const [i,j,k] of mesh){
+    const u=p[i],v=p[j],w=p[k],x=v[0]-u[0],y=v[1]-u[1],X=w[0]-u[0],Y=w[1]-u[1],det=x*Y-X*y;
+    const garment=i>=skin;
+    const amount=garment&&field?field.charCodeAt(clothFace):0;
+    if(garment)clothFace++;
+    if(Math.abs(det)<.001)continue;
+    const heat=amount<=10?[82,194,193]:amount<=30?[248,200,97]:amount<=50?[255,139,73]:[252,63,76];
+    const column=i%24,row=Math.floor((i-skin)/24),second=k===i+24;
+    const skinColor=[226,167,135];
+    // Material coordinates are affine on each triangle in this orthographic view.
+    const duX=(Y-(second?0:y))*.25/det, duY=(-X+(second?0:x))*.25/det;
+    const dvX=((second?Y:0)-y)*.25/det, dvY=(-(second?X:0)+x)*.25/det;
+    const x0=Math.max(0,Math.floor(Math.min(u[0],v[0],w[0]))),x1=Math.min(W-1,Math.ceil(Math.max(u[0],v[0],w[0]))),
+          y0=Math.max(0,Math.floor(Math.min(u[1],v[1],w[1]))),y1=Math.min(H-1,Math.ceil(Math.max(u[1],v[1],w[1])));
+    for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++){
+      const dx=c-u[0],dy=r-u[1],b=(dx*Y-dy*X)/det,d=(dy*x-dx*y)/det,e=1-b-d,small=Math.min(b,d,e);
+      if(small<-.000001)continue;
+      const h=r*W+c,z=e*u[2]+b*v[2]+d*w[2];
+      if(z<zbuf[h])continue;
+      zbuf[h]=z;
+      const light=(e*u[6]+b*v[6]+d*w[6])*(wire&&small<.031?.55:1);
+      if(garment&&pattern!=="strain"&&pattern!=="solid"){
+        const su=column+b+(second?0:d),sv=row+d+(second?b:0);
+        const c0=clothColor(pattern,su-duX-duY,sv-dvX-dvY),c1=clothColor(pattern,su+duX-duY,sv+dvX-dvY);
+        const c2=clothColor(pattern,su-duX+duY,sv-dvX+dvY),c3=clothColor(pattern,su+duX+duY,sv+dvX+dvY);
+        for(let f=0;f<3;f++)rgba[4*h+f]=(c0[f]+c1[f]+c2[f]+c3[f])*.25*light
+      }else{
+        const rgb=!garment?skinColor:pattern==="strain"?heat:blue;
+        for(let f=0;f<3;f++)rgba[4*h+f]=rgb[f]*light
+      }
+      rgba[4*h+3]=255
+    }
+  }
+  ctx.putImageData(img,0,0);
+  const label=view.nextElementSibling;
+  label.style.color=info.cross[t]||info.fold[t]?"#ffb184":"#8de4ca";
+  label.textContent="Ткань и кожа　"+info.cross[t]+"　 ·　 Самопересечения ткани　"+info.fold[t]+(printed?"　 ·　Пик "+(info.peak?info.peak[t]:0).toFixed(1)+"%":"")
+}
+function draw(){
+  const t=Number(time.value);
+  el("legend").hidden=el("print").value!=="strain";
+  el("clock").textContent=(t/30).toFixed(2)+" с";
+  el("phase").textContent=t<20?"Посадка":t<30?"Покой":t<105?"Плавный сгиб и возврат":t<120?"Покой":t<148?"Быстрый сгиб и возврат":"Восстановление";
+  views.forEach((v,i)=>render(v,fit.value+"-"+el(i?"right":"left").value,t))
+}
+let start=null,previous=-1,id=0;
+function stop(){start=null;cancelAnimationFrame(id);play.textContent="Пуск"}
+function animate(now){
+  if(start===null)return;
+  const tick=Math.max(0,Math.min(300,Math.floor((now-start)*.03)));
+  if(tick!==previous){time.value=tick;draw();previous=tick}
+  if(tick<300)id=requestAnimationFrame(animate);else stop()
+}
+play.onclick=()=>{
+  if(start!==null)return stop();
+  previous=-1;start=performance.now()-(time.value>=300?0:time.value/30*1000);
+  play.textContent="Пауза";id=requestAnimationFrame(animate)
+};
+fit.oninput=()=>{for(const k of ["left","right"])options(k,el(k).value);draw()};
+time.oninput=()=>{stop();draw()};
+for(const key of ["left","right","grid","cloth","print"])el(key).oninput=draw;
+for(const [key,t] of [["slow",66],["fast",133],["rest",264]])el(key).onclick=()=>{stop();time.value=t;draw()};
+el("external").onclick=()=>{stop();fit.value="sport";options("left","T0");options("right","Newton");time.value=133;draw()};
+el("reset").onclick=()=>{yaw=pitch=panX=panY=0;zoom=1;draw()};
+for(const view of views){
+  view.width=W;view.height=H;
+  let first;
+  view.onpointerdown=e=>{
+    e.preventDefault();first=[e.clientX,e.clientY,yaw,pitch,panX,panY,e.button];view.setPointerCapture(e.pointerId)
+  };
+  view.onpointermove=e=>{
+    if(!view.hasPointerCapture(e.pointerId))return;
+    const dx=e.clientX-first[0],dy=e.clientY-first[1];
+    if(first[6]===1){panX=first[4]+dx*W/view.clientWidth;panY=first[5]+dy*W/view.clientWidth}
+    else{yaw=first[2]+dx*.01;pitch=first[3]-dy*.01}
+    draw()
+  };
+  view.addEventListener("wheel",e=>{
+    e.preventDefault();const next=zoom*Math.exp(-e.deltaY*.001);
+    if(next>0&&Number.isFinite(next))zoom=next;draw()
+  },{passive:false})
+}
+options("left",printed?"smooth":"T2");options("right",printed?"spread":"smooth");
+if(printed){
+  el("external").onclick=()=>{stop();time.value=93;pitch=1.08;yaw=0;zoom=2.65;panX=125;panY=-101;draw()};
+  el("external").onclick()
+}else draw();
+</script></html>

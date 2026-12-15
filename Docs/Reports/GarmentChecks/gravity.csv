@@ -1,0 +1,5 @@
+case,body,mode,last,failed,first_pre,first_post,cross_frames,pre_at_first,self_frames,new_skin_frames,projection_skin_frames,projection_skin_pairs,max_saved_ratio,over,rejected_ratio,first_any,combined_ok,drop_mm,max_skin_push_mm,input_sha256,cloth_sha256,skin_g,cloth_g
+Mask0-A-100-length10,A,Mask0,90,,,,0,,0,1,0,0,0.9999975,0,,75,0,-1.345,0.0,2c3064fb35acec4495791d0614d699794a5b90f104adae51f84f15b1f6aec26c,14a7e6f08afa5a81f790b5f544897eb2304c4734a206c67e554b421f3b3fd430,0,0
+Mask1-A-100-length10,A,Mask1,90,,81,71,20,0,0,11,0,0,0.999999,0,,71,0,23.249,0.0,2c3064fb35acec4495791d0614d699794a5b90f104adae51f84f15b1f6aec26c,def91feac56493d66ff885f3421a8c1f0d2d2680860473322962ab902c13d44a,0,1
+Mask2-A-100-length10,A,Mask2,90,,,,0,,0,0,0,0,0.9999976,0,,,1,-0.117,0.0,2c3064fb35acec4495791d0614d699794a5b90f104adae51f84f15b1f6aec26c,ef206c014f8051c18e624d4d014036099cffb711c1e7dfc69ad847e5b9308730,1,0
+Mask3-A-100-length10,A,Mask3,90,,81,71,20,0,0,10,0,0,0.9999976,0,,71,0,23.826,0.0,2c3064fb35acec4495791d0614d699794a5b90f104adae51f84f15b1f6aec26c,9ac21ed0401694d4cdd3a5d92813287b81e40f480bc9bf04c4244c20a7d4456d,1,1

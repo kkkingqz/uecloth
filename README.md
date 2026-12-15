@@ -2,6 +2,10 @@
 
 [Действующий план исследования одежды · Посадка, кэш и движение в игре](Tasks/GarmentRuntimePlan.md)
 
+[Сводный отчёт о проекте на 15 декабря 2026 года](Docs/Reports/ProjectStatus-2026-12-15/README.md) · [PDF с иллюстрациями, 17 страниц](Docs/Reports/ProjectStatus-2026-12-15/TRP-2026-12-15.pdf)
+
+[История исследования одежды R0–R5](Tasks/GarmentArchitecture.md) · [348 узлов руки, кофта и пояс](Docs/Reports/LiveCollider/README.md) · [Рисунок рукава и удержание кофты](Docs/Reports/PrintedSleeve/README.md) · [Сгибание руки и отображение ткани](Docs/Reports/ElbowMotion/README.md) · [Первые результаты на кинематическом теле](Docs/Reports/GarmentArchitecture/README.md) · [Посадка по основе и утку, T1](Docs/Reports/DirectionalFit/README.md)
+
 Техническое исследование персонажей, одежды, физики и движения. Этап G0 проверяет автоматизацию на Linux. В проекте есть проверка запуска G0-02 и [эксперимент с падением куба G0-05](Experiments/G0-05/README.md) на базе C++ плагина TRPDrop.
 
 [План](Docs/Plan/TRP_Plan.md) · [Что уже проверено](Docs/Reports/Progress.md) · [Проверки G0](Docs/Plan/TRP_D_Agents.md) · [Среда](Docs/Decisions/001-g0.md) · [Запуск](Docs/Reports/G0-01-02.md) · [Результаты падения](Docs/Reports/G0-03-05.md)
@@ -27,6 +31,26 @@
 [Этап А. Посадка кофты на пяти фигурах](Docs/Reports/GarmentStageA.md) · [Этап Б. Возврат объёма и скольжение кожи](Docs/Reports/GarmentStageB.md) · [Демосцена с манжетой](Experiments/CuffResponse/README.md)
 
 [Совместная проверка А и Б на Anny A–E](Docs/Reports/CombinedFit/README.md) · [Общая демосцена с кофтой, манжетами и картами тела](Experiments/CombinedFit/README.md)
+
+[Backstop, масса слоёв, пружины и контакт на Anny](Docs/Reports/TissuePhysics/README.md) · [Локальные проверки физики и сравнение A/B](Experiments/TissuePhysics/README.md)
+
+[Пружины кожи Anny A и нагрузка на плечи](Docs/Reports/AnnySprings/README.md) · [Повторение опытов](Experiments/AnnySprings/README.md)
+
+[Скольжение рукава и низа кофты](Docs/Reports/GarmentSliding/README.md) · [Сравнение траекторий](Docs/Reports/GarmentSliding/comparison.html)
+
+[Нагрузка на горловину и четыре размера на Anny A–E](Docs/Reports/SlidingGravity/README.md) · [Повторение серии](Experiments/SlidingGravity/README.md)
+
+[Контакт кожи и ограничение растяжения при нагрузке на горловину](Docs/Reports/NecklineContact/README.md) · [Повторение 12 опытов](Experiments/NecklineContact/README.md)
+
+[Частота коррекции растяжения](Docs/Reports/CorrectionRate/README.md) · [Проколы по подшагам](Docs/Reports/CorrectionRate/comparison.html)
+
+[Раздельный вес рукавов и лифа](Docs/Reports/PanelGravity/README.md) · [Графики нагрузки](Docs/Reports/PanelGravity/comparison.html)
+
+[Поддержка на плечах под полным весом](Docs/Reports/ShoulderSupport/README.md) · [Сравнение опор](Docs/Reports/ShoulderSupport/contact.html)
+
+[Полный вес кофты и фиксированный шаг рукава](Docs/Reports/LoadedShirt/README.md) · [Сравнение по шагам](Docs/Reports/LoadedShirt/comparison.html)
+
+[Восемь проверок физики одежды](Docs/Reports/GarmentChecks/README.md) · [Проверки по шагам](Docs/Reports/GarmentChecks/steps.html)
 
 ## Сборка и проверка на хосте
 

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRP · Предплечье Anny A</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101922;color:#f2f7ff;font:16px/1.4 system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding:4vh 3vw}small,footer{color:#9aafbf;font-size:14px}h1{margin:.3em 0 .75em;font-weight:550;font-size:clamp(22px,3.2vw,40px)}
+section{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:20px 0}
+button,select{color:inherit;background:#213646;border:1px solid #426077;border-radius:8px;padding:9px 16px;font:inherit}
+button{background:#92e3cd;color:#163444;min-width:100px;font-weight:600;cursor:pointer}
+input{accent-color:#64dabb;vertical-align:middle}#time{flex:1;min-width:140px}output{font-variant-numeric:tabular-nums;color:#92e3cd}
+article{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+figure{margin:0;overflow:hidden;background:#182634;border-radius:15px;padding-top:15px}b{padding:0 17px;font-size:18px;font-weight:550}
+canvas{display:block;width:100%;touch-action:none;cursor:grab}figcaption{padding:0 17px 17px;color:#aac3d2;font-size:14px;font-variant-numeric:tabular-nums}
+@media(max-width:850px){article{grid-template-columns:1fr}figure{max-width:530px;width:100%;margin:auto}section{gap:10px}}
+</style>
+<main>
+<small>TRP　/　R2　 ·　 ANNY A　 /　 CHAOS CLOTH</small>
+<h1>Как манжета меняет форму предплечья</h1>
+<section><label>Обхват манжеты　<select id="size"><option>169 мм</option><option>180 мм</option><option>200 мм</option></select></label>
+<label><input type="checkbox" id="cuff" checked> Ткань</label>
+<label><input type="checkbox" id="outline"> Исходный контур</label>
+<label>Поворот <input type="range" min="-180" max="180" value="0" id="angle"></label></section>
+<article>
+<figure><b>Жёсткая опора</b><canvas></canvas><figcaption></figcaption></figure>
+<figure><b>Вдавливание</b><canvas></canvas><figcaption></figcaption></figure>
+<figure><b>Вдавливание и подъём краёв</b><canvas></canvas><figcaption></figcaption></figure>
+</article>
+<section><button id="play">Пуск</button><output id="readout"></output><input id="time" type="range" aria-label="Время" min="0" max="150" value="90"><span id="stage"></span></section>
+<footer>Слева запястье, справа локоть. Перетащите модель для поворота. Снимите галочку «Ткань», чтобы увидеть поверхность под манжетой.<br>
+Записаны пять секунд без гравитации. Показаны 30 кадров/с из 240 шагов/с. Под каждой моделью указаны максимальные смещения кожи относительно исходной формы в этом кадре. Масштаб смещений 1∶1.</footer>
+</main>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), time=el("time"), angle=el("angle"), play=el("play");
+const bytes=Uint8Array.from(atob("DATA_HERE"),x=>x.charCodeAt(0));
+const data=new Int16Array(bytes.buffer), views=Array.from(document.querySelectorAll("canvas"));
+const W=672,H=446,S=4.85, N=576;
+function frame(run,index){return data.subarray((151*run+index)*N*3,(151*run+index+1)*N*3)}
+function render(view,run,t,theta,cover,contour){
+  const a=frame(run,t), ref=frame(run,0), sn=Math.sin(theta),cs=Math.cos(theta);
+  const ctx=view.getContext("2d"), img=ctx.createImageData(W,H), rgba=img.data;
+  const zbuf=new Float32Array(W*H).fill(-1e6), p=[], orig=[];
+  let deepest=0,highest=0;
+  function point(arr,i){
+    const x=arr[i*3]*.01,y=arr[i*3+1]*.01,z=arr[i*3+2]*.01;
+    return [W/2+S*z,H/2-S*(cs*x+sn*y),cs*y-sn*x,0,0,0]
+  }
+  for(let i=0;i<(cover?N:416);i++){
+    p.push(point(a,i));
+    if(i<416){
+      orig.push(point(ref,i));
+      const r=x=>Math.hypot(x[3*i],x[3*i+1])*.01;
+      deepest=Math.max(deepest,r(ref)-r(a)); highest=Math.max(highest,r(a)-r(ref))
+    }
+  }
+  const faces=[];
+  for(let i=0;i<p.length;i++){
+    if(i>=384&&i<416||i>=544)continue;
+    const j=i%32===31?i-31:i+1;
+    faces.push([i,j,j+32],[i,j+32,i+32])
+  }
+  for(const [i,j,k] of faces){
+    const u=p[i],v=p[j],w=p[k],x=(v[0]-u[0])/S,y=(v[1]-u[1])/S,z=v[2]-u[2],
+      X=(w[0]-u[0])/S,Y=(w[1]-u[1])/S,Z=w[2]-u[2];
+    for(const q of [u,v,w]){q[3]+=y*Z-z*Y;q[4]+=z*X-x*Z;q[5]+=x*Y-y*X}
+  }
+  for(const v of p){
+    const len=Math.hypot(v[3],v[4],v[5])||1;
+    v[6]=.48+.61*Math.max(0,(.28*v[3]+.56*v[4]-.78*v[5])/len)
+  }
+  for(const [i,j,k] of faces){
+    const u=p[i],v=p[j],w=p[k],x=v[0]-u[0],y=v[1]-u[1],X=w[0]-u[0],Y=w[1]-u[1],det=x*Y-X*y;
+    if(Math.abs(det)<.001)continue;
+    const rgb=i<416?[227,169,137]:[56,163,169];
+    const x0=Math.max(0,Math.floor(Math.min(u[0],v[0],w[0]))),x1=Math.min(W-1,Math.ceil(Math.max(u[0],v[0],w[0]))),
+          y0=Math.max(0,Math.floor(Math.min(u[1],v[1],w[1]))),y1=Math.min(H-1,Math.ceil(Math.max(u[1],v[1],w[1])));
+    for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++){
+      const dx=c-u[0],dy=r-u[1],b=(dx*Y-dy*X)/det,d=(dy*x-dx*y)/det,e=1-b-d;
+      if(Math.min(b,d,e)<-1e-6)continue;
+      const h=r*W+c,z=e*u[2]+b*v[2]+d*w[2];
+      if(z<zbuf[h])continue;
+      zbuf[h]=z;
+      const light=e*u[6]+b*v[6]+d*w[6];
+      for(let f=0;f<3;f++)rgba[4*h+f]=rgb[f]*light;
+      rgba[4*h+3]=255;
+    }
+  }
+  ctx.putImageData(img,0,0);
+  if(contour){
+    ctx.setLineDash([7,5]);ctx.lineWidth=2;ctx.strokeStyle="#fff4d6";
+    for(const op of [Math.min,Math.max]){
+      ctx.beginPath();
+      for(let r=0;r<13;r++){
+        const q=orig.slice(32*r,32*(r+1));
+        ctx.lineTo(q[0][0],op(...q.map(v=>v[1])))
+      }
+      ctx.stroke()
+    }
+  }
+  view.nextElementSibling.textContent="Внутрь "+deepest.toFixed(2)+" мм　·　Наружу "+highest.toFixed(2)+" мм"
+}
+function draw(){
+  const t=Number(time.value);
+  el("readout").textContent=(t/30).toFixed(2)+" с";
+  el("stage").textContent=t<30?"Затягивание":t<=90?"Удержание":t<120?"Ослабление":"Восстановление";
+  views.forEach((v,i)=>render(v,el("size").selectedIndex*3+i,t,Number(angle.value)*Math.PI/180,el("cuff").checked,el("outline").checked))
+}
+let start=null,previous=-1;
+function animate(now){
+  if(start===null)return;
+  const tick=Math.min(150,Math.floor((now-start)*.03));
+  if(tick!==previous){time.value=tick;draw();previous=tick}
+  if(tick<150)requestAnimationFrame(animate);else stop()
+}
+function stop(){start=null;play.textContent="Пуск"}
+play.onclick=()=>{
+  if(start!==null)return stop();
+  previous=-1;
+  start=performance.now()-(time.value>=150?0:time.value/30*1000);
+  play.textContent="Пауза";requestAnimationFrame(animate)
+};
+time.oninput=()=>{stop();draw()};
+for(const id of ["size","angle","cuff","outline"])el(id).oninput=draw;
+for(const view of views){
+  view.width=W;view.height=H;
+  let first;
+  view.onpointerdown=e=>{first=[e.clientY,Number(angle.value)];view.setPointerCapture(e.pointerId)};
+  view.onpointermove=e=>{
+    if(!view.hasPointerCapture(e.pointerId))return;
+    angle.value=((first[1]+(e.clientY-first[0])*1.5+3780)%360)-180;draw()
+  }
+}
+draw();
+</script>
+</html>

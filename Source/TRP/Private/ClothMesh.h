@@ -30,6 +30,10 @@ struct FMesh final : Chaos::FClothingSimulationMesh
     TConstArrayView<FVector3f> GetMorphTargetPositionDeltas(int32, int32) const override { return Deltas; }
     TConstArrayView<FVector3f> GetMorphTargetTangentZDeltas(int32, int32) const override { return NormalDeltas; }
     TArray<float> Limits, Drive, RegionalDrive;
+    TArray<float> StopDistance, StopRadius, MassWeights, PanelGravity;
+    TArray<int32> LayerOrder;
+    TSharedPtr<FManagedArrayCollection> SpringData;
+    TSharedPtr<const FManagedArrayCollection> GetManagedArrayCollection(int32) const override { return SpringData; }
     TArray<FClothVertBoneData> Bones;
     TArray<int32> Map{0};
     TArray<FTransform> Transforms{FTransform::Identity};
@@ -86,12 +90,36 @@ struct FMesh final : Chaos::FClothingSimulationMesh
     TConstArrayView<uint32> GetIndices(int32 LODIndex) const override { return Indices; }
     TConstArrayView<uint32> GetPatternIndices(int32 LODIndex) const override { return {}; }
     TConstArrayView<uint32> GetPatternToWeldedIndices(int32 LODIndex) const override { return {}; }
-    TArray<FName> GetWeightMapNames(int32 LODIndex) const override { return {TEXT("MaxDistance"), TEXT("AnimDriveStiffness"), TEXT("EdgeStiffness"), TEXT("AreaStiffness"), TEXT("BendingStiffness"), TEXT("AnimDriveDamping")}; }
-    TMap<FString, int32> GetWeightMapIndices(int32 LODIndex) const override { return {{TEXT("MaxDistance"), 0}, {TEXT("AnimDriveStiffness"), 1}, {TEXT("EdgeStiffness"), 2}, {TEXT("AreaStiffness"), 3}, {TEXT("BendingStiffness"), 4}, {TEXT("AnimDriveDamping"), 5}}; }
-    TArray<TConstArrayView<float>> GetWeightMaps(int32 LODIndex) const override { return {Limits, RegionalDrive.IsEmpty() ? Drive : RegionalDrive, Drive, Drive, Drive, Drive}; }
+    TArray<FName> GetWeightMapNames(int32 LODIndex) const override
+    {
+        TArray<FName> Maps={TEXT("MaxDistance"), TEXT("AnimDriveStiffness"), TEXT("EdgeStiffness"), TEXT("AreaStiffness"), TEXT("BendingStiffness"), TEXT("AnimDriveDamping"), TEXT("BackstopDistance"), TEXT("BackstopRadius"), TEXT("MassValue")};
+        if (!PanelGravity.IsEmpty()) Maps.Add(TEXT("TRPPanelGravity"));
+        return Maps;
+    }
+    TMap<FString, int32> GetWeightMapIndices(int32 LODIndex) const override
+    {
+        TMap<FString, int32> Maps={{TEXT("MaxDistance"), 0}, {TEXT("AnimDriveStiffness"), 1}, {TEXT("EdgeStiffness"), 2}, {TEXT("AreaStiffness"), 3}, {TEXT("BendingStiffness"), 4}, {TEXT("AnimDriveDamping"), 5}, {TEXT("BackstopDistance"), 6}, {TEXT("BackstopRadius"), 7}, {TEXT("MassValue"), 8}};
+        if (!PanelGravity.IsEmpty()) Maps.Add(TEXT("TRPPanelGravity"),9);
+        return Maps;
+    }
+    TArray<TConstArrayView<float>> GetWeightMaps(int32 LODIndex) const override
+    {
+        TArray<TConstArrayView<float>> Maps={Limits, RegionalDrive.IsEmpty() ? Drive : RegionalDrive, Drive, Drive, Drive, Drive, StopDistance, StopRadius, MassWeights.IsEmpty() ? Drive : MassWeights};
+        if (!PanelGravity.IsEmpty()) Maps.Add(PanelGravity);
+        return Maps;
+    }
     TMap<FString, const TSet<int32>*> GetVertexSets(int32 LODIndex) const override { return {}; }
-    TMap<FString, const TSet<int32>*> GetFaceSets(int32 LODIndex) const override { return {}; }
-    TMap<FString, TConstArrayView<int32>> GetFaceIntMaps(int32 LODIndex) const override { return {}; }
+    TSet<int32> DisabledFaces;
+    TMap<FString, const TSet<int32>*> GetFaceSets(int32 LODIndex) const override
+    {
+        if (DisabledFaces.IsEmpty()) return {};
+        return {{TEXT("SelfCollisionDisabledFaces"), &DisabledFaces}};
+    }
+    TMap<FString, TConstArrayView<int32>> GetFaceIntMaps(int32 LODIndex) const override
+    {
+        if (LayerOrder.IsEmpty()) return {};
+        return {{TEXT("SelfCollisionLayers"), LayerOrder}};
+    }
     TArray<TConstArrayView<TTuple<int32, int32, float>>> GetTethers(int32 LODIndex, bool bUseGeodesicTethers) const override { return {}; }
     int32 GetReferenceBoneIndex() const override { return 0; }
     FTransform GetReferenceBoneTransform() const override { return FTransform::Identity; }

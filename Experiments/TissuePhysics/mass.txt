@@ -1,0 +1,4 @@
+Floor-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001
+Mass-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=1.4
+Gravity-A-100-sport -TRPTissueProbe -TRPGravity
+LightGravity-A-100-sport -TRPTissueProbe -TRPGravity -TRPMassFloor=.00000001

@@ -24,7 +24,7 @@ int main(int argc,char** argv) {
     file=fopen(argv[1],"rb");
     if(!file || fseek(file,0,SEEK_END)) return 1;
     int frames=ftell(file)/(stride*4);
-    if(frames<1 || frames>721) return 1;
+    if(frames<1 || frames>1560) return 1;
     rewind(file);
     vector<float> trace(frames*stride);
     if(fread(trace.data(),4,trace.size(),file)!=trace.size() || fgetc(file)!=EOF) return 1;

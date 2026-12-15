@@ -1,0 +1,3 @@
+Radial-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPSpringK=1
+Angled-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPSpringK=1 -TRPDiagonal
+RadialStop-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPSpringK=1 -TRPStopRadius=5

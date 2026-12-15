@@ -12,3 +12,5 @@ Artifacts/
 __pycache__/
 
 .venv-anny/
+
+.venv-newton/

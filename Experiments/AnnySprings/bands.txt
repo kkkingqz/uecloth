@@ -1,0 +1,8 @@
+BandsRadial -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPSpringK=1
+BandsAngled -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPSpringK=1 -TRPDiagonal
+BandsFree -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1
+BandsStop -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPStopRadius=5
+BandsTriple -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPSpringK=3
+BandsRadialStop -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPSpringK=1 -TRPStopRadius=5
+BandsAngledStop -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPSpringK=1 -TRPDiagonal -TRPStopRadius=5
+BandsFirm -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPSpringK=10 -TRPDiagonal -TRPStopRadius=5

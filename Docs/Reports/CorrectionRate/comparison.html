@@ -1,0 +1,387 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRP · Частота коррекции</title>
+<style>
+body{background:#10232c;color:#ebf4f2;max-width:1060px;margin:3em auto;padding:0 16px;font:16px/1.5 system-ui}
+p{color:#bfd0d6;max-width:82ch}h1{line-height:1.08}details{border-top:1px solid #34505a;padding:.8em 0}
+summary{font-size:1.2em;cursor:pointer}section{overflow-x:auto}svg{display:block;width:100%;min-width:755px}
+text{font-size:14px;fill:#dbe6ea}span{white-space:nowrap;margin-right:1.5em}aside{background:#10232c;position:sticky;top:0;padding:14px 0}
+</style><h1>Ограничение растяжения · 240 подшагов в секунду</h1>
+<p>От начала набора веса до остановки расчёта. Вертикальная линия отмечает полный вес на шаге 90. Цифры справа показывают максимум превышения у горловины перед коррекцией на шаге 80 и число принятых подшагов с проколами за всю запись.</p>
+<aside><span style="color:#63cbbb">■ Нет пересечения с кожей</span><span style="color:#ffaf49">■ Есть прокол</span><span style="color:#ff718c">× Остановка</span></aside>
+<details open><summary>Вес всей кофты</summary><section><svg viewBox="0 0 1000 400">
+<text x="183.0" y="25" text-anchor="middle">60</text><path d="M183.0 38V385" stroke="#38515d"/>
+<text x="234.0" y="25" text-anchor="middle">70</text><path d="M234.0 38V385" stroke="#38515d"/>
+<text x="285.0" y="25" text-anchor="middle">80</text><path d="M285.0 38V385" stroke="#38515d"/>
+<text x="336.0" y="25" text-anchor="middle">90</text><path d="M336.0 38V385" stroke="#38515d"/>
+<text x="387.0" y="25" text-anchor="middle">100</text><path d="M387.0 38V385" stroke="#38515d"/>
+<text x="438.0" y="25" text-anchor="middle">110</text><path d="M438.0 38V385" stroke="#38515d"/>
+<text x="489.0" y="25" text-anchor="middle">120</text><path d="M489.0 38V385" stroke="#38515d"/>
+<text x="540.0" y="25" text-anchor="middle">130</text><path d="M540.0 38V385" stroke="#38515d"/>
+<text x="591.0" y="25" text-anchor="middle">140</text><path d="M591.0 38V385" stroke="#38515d"/>
+<text x="642.0" y="25" text-anchor="middle">150</text><path d="M642.0 38V385" stroke="#38515d"/>
+<text x="693.0" y="25" text-anchor="middle">160</text><path d="M693.0 38V385" stroke="#38515d"/>
+<text x="744.0" y="25" text-anchor="middle">170</text><path d="M744.0 38V385" stroke="#38515d"/>
+<text x="795.0" y="25" text-anchor="middle">180</text><path d="M795.0 38V385" stroke="#38515d"/>
+<text x="10" y="25">Режим</text><text x="820" y="25">Горловина</text><text x="928" y="25">Проколы</text>
+<text x="10" y="63">A · Контроль</text>
+        <path d="M183 58H402.29999999999995" stroke="#8195a1" stroke-width="14"/>
+        <text x="835" y="63">19.0 %</text><text x="950" y="63">—</text>
+<path d="M398.29999999999995 49l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="104">A · 1 коррекция</text>
+        <path d="M183 99H325.79999999999995" stroke="#63cbbb" stroke-width="14"/>
+        <text x="835" y="104">26.0 %</text><text x="950" y="104">0</text>
+<path d="M321.79999999999995 90l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="145">A · 2 коррекции</text>
+        <path d="M183 140H402.29999999999995" stroke="#63cbbb" stroke-width="14"/>
+        <text x="835" y="145">14.5 %</text><text x="950" y="145">4</text>
+<rect x="395.925" y="131" width="1.5" height="18" fill="#ffaf49"><title>Кадр 102 · подшаг 4 · пар 6</title></rect>
+<rect x="397.20000000000005" y="131" width="1.5" height="18" fill="#ffaf49"><title>Кадр 103 · подшаг 1 · пар 6</title></rect>
+<rect x="398.475" y="131" width="1.5" height="18" fill="#ffaf49"><title>Кадр 103 · подшаг 2 · пар 6</title></rect>
+<rect x="399.75" y="131" width="1.5" height="18" fill="#ffaf49"><title>Кадр 103 · подшаг 3 · пар 8</title></rect>
+<path d="M398.29999999999995 131l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="186">A · 4 коррекции</text>
+        <path d="M183 181H658.575" stroke="#63cbbb" stroke-width="14"/>
+        <text x="835" y="186">5.1 %</text><text x="950" y="186">68</text>
+<rect x="431.625" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 109 · подшаг 4 · пар 6</title></rect>
+<rect x="432.9" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 110 · подшаг 1 · пар 6</title></rect>
+<rect x="434.175" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 110 · подшаг 2 · пар 6</title></rect>
+<rect x="435.45000000000005" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 110 · подшаг 3 · пар 8</title></rect>
+<rect x="436.725" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 110 · подшаг 4 · пар 8</title></rect>
+<rect x="438.0" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 111 · подшаг 1 · пар 8</title></rect>
+<rect x="439.275" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 111 · подшаг 2 · пар 22</title></rect>
+<rect x="440.55" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 111 · подшаг 3 · пар 16</title></rect>
+<rect x="441.825" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 111 · подшаг 4 · пар 10</title></rect>
+<rect x="443.1" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 112 · подшаг 1 · пар 10</title></rect>
+<rect x="444.375" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 112 · подшаг 2 · пар 15</title></rect>
+<rect x="445.65" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 112 · подшаг 3 · пар 8</title></rect>
+<rect x="446.925" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 112 · подшаг 4 · пар 13</title></rect>
+<rect x="448.2" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 113 · подшаг 1 · пар 6</title></rect>
+<rect x="449.475" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 113 · подшаг 2 · пар 11</title></rect>
+<rect x="450.75" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 113 · подшаг 3 · пар 6</title></rect>
+<rect x="453.3" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 114 · подшаг 1 · пар 13</title></rect>
+<rect x="454.575" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 114 · подшаг 2 · пар 8</title></rect>
+<rect x="455.85" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 114 · подшаг 3 · пар 10</title></rect>
+<rect x="457.125" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 114 · подшаг 4 · пар 12</title></rect>
+<rect x="458.4" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 115 · подшаг 1 · пар 14</title></rect>
+<rect x="459.675" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 115 · подшаг 2 · пар 14</title></rect>
+<rect x="460.95" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 115 · подшаг 3 · пар 12</title></rect>
+<rect x="463.5" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 116 · подшаг 1 · пар 5</title></rect>
+<rect x="503.025" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 123 · подшаг 4 · пар 5</title></rect>
+<rect x="504.3" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 124 · подшаг 1 · пар 7</title></rect>
+<rect x="505.575" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 124 · подшаг 2 · пар 10</title></rect>
+<rect x="509.4" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 125 · подшаг 1 · пар 6</title></rect>
+<rect x="510.675" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 125 · подшаг 2 · пар 6</title></rect>
+<rect x="515.775" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 126 · подшаг 2 · пар 6</title></rect>
+<rect x="562.9499999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 135 · подшаг 3 · пар 8</title></rect>
+<rect x="568.0500000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 136 · подшаг 3 · пар 6</title></rect>
+<rect x="571.875" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 137 · подшаг 2 · пар 8</title></rect>
+<rect x="573.15" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 137 · подшаг 3 · пар 6</title></rect>
+<rect x="574.4250000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 137 · подшаг 4 · пар 6</title></rect>
+<rect x="575.6999999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 138 · подшаг 1 · пар 6</title></rect>
+<rect x="579.525" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 138 · подшаг 4 · пар 6</title></rect>
+<rect x="591.0" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 141 · подшаг 1 · пар 22</title></rect>
+<rect x="592.275" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 141 · подшаг 2 · пар 10</title></rect>
+<rect x="593.5500000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 141 · подшаг 3 · пар 8</title></rect>
+<rect x="594.8249999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 141 · подшаг 4 · пар 6</title></rect>
+<rect x="596.1" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 142 · подшаг 1 · пар 6</title></rect>
+<rect x="597.375" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 142 · подшаг 2 · пар 6</title></rect>
+<rect x="598.65" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 142 · подшаг 3 · пар 6</title></rect>
+<rect x="599.9250000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 142 · подшаг 4 · пар 8</title></rect>
+<rect x="605.025" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 143 · подшаг 4 · пар 10</title></rect>
+<rect x="606.3000000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 144 · подшаг 1 · пар 14</title></rect>
+<rect x="607.5749999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 144 · подшаг 2 · пар 8</title></rect>
+<rect x="608.85" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 144 · подшаг 3 · пар 10</title></rect>
+<rect x="610.125" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 144 · подшаг 4 · пар 10</title></rect>
+<rect x="612.6750000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 145 · подшаг 2 · пар 8</title></rect>
+<rect x="613.9499999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 145 · подшаг 3 · пар 10</title></rect>
+<rect x="615.225" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 145 · подшаг 4 · пар 10</title></rect>
+<rect x="616.5" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 146 · подшаг 1 · пар 16</title></rect>
+<rect x="626.6999999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 148 · подшаг 1 · пар 10</title></rect>
+<rect x="627.975" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 148 · подшаг 2 · пар 8</title></rect>
+<rect x="629.25" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 148 · подшаг 3 · пар 10</title></rect>
+<rect x="630.525" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 148 · подшаг 4 · пар 12</title></rect>
+<rect x="633.0749999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 149 · подшаг 2 · пар 8</title></rect>
+<rect x="634.35" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 149 · подшаг 3 · пар 8</title></rect>
+<rect x="635.625" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 149 · подшаг 4 · пар 6</title></rect>
+<rect x="647.1" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 152 · подшаг 1 · пар 8</title></rect>
+<rect x="648.375" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 152 · подшаг 2 · пар 8</title></rect>
+<rect x="649.65" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 152 · подшаг 3 · пар 8</title></rect>
+<rect x="650.9250000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 152 · подшаг 4 · пар 8</title></rect>
+<rect x="652.1999999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 153 · подшаг 1 · пар 10</title></rect>
+<rect x="654.75" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 153 · подшаг 3 · пар 8</title></rect>
+<rect x="656.025" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 153 · подшаг 4 · пар 17</title></rect>
+<path d="M654.575 172l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="248">C · Контроль</text>
+        <path d="M183 243H392.1" stroke="#8195a1" stroke-width="14"/>
+        <text x="835" y="248">19.0 %</text><text x="950" y="248">—</text>
+<path d="M388.1 234l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="289">C · 1 коррекция</text>
+        <path d="M183 284H310.5" stroke="#63cbbb" stroke-width="14"/>
+        <text x="835" y="289">17.3 %</text><text x="950" y="289">0</text>
+<path d="M306.5 275l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="330">C · 2 коррекции</text>
+        <path d="M183 325H417.6" stroke="#63cbbb" stroke-width="14"/>
+        <text x="835" y="330">16.6 %</text><text x="950" y="330">4</text>
+<rect x="389.55" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 101 · подшаг 3 · пар 8</title></rect>
+<rect x="402.3" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 104 · подшаг 1 · пар 6</title></rect>
+<rect x="408.675" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 105 · подшаг 2 · пар 10</title></rect>
+<rect x="412.5" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 106 · подшаг 1 · пар 8</title></rect>
+<path d="M413.6 316l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="371">C · 4 коррекции</text>
+        <path d="M183 366H756.75" stroke="#63cbbb" stroke-width="14"/>
+        <text x="835" y="371">9.7 %</text><text x="950" y="371">28</text>
+<rect x="350.025" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 93 · подшаг 4 · пар 6</title></rect>
+<rect x="372.975" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 98 · подшаг 2 · пар 5</title></rect>
+<rect x="441.825" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 111 · подшаг 4 · пар 10</title></rect>
+<rect x="443.1" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 112 · подшаг 1 · пар 8</title></rect>
+<rect x="444.375" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 112 · подшаг 2 · пар 10</title></rect>
+<rect x="445.65" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 112 · подшаг 3 · пар 8</title></rect>
+<rect x="446.925" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 112 · подшаг 4 · пар 15</title></rect>
+<rect x="448.2" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 113 · подшаг 1 · пар 15</title></rect>
+<rect x="449.475" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 113 · подшаг 2 · пар 9</title></rect>
+<rect x="509.4" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 125 · подшаг 1 · пар 8</title></rect>
+<rect x="519.6" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 127 · подшаг 1 · пар 8</title></rect>
+<rect x="529.8000000000001" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 129 · подшаг 1 · пар 6</title></rect>
+<rect x="548.9250000000001" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 132 · подшаг 4 · пар 6</title></rect>
+<rect x="578.25" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 138 · подшаг 3 · пар 6</title></rect>
+<rect x="598.65" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 142 · подшаг 3 · пар 6</title></rect>
+<rect x="626.6999999999999" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 148 · подшаг 1 · пар 6</title></rect>
+<rect x="642.0" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 151 · подшаг 1 · пар 6</title></rect>
+<rect x="657.3000000000001" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 154 · подшаг 1 · пар 6</title></rect>
+<rect x="700.65" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 162 · подшаг 3 · пар 6</title></rect>
+<rect x="729.975" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 168 · подшаг 2 · пар 15</title></rect>
+<rect x="736.35" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 169 · подшаг 3 · пар 9</title></rect>
+<rect x="745.275" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 171 · подшаг 2 · пар 26</title></rect>
+<rect x="747.8249999999999" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 171 · подшаг 4 · пар 8</title></rect>
+<rect x="749.1" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 172 · подшаг 1 · пар 6</title></rect>
+<rect x="750.375" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 172 · подшаг 2 · пар 44</title></rect>
+<rect x="751.65" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 172 · подшаг 3 · пар 44</title></rect>
+<rect x="752.925" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 172 · подшаг 4 · пар 40</title></rect>
+<rect x="754.1999999999999" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 173 · подшаг 1 · пар 39</title></rect>
+<path d="M752.75 357l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<path d="M336.0 35V385" stroke="white" stroke-dasharray="5 3"/></svg></section></details>
+<details open><summary>Вес лифа</summary><section><svg viewBox="0 0 1000 400">
+<text x="183.0" y="25" text-anchor="middle">60</text><path d="M183.0 38V385" stroke="#38515d"/>
+<text x="234.0" y="25" text-anchor="middle">70</text><path d="M234.0 38V385" stroke="#38515d"/>
+<text x="285.0" y="25" text-anchor="middle">80</text><path d="M285.0 38V385" stroke="#38515d"/>
+<text x="336.0" y="25" text-anchor="middle">90</text><path d="M336.0 38V385" stroke="#38515d"/>
+<text x="387.0" y="25" text-anchor="middle">100</text><path d="M387.0 38V385" stroke="#38515d"/>
+<text x="438.0" y="25" text-anchor="middle">110</text><path d="M438.0 38V385" stroke="#38515d"/>
+<text x="489.0" y="25" text-anchor="middle">120</text><path d="M489.0 38V385" stroke="#38515d"/>
+<text x="540.0" y="25" text-anchor="middle">130</text><path d="M540.0 38V385" stroke="#38515d"/>
+<text x="591.0" y="25" text-anchor="middle">140</text><path d="M591.0 38V385" stroke="#38515d"/>
+<text x="642.0" y="25" text-anchor="middle">150</text><path d="M642.0 38V385" stroke="#38515d"/>
+<text x="693.0" y="25" text-anchor="middle">160</text><path d="M693.0 38V385" stroke="#38515d"/>
+<text x="744.0" y="25" text-anchor="middle">170</text><path d="M744.0 38V385" stroke="#38515d"/>
+<text x="795.0" y="25" text-anchor="middle">180</text><path d="M795.0 38V385" stroke="#38515d"/>
+<text x="10" y="25">Режим</text><text x="820" y="25">Горловина</text><text x="928" y="25">Проколы</text>
+<text x="10" y="63">A · Контроль</text>
+        <path d="M183 58H417.6" stroke="#8195a1" stroke-width="14"/>
+        <text x="835" y="63">19.4 %</text><text x="950" y="63">—</text>
+<path d="M413.6 49l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="104">A · 1 коррекция</text>
+        <path d="M183 99H336.0" stroke="#63cbbb" stroke-width="14"/>
+        <text x="835" y="104">25.1 %</text><text x="950" y="104">1</text>
+<rect x="333.45000000000005" y="90" width="1.5" height="18" fill="#ffaf49"><title>Кадр 90 · подшаг 3 · пар 6</title></rect>
+<path d="M332.0 90l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="145">A · 2 коррекции</text>
+        <path d="M183 140H392.1" stroke="#63cbbb" stroke-width="14"/>
+        <text x="835" y="145">14.6 %</text><text x="950" y="145">0</text>
+<path d="M388.1 131l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="186">A · 4 коррекции</text>
+        <path d="M183 181H597.375" stroke="#63cbbb" stroke-width="14"/>
+        <text x="835" y="186">5.1 %</text><text x="950" y="186">87</text>
+<rect x="438.0" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 111 · подшаг 1 · пар 5</title></rect>
+<rect x="439.275" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 111 · подшаг 2 · пар 13</title></rect>
+<rect x="440.55" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 111 · подшаг 3 · пар 24</title></rect>
+<rect x="441.825" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 111 · подшаг 4 · пар 24</title></rect>
+<rect x="443.1" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 112 · подшаг 1 · пар 24</title></rect>
+<rect x="444.375" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 112 · подшаг 2 · пар 28</title></rect>
+<rect x="445.65" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 112 · подшаг 3 · пар 22</title></rect>
+<rect x="446.925" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 112 · подшаг 4 · пар 10</title></rect>
+<rect x="448.2" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 113 · подшаг 1 · пар 5</title></rect>
+<rect x="449.475" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 113 · подшаг 2 · пар 5</title></rect>
+<rect x="450.75" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 113 · подшаг 3 · пар 5</title></rect>
+<rect x="455.85" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 114 · подшаг 3 · пар 8</title></rect>
+<rect x="457.125" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 114 · подшаг 4 · пар 6</title></rect>
+<rect x="458.4" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 115 · подшаг 1 · пар 6</title></rect>
+<rect x="459.675" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 115 · подшаг 2 · пар 6</title></rect>
+<rect x="463.5" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 116 · подшаг 1 · пар 6</title></rect>
+<rect x="464.775" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 116 · подшаг 2 · пар 8</title></rect>
+<rect x="466.05" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 116 · подшаг 3 · пар 10</title></rect>
+<rect x="467.325" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 116 · подшаг 4 · пар 10</title></rect>
+<rect x="468.6" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 117 · подшаг 1 · пар 10</title></rect>
+<rect x="469.875" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 117 · подшаг 2 · пар 12</title></rect>
+<rect x="471.15" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 117 · подшаг 3 · пар 12</title></rect>
+<rect x="472.425" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 117 · подшаг 4 · пар 12</title></rect>
+<rect x="473.7" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 118 · подшаг 1 · пар 18</title></rect>
+<rect x="474.975" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 118 · подшаг 2 · пар 18</title></rect>
+<rect x="476.25" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 118 · подшаг 3 · пар 20</title></rect>
+<rect x="477.525" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 118 · подшаг 4 · пар 16</title></rect>
+<rect x="478.8" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 119 · подшаг 1 · пар 6</title></rect>
+<rect x="480.075" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 119 · подшаг 2 · пар 14</title></rect>
+<rect x="494.1" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 122 · подшаг 1 · пар 6</title></rect>
+<rect x="495.375" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 122 · подшаг 2 · пар 6</title></rect>
+<rect x="496.65" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 122 · подшаг 3 · пар 6</title></rect>
+<rect x="497.925" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 122 · подшаг 4 · пар 6</title></rect>
+<rect x="499.2" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 123 · подшаг 1 · пар 6</title></rect>
+<rect x="500.475" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 123 · подшаг 2 · пар 6</title></rect>
+<rect x="501.75" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 123 · подшаг 3 · пар 8</title></rect>
+<rect x="503.025" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 123 · подшаг 4 · пар 8</title></rect>
+<rect x="504.3" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 124 · подшаг 1 · пар 10</title></rect>
+<rect x="505.575" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 124 · подшаг 2 · пар 12</title></rect>
+<rect x="506.85" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 124 · подшаг 3 · пар 12</title></rect>
+<rect x="508.125" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 124 · подшаг 4 · пар 12</title></rect>
+<rect x="509.4" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 125 · подшаг 1 · пар 12</title></rect>
+<rect x="510.675" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 125 · подшаг 2 · пар 14</title></rect>
+<rect x="511.94999999999993" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 125 · подшаг 3 · пар 16</title></rect>
+<rect x="513.225" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 125 · подшаг 4 · пар 12</title></rect>
+<rect x="514.5" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 126 · подшаг 1 · пар 12</title></rect>
+<rect x="515.775" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 126 · подшаг 2 · пар 14</title></rect>
+<rect x="517.0500000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 126 · подшаг 3 · пар 14</title></rect>
+<rect x="518.3249999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 126 · подшаг 4 · пар 14</title></rect>
+<rect x="519.6" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 127 · подшаг 1 · пар 14</title></rect>
+<rect x="520.875" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 127 · подшаг 2 · пар 14</title></rect>
+<rect x="522.15" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 127 · подшаг 3 · пар 14</title></rect>
+<rect x="523.4250000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 127 · подшаг 4 · пар 8</title></rect>
+<rect x="524.6999999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 128 · подшаг 1 · пар 18</title></rect>
+<rect x="525.975" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 128 · подшаг 2 · пар 20</title></rect>
+<rect x="527.25" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 128 · подшаг 3 · пар 20</title></rect>
+<rect x="528.525" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 128 · подшаг 4 · пар 14</title></rect>
+<rect x="529.8000000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 129 · подшаг 1 · пар 14</title></rect>
+<rect x="531.0749999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 129 · подшаг 2 · пар 4</title></rect>
+<rect x="534.9" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 130 · подшаг 1 · пар 6</title></rect>
+<rect x="554.025" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 133 · подшаг 4 · пар 5</title></rect>
+<rect x="555.3000000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 134 · подшаг 1 · пар 9</title></rect>
+<rect x="556.5749999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 134 · подшаг 2 · пар 11</title></rect>
+<rect x="557.85" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 134 · подшаг 3 · пар 7</title></rect>
+<rect x="559.125" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 134 · подшаг 4 · пар 5</title></rect>
+<rect x="560.4" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 135 · подшаг 1 · пар 7</title></rect>
+<rect x="561.6750000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 135 · подшаг 2 · пар 7</title></rect>
+<rect x="562.9499999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 135 · подшаг 3 · пар 5</title></rect>
+<rect x="569.3249999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 136 · подшаг 4 · пар 7</title></rect>
+<rect x="571.875" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 137 · подшаг 2 · пар 12</title></rect>
+<rect x="573.15" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 137 · подшаг 3 · пар 5</title></rect>
+<rect x="575.6999999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 138 · подшаг 1 · пар 13</title></rect>
+<rect x="576.975" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 138 · подшаг 2 · пар 13</title></rect>
+<rect x="578.25" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 138 · подшаг 3 · пар 13</title></rect>
+<rect x="579.525" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 138 · подшаг 4 · пар 13</title></rect>
+<rect x="580.8000000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 139 · подшаг 1 · пар 5</title></rect>
+<rect x="582.0749999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 139 · подшаг 2 · пар 13</title></rect>
+<rect x="583.35" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 139 · подшаг 3 · пар 13</title></rect>
+<rect x="584.625" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 139 · подшаг 4 · пар 5</title></rect>
+<rect x="585.9" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 140 · подшаг 1 · пар 5</title></rect>
+<rect x="587.1750000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 140 · подшаг 2 · пар 9</title></rect>
+<rect x="588.4499999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 140 · подшаг 3 · пар 5</title></rect>
+<rect x="589.725" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 140 · подшаг 4 · пар 5</title></rect>
+<rect x="591.0" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 141 · подшаг 1 · пар 5</title></rect>
+<rect x="592.275" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 141 · подшаг 2 · пар 5</title></rect>
+<rect x="593.5500000000001" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 141 · подшаг 3 · пар 10</title></rect>
+<rect x="594.8249999999999" y="172" width="1.5" height="18" fill="#ffaf49"><title>Кадр 141 · подшаг 4 · пар 21</title></rect>
+<path d="M593.375 172l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="248">C · Контроль</text>
+        <path d="M183 243H402.29999999999995" stroke="#8195a1" stroke-width="14"/>
+        <text x="835" y="248">18.8 %</text><text x="950" y="248">—</text>
+<path d="M398.29999999999995 234l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="289">C · 1 коррекция</text>
+        <path d="M183 284H336.0" stroke="#63cbbb" stroke-width="14"/>
+        <text x="835" y="289">21.2 %</text><text x="950" y="289">0</text>
+<path d="M332.0 275l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="330">C · 2 коррекции</text>
+        <path d="M183 325H573.15" stroke="#63cbbb" stroke-width="14"/>
+        <text x="835" y="330">16.3 %</text><text x="950" y="330">49</text>
+<rect x="393.375" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 102 · подшаг 2 · пар 8</title></rect>
+<rect x="403.57500000000005" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 104 · подшаг 2 · пар 4</title></rect>
+<rect x="411.225" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 105 · подшаг 4 · пар 4</title></rect>
+<rect x="435.45000000000005" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 110 · подшаг 3 · пар 6</title></rect>
+<rect x="438.0" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 111 · подшаг 1 · пар 6</title></rect>
+<rect x="473.7" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 118 · подшаг 1 · пар 6</title></rect>
+<rect x="474.975" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 118 · подшаг 2 · пар 6</title></rect>
+<rect x="476.25" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 118 · подшаг 3 · пар 6</title></rect>
+<rect x="477.525" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 118 · подшаг 4 · пар 6</title></rect>
+<rect x="519.6" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 127 · подшаг 1 · пар 5</title></rect>
+<rect x="522.15" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 127 · подшаг 3 · пар 5</title></rect>
+<rect x="523.4250000000001" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 127 · подшаг 4 · пар 5</title></rect>
+<rect x="524.6999999999999" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 128 · подшаг 1 · пар 5</title></rect>
+<rect x="525.975" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 128 · подшаг 2 · пар 5</title></rect>
+<rect x="527.25" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 128 · подшаг 3 · пар 5</title></rect>
+<rect x="528.525" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 128 · подшаг 4 · пар 5</title></rect>
+<rect x="529.8000000000001" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 129 · подшаг 1 · пар 5</title></rect>
+<rect x="531.0749999999999" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 129 · подшаг 2 · пар 5</title></rect>
+<rect x="532.35" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 129 · подшаг 3 · пар 5</title></rect>
+<rect x="533.625" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 129 · подшаг 4 · пар 5</title></rect>
+<rect x="534.9" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 130 · подшаг 1 · пар 5</title></rect>
+<rect x="536.1750000000001" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 130 · подшаг 2 · пар 5</title></rect>
+<rect x="537.4499999999999" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 130 · подшаг 3 · пар 5</title></rect>
+<rect x="538.725" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 130 · подшаг 4 · пар 5</title></rect>
+<rect x="540.0" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 131 · подшаг 1 · пар 5</title></rect>
+<rect x="541.275" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 131 · подшаг 2 · пар 5</title></rect>
+<rect x="542.5500000000001" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 131 · подшаг 3 · пар 5</title></rect>
+<rect x="543.8249999999999" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 131 · подшаг 4 · пар 5</title></rect>
+<rect x="545.1" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 132 · подшаг 1 · пар 5</title></rect>
+<rect x="546.375" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 132 · подшаг 2 · пар 4</title></rect>
+<rect x="547.65" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 132 · подшаг 3 · пар 8</title></rect>
+<rect x="548.9250000000001" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 132 · подшаг 4 · пар 13</title></rect>
+<rect x="550.1999999999999" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 133 · подшаг 1 · пар 13</title></rect>
+<rect x="551.475" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 133 · подшаг 2 · пар 13</title></rect>
+<rect x="552.75" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 133 · подшаг 3 · пар 13</title></rect>
+<rect x="554.025" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 133 · подшаг 4 · пар 13</title></rect>
+<rect x="555.3000000000001" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 134 · подшаг 1 · пар 13</title></rect>
+<rect x="556.5749999999999" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 134 · подшаг 2 · пар 11</title></rect>
+<rect x="557.85" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 134 · подшаг 3 · пар 20</title></rect>
+<rect x="559.125" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 134 · подшаг 4 · пар 20</title></rect>
+<rect x="560.4" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 135 · подшаг 1 · пар 20</title></rect>
+<rect x="561.6750000000001" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 135 · подшаг 2 · пар 22</title></rect>
+<rect x="562.9499999999999" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 135 · подшаг 3 · пар 22</title></rect>
+<rect x="564.225" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 135 · подшаг 4 · пар 24</title></rect>
+<rect x="565.5" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 136 · подшаг 1 · пар 24</title></rect>
+<rect x="566.775" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 136 · подшаг 2 · пар 24</title></rect>
+<rect x="568.0500000000001" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 136 · подшаг 3 · пар 24</title></rect>
+<rect x="569.3249999999999" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 136 · подшаг 4 · пар 24</title></rect>
+<rect x="570.6" y="316" width="1.5" height="18" fill="#ffaf49"><title>Кадр 137 · подшаг 1 · пар 24</title></rect>
+<path d="M569.15 316l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<text x="10" y="371">C · 4 коррекции</text>
+        <path d="M183 366H625.425" stroke="#63cbbb" stroke-width="14"/>
+        <text x="835" y="371">9.6 %</text><text x="950" y="371">39</text>
+<rect x="348.75" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 93 · подшаг 3 · пар 6</title></rect>
+<rect x="352.57500000000005" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 94 · подшаг 2 · пар 8</title></rect>
+<rect x="353.85" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 94 · подшаг 3 · пар 8</title></rect>
+<rect x="355.125" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 94 · подшаг 4 · пар 8</title></rect>
+<rect x="360.225" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 95 · подшаг 4 · пар 8</title></rect>
+<rect x="362.775" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 96 · подшаг 2 · пар 6</title></rect>
+<rect x="406.125" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 104 · подшаг 4 · пар 6</title></rect>
+<rect x="416.32500000000005" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 106 · подшаг 4 · пар 6</title></rect>
+<rect x="457.125" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 114 · подшаг 4 · пар 10</title></rect>
+<rect x="459.675" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 115 · подшаг 2 · пар 8</title></rect>
+<rect x="460.95" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 115 · подшаг 3 · пар 8</title></rect>
+<rect x="462.225" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 115 · подшаг 4 · пар 8</title></rect>
+<rect x="463.5" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 116 · подшаг 1 · пар 6</title></rect>
+<rect x="464.775" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 116 · подшаг 2 · пар 6</title></rect>
+<rect x="467.325" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 116 · подшаг 4 · пар 6</title></rect>
+<rect x="472.425" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 117 · подшаг 4 · пар 6</title></rect>
+<rect x="473.7" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 118 · подшаг 1 · пар 6</title></rect>
+<rect x="474.975" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 118 · подшаг 2 · пар 6</title></rect>
+<rect x="483.9" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 120 · подшаг 1 · пар 8</title></rect>
+<rect x="509.4" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 125 · подшаг 1 · пар 6</title></rect>
+<rect x="534.9" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 130 · подшаг 1 · пар 6</title></rect>
+<rect x="536.1750000000001" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 130 · подшаг 2 · пар 6</title></rect>
+<rect x="537.4499999999999" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 130 · подшаг 3 · пар 6</title></rect>
+<rect x="538.725" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 130 · подшаг 4 · пар 6</title></rect>
+<rect x="540.0" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 131 · подшаг 1 · пар 6</title></rect>
+<rect x="555.3000000000001" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 134 · подшаг 1 · пар 6</title></rect>
+<rect x="556.5749999999999" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 134 · подшаг 2 · пар 6</title></rect>
+<rect x="574.4250000000001" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 137 · подшаг 4 · пар 6</title></rect>
+<rect x="575.6999999999999" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 138 · подшаг 1 · пар 6</title></rect>
+<rect x="576.975" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 138 · подшаг 2 · пар 6</title></rect>
+<rect x="578.25" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 138 · подшаг 3 · пар 6</title></rect>
+<rect x="594.8249999999999" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 141 · подшаг 4 · пар 6</title></rect>
+<rect x="596.1" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 142 · подшаг 1 · пар 6</title></rect>
+<rect x="598.65" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 142 · подшаг 3 · пар 6</title></rect>
+<rect x="616.5" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 146 · подшаг 1 · пар 6</title></rect>
+<rect x="617.775" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 146 · подшаг 2 · пар 6</title></rect>
+<rect x="620.3249999999999" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 146 · подшаг 4 · пар 10</title></rect>
+<rect x="621.6" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 147 · подшаг 1 · пар 10</title></rect>
+<rect x="622.875" y="357" width="1.5" height="18" fill="#ffaf49"><title>Кадр 147 · подшаг 2 · пар 10</title></rect>
+<path d="M621.425 357l8 18m0 -18l-8 18" stroke="#ff718c" stroke-width="3"/>
+<path d="M336.0 35V385" stroke="white" stroke-dasharray="5 3"/></svg></section></details>
+<p>Серый контроль из прошлой серии записывался раз за кадр. Внутренние подшаги в нём не измерялись. Цвет остальных полос относится только к пересечениям кофты с кожей. Самопересечения кожи и ткани учтены отдельно в отчёте.</p></html>

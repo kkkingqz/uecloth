@@ -1,0 +1,3 @@
+Native-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.5 -TRPShirtCarry=.12 -TRPObserveStretch
+Native-A-100-stretch -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.5 -TRPShirtCarry=.12 -TRPObserveStretch
+NativeFree-A-100-sport -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.5 -TRPShirtCarry=0 -TRPObserveStretch

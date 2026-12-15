@@ -1,0 +1,9 @@
+mode,phase,width_cm,last,stop,cross_steps,first_cross,panel,self_steps,first_self,body_new,first_edge,edge_zone,first_direction,peak_ratio,peak_along,peak_across,peak_p99_along,peak_p99_across,max_abs_cos,last_cm,residual
+Chaos,Hold,80.0,383,384,332,50,back,247,95,0,1,sleeves,1,12.52637,16.04752,22.60129,4.94494,7.51959,1.0,199.58,
+Chaos,Motion,80.0,129,130,78,50,back,36,94,0,1,sleeves,1,20.56715,28.93256,29.7768,6.02993,8.38853,1.0,195.9,
+Chaos,Hold,92.8,377,378,328,50,L_back+R_back+back,226,78,0,1,neck,1,9.08957,13.54695,18.81163,4.80347,6.40236,1.0,199.33,
+Chaos,Motion,92.8,128,129,79,50,L_back+R_back+back,27,78,0,1,neck,1,18.43887,28.65928,24.11291,6.20196,8.14533,1.0,195.56,
+Limited,Hold,92.8,98,99,53,46,back,0,,0,,,1,0.99999,2.64418,4.52569,1.57952,1.60839,0.99985,48.81,1.0000108
+Limited,Motion,92.8,94,95,49,46,back,0,,0,,,1,0.99998,2.64418,4.52569,1.5857,1.60839,0.99937,48.6,1.0012647
+Limited,Hold,80.0,88,89,36,6,L_back,0,,0,,,1,1.0,2.35173,4.42899,1.51129,1.59751,0.99943,48.03,0.9999861
+Limited,Motion,80.0,88,89,36,6,L_back,0,,0,,,1,1.0,2.35173,4.42899,1.51321,1.59643,0.99943,48.02,0.9999768

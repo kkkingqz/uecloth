@@ -1,0 +1,2 @@
+Base-A-100-length10 -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.5 -TRPShirtCarry=.12
+Base-A-100-length20 -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPLayerOrder=1 -TRPShirtFriction=.5 -TRPShirtCarry=.12

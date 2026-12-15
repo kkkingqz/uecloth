@@ -14,7 +14,10 @@ with (out/'whole.bin').open('rb') as f:
     body=np.fromfile(f,'<f4',4*n).reshape(n,4)
 with (out/'rig.bin').open('rb') as f:
     header=f.read(12+8*n*9)
-    f.seek(640*24,1)
+    redraft='--redraft' in sys.argv
+    # In a prepared cut the 640 dummy particles have already been
+    # replaced by the stitched shirt. Preserve the existing skin weights.
+    f.seek((len(np.load(out/'shirt.npz')['rest']) if redraft else 640)*24,1)
     motion=f.read()
 assert len(motion)==721*104*64
 # Reuse only the initial placement of the left sleeve. Its old rest shape,
@@ -22,16 +25,17 @@ assert len(motion)==721*104*64
 tube=np.load(out/'arm-placement.npy')
 top=np.load(Path((out/'input.txt').read_text().strip())/'topology.npz')
 inds=top['indices'][np.load(out/'rig.npz')['keep']]
-arm=np.isin(inds,[i for i,b in enumerate(top['labels']) if b.startswith(('lowerarm','upperarm'))])
-# The previous sleeve mask fixed all skin above the arms. Include both
-# shoulder caps and the base of the neck in the contact surface.
-body[(body[:,2]>=34)&(body[:,2]<44)&(abs(body[:,1])<23),3]=1
-body[(top['weights'][np.load(out/'rig.npz')['keep']]*arm).sum(1)>.25,3]=1
-# Bound skin travel under tension, with closer support near the neck.
-body[:,3]*=np.interp(body[:,2],[0,12,29,36],[.5,.3,.3,.16])
-with (out/'whole.bin').open('r+b') as f:
-    f.seek(8)
-    body.tofile(f)
+if not redraft:
+    arm=np.isin(inds,[i for i,b in enumerate(top['labels']) if b.startswith(('lowerarm','upperarm'))])
+    # The previous sleeve mask fixed all skin above the arms. Include both
+    # shoulder caps and the base of the neck in the contact surface.
+    body[(body[:,2]>=34)&(body[:,2]<44)&(abs(body[:,1])<23),3]=1
+    body[(top['weights'][np.load(out/'rig.npz')['keep']]*arm).sum(1)>.25,3]=1
+    # Bound skin travel under tension, with closer support near the neck.
+    body[:,3]*=np.interp(body[:,2],[0,12,29,36],[.5,.3,.3,.16])
+    with (out/'whole.bin').open('r+b') as f:
+        f.seek(8)
+        body.tofile(f)
 
 # Each panel has its own planar coordinates and a separate 3D dressing guide.
 # The two layers share a common coordinate system for paired seam vertices.
@@ -101,7 +105,11 @@ for layer,sign in [('front',1),('back',-1)]:
         along=np.array([np.cos(angle),-np.sin(angle)])
         across=np.array([-along[1],along[0]])
         sizes=scale*np.interp(s,sleeve['stations'],sleeve['half_circumference'])
-        mid=np.array(sleeve['centre'])+[(scale-1)*20,0]+np.outer(s+13,along)
+        # Optional change to the distal panel length, in centimetres.
+        # Keep the sleeve cap and both girths unchanged.
+        trim=float(sleeve.get('shorten_cm',0))
+        assert 0<=trim<=6
+        mid=np.array(sleeve['centre'])+[(scale-1)*20,0]+np.outer(s+13-trim*np.maximum(0,s)/19,along)
         flat=mid[:,None,:]+sizes[:,None,None]*np.linspace(-.5,.5,17)[None,:,None]*across
         flat[:,:,0]*=mirror
         placed=tube[:,(8-sign*np.arange(17))%32]*[1,mirror,1]

@@ -1,0 +1,4 @@
+OrderGravity-A-100-sport -TRPTissueProbe -TRPGravity -TRPLayerOrder=1
+BandsMid -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7
+BandsMidStop -TRPTissueProbe -TRPMassFloor=.00000001 -TRPSkinDensity=.7 -TRPStopRadius=5
+BandsFloorStop -TRPTissueProbe -TRPMassFloor=.00000001 -TRPStopRadius=5
