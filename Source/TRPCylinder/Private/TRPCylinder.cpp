@@ -205,7 +205,7 @@ bool Capture(const FString& Path)
 }
 }
 
-namespace HybridCloth { bool CheckWardrobe(const FString& Dir); bool Run(const FString& Dir); }
+namespace HybridCloth { bool CheckCompression(const FString& Dir); bool CheckWardrobe(const FString& Dir); bool Run(const FString& Dir); }
 namespace StockCloth { bool Run(const FString& Dir); }
 namespace TRPNative { bool Capture(const FString& Dir); }
 namespace TRPCuff { bool Capture(const FString& Dir); }
@@ -224,6 +224,7 @@ public:
     virtual void StartupModule() override
     {
         static const FExperiment Experiments[] = {
+            {TEXT("TRPCompression="), TEXT("COMPRESSION"), HybridCloth::CheckCompression},
             {TEXT("TRPTransfer="), TEXT("TRANSFER"), HybridCloth::CheckWardrobe},
             {TEXT("TRPHybrid="), TEXT("HYBRID"), HybridCloth::Run},
             {TEXT("TRPStock="), TEXT("STOCK"), StockCloth::Run},

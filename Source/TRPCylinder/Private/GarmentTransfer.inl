@@ -71,3 +71,4 @@ bool CheckWardrobe(const FString& Dir)
     return FFileHelper::SaveStringToFile(Log,*(Dir/TEXT("wardrobe.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 }
 }
+#include "GarmentCompression.inl"
