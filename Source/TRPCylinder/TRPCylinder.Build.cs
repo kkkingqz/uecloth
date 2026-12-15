@@ -6,5 +6,6 @@ public class TRPCylinder : ModuleRules
     {
         PCHUsage = PCHUsageMode.NoPCHs;
         PrivateDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "Chaos", "ChaosCore", "PhysicsCore", "TRP", "ChaosFlesh", "ChaosFleshEngine" });
+        PrivateDependencyModuleNames.AddRange(new[] { "ChaosCloth", "ChaosClothAsset", "ChaosClothAssetEngine", "ChaosClothAssetDataflowNodes", "DataflowCore", "ClothingSystemRuntimeCommon" });
     }
 }

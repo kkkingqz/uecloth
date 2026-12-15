@@ -5,6 +5,8 @@
     "Plugins": [
         { "Name": "TRPDrop", "Enabled": true },
         { "Name": "ChaosCloth", "Enabled": true },
+        { "Name": "ChaosClothAsset", "Enabled": true, "TargetAllowList": ["Editor"] },
+        { "Name": "ChaosClothAssetDataflowNodes", "Enabled": true, "TargetAllowList": ["Editor"] },
         { "Name": "ProceduralMeshComponent", "Enabled": true },
         { "Name": "ChaosFlesh", "Enabled": true, "TargetAllowList": ["Editor"] },
         { "Name": "AndroidFileServer", "Enabled": false }

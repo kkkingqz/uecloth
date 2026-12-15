@@ -1,6 +1,6 @@
+#include "SleeveMotion.h"
 #include "SleeveTissue.h"
 #include "RigidContact.h"
-#include "SleeveMotion.h"
 #include "ClothMesh.h"
 #include "ChaosCloth/ChaosClothConfig.h"
 #include "ChaosCloth/ChaosClothingSimulationCloth.h"

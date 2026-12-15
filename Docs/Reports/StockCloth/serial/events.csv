@@ -1,0 +1,13 @@
+size,mode,repeat,event,frame,seconds,phase,pairs,parts,body_bones
+32,substeps,1,body,328,5.4667,slow,6,left,lowerarm01.L
+32,substeps,1,self,1,0.0167,hold,73,left/right,
+32,substeps,2,body,330,5.5,slow,6,left,lowerarm01.L
+32,substeps,2,self,1,0.0167,hold,73,left/right,
+32,substeps,3,body,330,5.5,slow,6,left,lowerarm01.L
+32,substeps,3,self,1,0.0167,hold,73,left/right,
+34,substeps,1,body,2,0.0333,hold,4,left/right,metacarpal4.L/metacarpal4.R
+34,substeps,1,self,1,0.0167,hold,42,left/right,
+34,substeps,2,body,2,0.0333,hold,4,left/right,metacarpal4.L/metacarpal4.R
+34,substeps,2,self,1,0.0167,hold,38,left/right,
+34,substeps,3,body,2,0.0333,hold,4,left/right,metacarpal4.L/metacarpal4.R
+34,substeps,3,self,1,0.0167,hold,40,left/right,

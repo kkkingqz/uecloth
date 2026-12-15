@@ -1,0 +1,7 @@
+size,mode,repeat,frame,triangles,vertices_mm,subdivided_mm
+32,substeps,1,328,1,0.0,0.0
+32,substeps,2,330,1,0.0,0.0
+32,substeps,3,330,1,0.0,0.0
+34,substeps,1,2,2,0.0,0.18575
+34,substeps,2,2,2,0.0,0.18415
+34,substeps,3,2,2,0.0,0.21811
