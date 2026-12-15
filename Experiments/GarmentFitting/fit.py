@@ -1,0 +1,135 @@
+"""Run in Blender background mode. Separate panels, flat rest key and sewing springs."""
+import json
+import sys
+from pathlib import Path
+import bpy
+import numpy as np
+from mathutils.bvhtree import BVHTree
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from panels import cut
+
+
+def mesh(name,v,f,edges=()):
+    m=bpy.data.meshes.new(name)
+    m.from_pydata(v.tolist(),list(edges),f.tolist())
+    m.update()
+    o=bpy.data.objects.new(name,m)
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def tree(p,f):
+    return BVHTree.FromPolygons(p.tolist(),f.tolist(),all_triangles=True)
+
+
+def run(source,folder,out,size,step,frames):
+    data=json.loads((folder/f'teagan{size}.json').read_text())
+    rest,start,tri,seams,regions,dims=cut(data,step)
+    out.mkdir(parents=True,exist_ok=False)
+    u,v,w=start[tri].transpose(1,0,2)
+    assert np.linalg.norm(np.cross(v-u,w-u),axis=1).min()>1e-4
+    np.savez_compressed(out/'cut.npz',rest_mm=rest,start_mm=start,tri=tri,**seams)
+    pairs=np.vstack(list(seams.values()))
+    # Classify neighbour pairs without changing the solver mesh.
+    group=np.arange(len(rest))
+    for left,right in pairs:
+        group[group==group[right]]=group[left]
+    joined=group[tri]
+    boundary,counts=np.unique(np.sort(np.concatenate(
+        [joined[:,[k,k-1]] for k in range(3)]),axis=1),axis=0,return_counts=True)
+    assert counts.max()==2 and len(np.unique(group))-len(boundary)+len(tri)==-2
+    assert np.all(np.unique(boundary[counts==1],return_counts=True)[1]==2)
+    a,b,c=rest[tri].transpose(1,0,2)
+    area=np.abs(np.linalg.det(np.stack([b-a,c-a],axis=1)))*.5e-6
+    assert area.min()>0
+    edges=np.unique(np.sort(np.concatenate([tri[:,[k,k-1]] for k in range(3)]),axis=1),axis=0)
+    i,j=edges.T
+    lengths=np.linalg.norm(rest[i]-rest[j],axis=1)
+    uv=rest[tri[:,1:]]-rest[tri[:,0,None]]
+    matrix=np.linalg.inv(uv)
+    body=np.load(source/'A.npz')['vertices_cm']*.01
+    faces=np.load(source/'topology.npz')['faces']
+    collider=tree(body,faces)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene=bpy.context.scene
+    scene.render.fps=60
+    scene.gravity=(0,0,-9.81)
+    avatar=mesh('Anny A',body,faces)
+    avatar.modifiers.new('Body','COLLISION')
+    avatar.collision.thickness_outer=.002
+    avatar.collision.thickness_inner=.002
+    shirt=mesh('Teagan long',start*.001,tri,pairs.tolist())
+    shirt.shape_key_add(name='Basis')
+    key=shirt.shape_key_add(name='Rest2D')
+    flat=np.column_stack([rest*.001,np.zeros(len(rest))])
+    for index,(l,h) in enumerate(regions.values()):
+        flat[l:h,0]+=index*.75
+    key.data.foreach_set('co',flat.astype('f').ravel())
+    key.value=0
+    shirt.active_shape_key_index=0
+    # Retain Rest2D in the evaluated mesh. Verify topology below.
+    pre=shirt.modifiers.new('Keep rest data','WELD')
+    pre.merge_threshold=1e-7
+    cloth=shirt.modifiers.new('Blender Cloth','CLOTH')
+    s=cloth.settings
+    s.rest_shape_key=key
+    s.use_sewing_springs=True
+    s.sewing_force_max=0
+    s.quality=8
+    s.time_scale=.15
+    s.mass=.17*area.sum()/len(rest)
+    s.tension_stiffness=3
+    s.compression_stiffness=3
+    s.shear_stiffness=1
+    s.bending_stiffness=.015
+    s.air_damping=1
+    cs=cloth.collision_settings
+    cs.distance_min=.002
+    cs.collision_quality=4
+    cs.use_self_collision=False
+    assert s.rest_shape_key==key
+    meta=dict(size=size,blender=bpy.app.version_string,pieces=regions,dims_mm=dims,
+              vertices=len(rest),faces=len(tri),sewing_edges=len(pairs),area_m2=area.sum(),
+              fps=scene.render.fps,time_scale=s.time_scale,friction=avatar.collision.cloth_friction,
+              mass_setting=float(s.mass),target_kg_m2=.17,step_mm=step)
+    print(meta,flush=True)
+    (out/'input.json').write_text(json.dumps(meta,indent=2)+'\n')
+    prev=None
+    history=[]
+    for frame in range(1,frames+1):
+        scene.frame_set(frame)
+        obj=shirt.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        p=np.empty((len(rest),3),'f')
+        obj.data.vertices.foreach_get('co',p.ravel())
+        assert np.isfinite(p).all() and abs(p).max()<2
+        if frame==1:
+            np.testing.assert_allclose(p,start*.001,atol=1e-6)
+            assert len(obj.data.vertices)==len(rest) and len(obj.data.polygons)==len(tri)
+            assert len(obj.data.edges)==len(edges)+len(pairs)
+        history.append(p)
+        t=tree(p,tri)
+        hits=np.array(collider.overlap(t),int).reshape(-1,2)
+        crossing=[(a,b) for a,b in t.overlap(t) if a<b and not set(tri[a])&set(tri[b])]
+        remote=[(a,b) for a,b in crossing if not set(joined[a])&set(joined[b])]
+        ids=tri[hits[:,1],0]
+        counts={name:int(((ids>=l)&(ids<h)).sum()) for name,(l,h) in regions.items()}
+        ratio=np.linalg.norm(p[i]-p[j],axis=1)*1000/lengths
+        gap=np.linalg.norm(p[pairs[:,0]]-p[pairs[:,1]],axis=1)*1000
+        grad=matrix@((p[tri[:,1:]]-p[tri[:,0,None]])*1000)
+        q=lambda x:np.percentile(x,[5,50,95,100]).round(4).tolist()
+        row=dict(frame=frame,body=len(hits),regions=counts,self_pairs=len(crossing),non_neighbor=len(remote),
+                 seam_mm=q(gap),edge=q(ratio),warp=q(np.linalg.norm(grad[:,1],axis=1)),
+                 weft=q(np.linalg.norm(grad[:,0],axis=1)),
+                 speed_mm_s=None if prev is None else q(np.linalg.norm(p-prev,axis=1)*60000))
+        if frame in [1,2,10,30,60,frames]:
+            print(json.dumps(row),flush=True)
+        with (out/'measurements.jsonl').open('a') as f:
+            print(json.dumps(row),file=f)
+        if len(hits) or len(crossing):
+            np.savez_compressed(out/f'pairs-{frame}.npz',body=hits,self_pairs=crossing,non_neighbor=remote)
+        prev=p
+    np.save(out/'motion_m.npy',np.array(history))
+
+
+source,folder,out,size,step,frames=sys.argv[sys.argv.index('--')+1:]
+run(Path(source),Path(folder),Path(out),size,float(step),int(frames))
