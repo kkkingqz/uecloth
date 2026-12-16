@@ -35,6 +35,29 @@ struct FGeometry
     TArray<int32> Parents;
 };
 
+// 01.6 only. Scalar update along the largest singular direction.
+// 0 stock, 1 original cap, 2 progressive, 3 progressive + cap, 4 barrier.
+struct FStrainLaw
+{
+    int32 Model=0,Side=0;
+    float Onset=0,Gain=0;
+
+    float Target(float Stretch,float Limit) const
+    {
+        const float Width=Limit-1-Onset;
+        const float Z=(Stretch-1-Onset)/Width;
+        if (Z<=0) return Stretch;
+        if (Model==4)
+        {
+            // Minimise .5*(q-Z)^2 + Gain*(-log(1-q)-q-q^2/2) on [0,1).
+            const float D=FMath::Sqrt((1-Z)*(1-Z)+4*Gain*Z);
+            return 1+Onset+Width*(2*Z/(1+Z+D));
+        }
+        const float Soft=Stretch-Width*Gain*Z*(Z*Z/(1+Z*Z));
+        return Model==3 ? FMath::Min(Soft,Limit) : Soft;
+    }
+};
+
 // One inequality per pattern triangle. A and B map the two spatial edges
 // to the U,V tangents. Differentiate the largest singular value along its
 // right singular vector. This projection deliberately has no contact rule.
@@ -54,13 +77,19 @@ struct FLimit
         return true;
     }
 
-    void Project(V* X,const float* Inv,float MaxStretch) const
+    void Project(V* X,const float* Inv,float MaxStretch,const FStrainLaw* Law=nullptr) const
     {
         const V U=X[I[1]]-X[I[0]],W=X[I[2]]-X[I[0]];
         const V P=A.X*U+B.X*W,Q=A.Y*U+B.Y*W;
         const float L=P|P,M=Q|Q,H=P|Q;
         const float S2=.5f*(L+M+FMath::Sqrt((L-M)*(L-M)+4*H*H));
-        if (S2<=MaxStretch*MaxStretch) return;
+        if (Law && Law->Model>=2)
+        {
+            const float Start=1+Law->Onset;
+            if (S2<=Start*Start) return;
+            MaxStretch=Law->Target(FMath::Sqrt(S2),MaxStretch);
+        }
+        else if (S2<=MaxStretch*MaxStretch) return;
         float S,C;
         FMath::SinCos(&S,&C,.5f*FMath::Atan2(2*H,L-M));
         const FVector2f D(C,S);
@@ -185,6 +214,17 @@ static bool Trial(const FString& Path)
         if (Options->IsError() || Fixture<0 || Fixture>3 || (bRail && Fixture) ||
             !(Ratio>=0 && Ratio<=1 && High>=0 && High<=1)) return false;
     }
+    FStrainLaw Law;
+    const bool bStrain=FParse::Param(FCommandLine::Get(),TEXT("TRPFabricStrain"));
+    if (bStrain)
+    {
+        TUniquePtr<FArchive> Options(IFileManager::Get().CreateFileReader(*(Path+TEXT(".law"))));
+        if (!bBending || !Options || Options->TotalSize()!=16 || Sub>12) return false;
+        *Options<<Law.Model<<Law.Side<<Law.Onset<<Law.Gain;
+        if (Options->IsError() || Law.Model<0 || Law.Model>4 ||
+            !(Law.Onset>=0 && Law.Onset<Cap && Cap<1 && Law.Gain>0 && Law.Gain<=1) ||
+            (Law.Side && (Law.Side<3 || Law.Side>32 || Law.Side*Law.Side!=N || bRail || Fixture))) return false;
+    }
     const double Prep=FPlatformTime::Seconds()-Start;
     for (int32 R=0;R<Repeat;++R)
     {
@@ -242,7 +282,8 @@ static bool Trial(const FString& Path)
         TUniquePtr<FArchive> Stages;
         if (ProbeMode)
         {
-            if (!Probe.Install(Solver,Id,Sub,Iter,ProbeMode,Cap,Weights,Rules)) return false;
+            Probe.Law=Law;
+            if (!Probe.Install(Solver,Id,Sub,Iter,Law.Model?5:ProbeMode,Cap,Weights,Rules)) return false;
             if (bRail && !Probe.SetRail(In.Cloth,Inv)) return false;
             if (!Probe.Fold.Install(Path,Solver,Id,N)) return false;
             Stages.Reset(IFileManager::Get().CreateFileWriter(*FString::Printf(TEXT("%s.%d.stages"),*Path,R)));
@@ -257,6 +298,17 @@ static bool Trial(const FString& Path)
             if (!State->Close()) return false;
         }
         if (bAudit && !Audit.Install(Solver,Id,N,Config)) return false;
+        if (bStrain)
+        {
+            Audit.Value(TEXT("StrainLaw"),Probe.Law.Model);
+            Audit.Value(TEXT("BiaxialSide"),Probe.Law.Side);
+            Audit.Value(TEXT("StrainOnset"),Probe.Law.Onset);
+            Audit.Value(TEXT("StrainGain"),Probe.Law.Gain);
+            Audit.Value(TEXT("StretchLimit"),Probe.Stretch);
+            if (Law.Model>=2)
+                for (int32 Level:{4,7,10,15})
+                    Audit.Value(*FString::Printf(TEXT("Target%d"),Level),Law.Target(1+Level*.01f,Probe.Stretch));
+        }
         float PrepMs=1000*(Prep+FPlatformTime::Seconds()-Init);
         TUniquePtr<FArchive> Out(IFileManager::Get().CreateFileWriter(*FString::Printf(TEXT("%s.%d.raw"),*Path,R)));
         if (!Out) return false;
@@ -322,6 +374,11 @@ static bool Trial(const FString& Path)
             if (FrameIndex==1 && !Probe.Fold.Save(FString::Printf(TEXT("%s.%d"),*Path,R))) return false;
             if (FrameIndex==1 && !Probe.Timing.Save(FString::Printf(TEXT("%s.%d"),*Path,R))) return false;
             if (Probe.Fold.Mask) break;
+        }
+        if (Law.Side)
+        {
+            Audit.Value(TEXT("ImpulseX"),Probe.ImpulseX);
+            Audit.Value(TEXT("ImpulseZ"),Probe.ImpulseZ);
         }
         Solver.RemoveCloth(&Cloth);
         if (bAudit && !Audit.Save(FString::Printf(TEXT("%s.%d"),*Path,R))) return false;

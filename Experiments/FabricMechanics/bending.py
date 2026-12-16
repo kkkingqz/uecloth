@@ -68,6 +68,10 @@ def validate(file, rep, cfg, x, tri, uv, drive, pos):
     target = np.broadcast_to(x,(360,*x.shape)).astype(float)
     if panel:
         check_grip(pos,x,n-1,kind=='plane')
+    elif kind == 'pull':
+        pass
+    elif kind == 'biax':
+        pins = np.arange(len(x))==len(x)//2
     elif kind == 'sag':
         pins = row<=row.max()//8
     elif kind == 'cylinder':
@@ -84,6 +88,12 @@ def validate(file, rep, cfg, x, tri, uv, drive, pos):
     np.testing.assert_array_equal(pins,mass['inv_mass']==0)
     np.testing.assert_allclose(pos[:,-1,pins],target[:,pins],atol=3e-6)
     force = drive[:,0].astype(float)
+    if kind == 'biax':
+        # The opposing edge forces sum to zero. Check each positive-axis
+        # pair through the impulses actually applied at the loaded sides.
+        for key in ('ImpulseX','ImpulseZ'):
+            np.testing.assert_allclose(live[key],force.sum()/60,rtol=1e-6)
+        force[:] = 0
     if cfg['gravity']:
         force += 9.81*mass['mass_kg'][~pins].sum()
     # Frame impulses include other native accelerations once the cloth moves.

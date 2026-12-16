@@ -27,7 +27,7 @@ def check_schedule(steps, cfg):
     hz = cfg.get('clock', {}).get('hz', 60)
     np.testing.assert_array_equal(steps['frame'], np.arange(1,6*hz+1))
     for key, expected in [('substeps',sub),('iterations',sub*it),('post_calls',sub*it),
-                          ('refresh',sub),('inside_passes',12 if cfg.get('probe')==5 else 0),
+                          ('refresh',sub),('inside_passes',12 if cfg.get('probe')==5 or cfg.get('layout',{}).get('law_id') else 0),
                           ('post_passes',cfg['passes'])]:
         np.testing.assert_equal(steps[key], expected, err_msg=key)
     for field in ('dt_min','dt_max','elapsed'):
@@ -101,6 +101,8 @@ def read_constraints(file, rep, rest3d=False):
     strip_edges = 3*nx*ny + ny + (nx if cfg.get('metric',{}).get('corner') else 0)
     expected = (608,384,544) if cfg['ring'] else (strip_edges,2*nx*ny,3*nx*ny-nx-ny)
     layout = cfg.get('layout', {})
+    if layout.get('fixture') == 'biax':
+        expected = (3*nx*nx+2*nx,2*nx*nx,3*nx*nx-2*nx)
     if layout.get('fixture') == 'sag':
         # Two triangles along the clamp border still form a hinge.
         free_rows = ny - ny//8

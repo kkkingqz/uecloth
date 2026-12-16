@@ -93,15 +93,16 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
     if not probe:
         del config['probe'], config['allowance']
     nx, ny = (32, 6) if ring else (8, 32) if fine else (4, 16)
+    square = probe in (6,7) or (layout and layout.get('fixture')=='biax')
     if cells is not None:
         assert not ring and not fine
-        nx, ny = cells, cells if probe in (6, 7) else 4*cells
+        nx, ny = cells, cells if square else 4*cells
     columns = nx if ring else nx+1
     if ring:
         x, tri, uv = grid(nx, ny, 30, 6, ring + allowance)
         body, faces, _ = grid(nx, 30, ring, 30, ring, 12)
     else:
-        width, length = (12, 12) if probe in (6, 7) else (6, 24)
+        width, length = (12, 12) if square else (6, 24)
         x, tri, uv = grid(nx, ny, width, length, diagonal=layout['diagonal'] if layout else 'slash')
         if layout and layout.get('reverse'):
             tri, uv = tri[::-1].copy(), uv[::-1].copy()
@@ -185,6 +186,10 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
 
 def prepare(folder, series):
     check()
+    if series == 'limit':
+        from limit_inputs import prepare as limits
+        limits(folder, sample)
+        return
     if series == 'bending':
         from bending_inputs import prepare as bending
         bending(folder, sample)

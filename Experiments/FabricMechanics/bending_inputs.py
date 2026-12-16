@@ -10,6 +10,10 @@ def configure(folder, name, layout, x, limits, weights, drive, columns, envelope
     (folder/(name+'.sample.fixture')).write_bytes(
         struct.pack('<iff', mode, layout['ratio'], layout['high']))
     row = np.arange(len(x))//columns
+    if kind == 'biax':
+        limits[:] = 150
+        limits[len(x)//2] = 0
+        weights[:] = 0
     if kind in ('sag', 'cylinder'):
         x[:, 1], x[:, 2] = x[0, 1] + x[0, 2] - x[:, 2], x[0, 2]
         limits[:] = 150

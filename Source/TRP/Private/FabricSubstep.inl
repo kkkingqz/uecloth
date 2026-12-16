@@ -4,6 +4,8 @@ struct FSubstepProbe
 {
     using FParticles=Chaos::Softs::FSolverParticlesRange;
     FFoldTrace Fold;
+    FStrainLaw Law;
+    double ImpulseX=0,ImpulseZ=0;
     FContactTiming Timing;
     int32 N=0,Sub=0,Iter=0,Budget=0;
     int32 Calls=0,Forces=0,LimitPasses=0;
@@ -109,7 +111,27 @@ struct FSubstepProbe
             {
                 auto A=Particles.GetAcceleration();
                 auto Inv=Particles.GetInvM();
-                if (Rail.IsEmpty())
+                if (Law.Side)
+                {
+                    // Equal outward forces on the four sides. Split the
+                    // corner quadrature weights between the two endpoints.
+                    const int32 Last=Law.Side-1;
+                    for (int32 J=0;J<N;++J)
+                    {
+                        const int32 X=J%Law.Side,Y=J/Law.Side;
+                        if ((X==0 || X==Last || Y==0 || Y==Last) && Inv[J]>0)
+                        {
+                            const float W=(X==0 || X==Last) && (Y==0 || Y==Last) ? .5f : 1.f;
+                            const V Delta=(100*Force*W*Inv[J]/Last)*V((X==Last)-(X==0),0,(Y==0)-(Y==Last));
+                            const V Old=A[J];
+                            A[J]+=Delta;
+                            const V Applied=A[J]-Old;
+                            if (X==Last) ImpulseX+=double(Applied.X)*Dt/(100.*Inv[J]);
+                            if (Y==Last) ImpulseZ-=double(Applied.Z)*Dt/(100.*Inv[J]);
+                        }
+                    }
+                }
+                else if (Rail.IsEmpty())
                     for (int32 J=0;J<N;++J) A[J].Z-=100*Force*Weights[J]*Inv[J];
                 else
                     for (int32 J=N-Rail.Num();J<N;++J) A[J].X+=100*Force*Weights[J]*Inv[J];
@@ -151,7 +173,7 @@ struct FSubstepProbe
                 for (int32 P=Begin;P<End;++P)
                 {
                     for (int32 J=0;J<Rules.Num();++J)
-                        Rules[P%2?Rules.Num()-1-J:J].Project(Work.GetData(),Inv,Stretch);
+                        Rules[P%2?Rules.Num()-1-J:J].Project(Work.GetData(),Inv,Stretch,&Law);
                     // One-sided plane through the post-contact position. The
                     // response includes friction, so it is only a normal proxy.
                     if (Guard) for (int32 J=0;J<N;++J)

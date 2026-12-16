@@ -4,8 +4,8 @@ cd "$(dirname "$0")/../.."
 source Automation/ue-env.sh
 source Automation/result-directory.sh
 case "${1:-}" in
-    stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh|audit|rest|convergence|tensile|shear|bending) ;;
-    *) echo 'run.sh stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh|audit|rest|convergence|tensile|shear|bending' >&2; exit 2;;
+    stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh|audit|rest|convergence|tensile|shear|bending|limit) ;;
+    *) echo 'run.sh stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh|audit|rest|convergence|tensile|shear|bending|limit' >&2; exit 2;;
 esac
 label="Chaos_Strip240mm_Band300mm_$1"
 if [[ $1 == sleeve ]]; then label=Chaos_Teagan34_AnnyA_Elbow55; fi
@@ -16,6 +16,7 @@ if [[ $1 == convergence ]]; then label=Fabric01_2_Convergence_5to15mm_30to120Hz;
 if [[ $1 == tensile ]]; then label=Fabric01_3_WarpWeft_LoadRelease_1to16mN; fi
 if [[ $1 == shear ]]; then label=Fabric01_4_Shear_120mmPanel_Triangulation; fi
 if [[ $1 == bending ]]; then label=Fabric01_5_Bending_Folds_Twist_Cylinder; fi
+if [[ $1 == limit ]]; then label=Fabric01_6_Nonlinear_StrainLimit; fi
 out=$(trp_result_directory "$PWD/Artifacts/FabricMechanics" "$label")
 echo "$out"
 cp Experiments/FabricMechanics/README.md "$out/protocol.md"
@@ -24,10 +25,14 @@ cp Experiments/FabricMechanics/MeshAndReversal.md "$out/mesh-plan.md"
 cp Experiments/FabricMechanics/FirstFold.md "$out/fold-plan.md"
 cp Experiments/FabricMechanics/ContactTiming.md "$out/timing-plan.md"
 audit_args=()
-if [[ $1 == audit || $1 == rest || $1 == convergence || $1 == tensile || $1 == shear || $1 == bending ]]; then
+if [[ $1 == audit || $1 == rest || $1 == convergence || $1 == tensile || $1 == shear || $1 == bending || $1 == limit ]]; then
     audit_args=(-TRPFabricAudit)
-    if [[ $1 == convergence || $1 == tensile || $1 == shear || $1 == bending ]]; then
-        if [[ $1 == bending ]]; then
+    if [[ $1 == convergence || $1 == tensile || $1 == shear || $1 == bending || $1 == limit ]]; then
+        if [[ $1 == limit ]]; then
+            cp Experiments/FabricMechanics/StrainLimit.md "$out/strain-plan.md"
+            audit_args+=(-TRPFabricStrain)
+        fi
+        if [[ $1 == bending || $1 == limit ]]; then
             cp Experiments/FabricMechanics/Bending.md "$out/bending-plan.md"
             audit_args+=(-TRPFabricBending)
         fi
@@ -54,7 +59,7 @@ timeout -k 15s 600s "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/TRP.upro
 grep -Fq 'TRP_FABRIC_COMPLETE' "$out/editor.log"
 grep -Fq 'LogExit: Exiting.' "$out/editor.log"
 if grep -m 1 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' "$out/editor.log"; then exit 1; fi
-(cd "$out" && shopt -s nullglob && sha256sum ./*.sample ./*.raw ./*.json ./*.stages ./*.npz ./*.fold ./*.fixture ./*.metric ./*.initial ./*.names ./*.ops ./*.contacts ./*.timing ./*.sample.*.csv >data.sha256)
+(cd "$out" && shopt -s nullglob && sha256sum ./*.sample ./*.raw ./*.json ./*.stages ./*.npz ./*.fold ./*.fixture ./*.law ./*.metric ./*.initial ./*.names ./*.ops ./*.contacts ./*.timing ./*.sample.*.csv >data.sha256)
 if [[ $1 == audit ]]; then
     .venv-anny/bin/python Experiments/FabricMechanics/solver_audit.py "$out" 2>&1 | tee "$out/validation.log"
     (cd "$out" && sha256sum audit.csv manifest.json >analysis.sha256)
@@ -78,4 +83,9 @@ fi
 if [[ $1 == bending ]]; then
     .venv-anny/bin/python Experiments/FabricMechanics/bending.py "$out" 2>&1 | tee "$out/validation.log"
     (cd "$out" && sha256sum bending.csv manifest.json ./*.curve.csv >analysis.sha256)
+fi
+if [[ $1 == limit ]]; then
+    .venv-anny/bin/python Experiments/FabricMechanics/strain_limit.py "$out" 2>&1 | tee "$out/validation.log"
+    .venv-anny/bin/python Experiments/FabricMechanics/limit_replay.py "$out"
+    (cd "$out" && sha256sum limit.csv limit-replay.csv manifest.json ./*.curve.csv >analysis.sha256)
 fi
