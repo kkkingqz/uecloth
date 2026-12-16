@@ -126,10 +126,11 @@ void FRoom::Render(bool Rebuild)
     if (Rebuild || Data.Static()) ShowCloth();
 }
 
-bool FRoom::Load(int32 Index,const FParameters& P)
+bool FRoom::Load(int32 Index,const FParameters& P,int32 Pull)
 {
     if (!Data.Pairs.IsValidIndex(Index)) return false;
     auto Use=Options;
+    Use.PullBack=Pull>=0;
     if (!Data.Pairs[Index].File.EndsWith(TEXT("_teagan32_L")) || Track()!=TEXT("combo")) Use.Straight=false;
     auto New=FSimulation::Create(Data,Index,P,Use);
     if (!New)
@@ -138,6 +139,8 @@ bool FRoom::Load(int32 Index,const FParameters& P)
         return false;
     }
     Options=Use;
+    Options.PullBack=false;
+    New->Drive=Pull==1;
     const bool Reframe=!Sim || !FMath::IsNearlyEqual(Sim->Height,New->Height,.01f);
     Sim=MoveTemp(New);
     Pair=Index;
@@ -151,6 +154,7 @@ bool FRoom::Load(int32 Index,const FParameters& P)
     if (Data.Static() || Data.Still() || Sim->Kind==TEXT("slide")) Settle=0;
     Warmup=(Data.FreshOnly() || Options.Fresh) && Data.Upper() && Sim->Cloth.Num()?300:0;
     if (Warmup) Settle=0;
+    if (Use.PullBack) Settle=420;
     Message.Reset();
     if (Reframe) Camera(false);
     Render(true);
@@ -180,7 +184,7 @@ void FRoom::Strength(int32 Level)
 
 void FRoom::Kick(bool Side)
 {
-    if (!Data.Animated() || Options.Kinematics==3 || Failed || Ended || Warmup) return;
+    if (Sim->Options.PullBack || !Data.Animated() || Options.Kinematics==3 || Failed || Ended || Warmup) return;
     Sim->Kick(Side?FVector3d(1,0,0):FVector3d(0,0,1));
     if (Clip<0) Settle=60;
     if (Paused) Step();
@@ -190,7 +194,7 @@ void FRoom::Play(int32 Index)
 {
     if (!Data.Clips.IsValidIndex(Index)) return;
     // Never teleport a moving collider between two clips.
-    if ((Failed || Ended || Clip!=INDEX_NONE || Data.Static()) && !Load(Pair,Active)) return;
+    if ((Sim->Options.PullBack || Failed || Ended || Clip!=INDEX_NONE || Data.Static()) && !Load(Pair,Active)) return;
     if (Sim->Kind==TEXT("slide") && !Warmup) Warmup=300;
     Clip=Index;
     Frame=Settle=0;
@@ -218,7 +222,20 @@ void FRoom::Step()
         Message=TEXT("Расчёт остановлен. Верните базовые настройки");
         return;
     }
-    if (Warming) --Warmup;
+    if (Sim->Options.PullBack)
+    {
+        Settle=420-Sim->PullStep;
+        if (!Settle)
+        {
+            if (Loop)
+            {
+                if (!Load(Pair,Active,Sim->Drive?1:0)) Failed=true;
+                return;
+            }
+            Ended=Paused=true;
+        }
+    }
+    else if (Warming) --Warmup;
     else if (Clip!=INDEX_NONE)
     {
         if (!AtStop) ++Frame;
@@ -333,6 +350,8 @@ bool Start(UWorld* World,const FString& Path)
         }
         if (!Started) return false;
     }
+    Room->ReadResults();
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPCompare"))) Room->Comparisons=true;
     Room->Refresh=false;
     Widget=Panel(*Room);
     Viewport->AddViewportWidgetContent(Widget.ToSharedRef(),10);
@@ -383,6 +402,12 @@ void Tick(UWorld* World,float Seconds)
     if (FParse::Param(FCommandLine::Get(),TEXT("TRPStageCheck")))
     {
         const bool Ok=Room->CheckStage8();
+        FPlatformMisc::RequestExitWithStatus(false,Ok?0:1);
+        return;
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPComparisonCheck")))
+    {
+        const bool Ok=CheckPanel(Widget.ToSharedRef());
         FPlatformMisc::RequestExitWithStatus(false,Ok?0:1);
         return;
     }

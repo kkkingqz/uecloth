@@ -12,9 +12,14 @@ else
         -NoZenAutoLaunch "-ddc=(Local)" -LocalDataCachePath="$PWD/DerivedDataCache")
     kind=editor
 fi
-if [[ ${2:-} == --wardrobe || ${2:-} == --drape || ${2:-} == --oscillation ]]; then
+if [[ ${2:-} == --comparisons || ${2:-} == --wardrobe || ${2:-} == --drape || ${2:-} == --oscillation ]]; then
     flag=-TRPWardrobeCheck
     tag=TRP_WARDROBE
+    if [[ $2 == --comparisons ]]; then
+        flag=-TRPComparisonCheck
+        tag=TRP_COMPARE
+        set -- "$1" "$2" -TRPBody=A -TRPGarment=teagan34 -TRPCompare "${@:3}"
+    fi
     if [[ $2 == --drape ]]; then flag=-TRPDrapeCheck; tag=TRP_DRAPE; fi
     log="$root/$kind-${2#--}-$(date -u +%H%M%S%N).log"
     if [[ $2 == --oscillation ]]; then

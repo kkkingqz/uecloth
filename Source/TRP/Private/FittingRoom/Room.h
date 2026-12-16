@@ -73,6 +73,9 @@ struct FSimulation
     FString Kind;
     FOptions Options;
     double StepMs=0;
+    bool Drive=false;
+    int32 PullStep=0;
+    float GripMm=0,RearMm=0;
     virtual ~FSimulation()=default;
     virtual bool Step(int32 Sample)=0;
     virtual void Tune(const FParameters& P)=0;
@@ -121,7 +124,13 @@ struct FRoom
     const FPair& Current() const { return Data.Pairs[Pair]; }
     bool Pending() const { return !Active.SameCloth(Edit); }
     bool Busy() const { return !Ended && (Clip!=INDEX_NONE || Settle>0 || Warmup>0); }
-    bool Load(int32 Index,const FParameters& P);
+    bool Load(int32 Index,const FParameters& P,int32 Pull=-1);
+    bool Comparisons=false;
+    int32 ArchiveOsc=0,TrialK=100,TrialMu=5,TrialResponse=2;
+    TMap<FString,FString> Results;
+    void ReadResults();
+    bool RunPull(bool Drive);
+    bool OscillationPreset(int32 Id);
     void Adjust(int32 I,float Value);
     void Kick(bool Side);
     static constexpr float Levels[]={.035f,1.f,2.5f,5.f};

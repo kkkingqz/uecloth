@@ -35,6 +35,7 @@ class SControls final : public TRPNative::SFitOrbit
         return SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),Size))
             .ColorAndOpacity(Color).Text_Lambda([Fn]{return FText::FromString(Fn());});
     }
+#include "SettingHelp.inl"
     TSharedRef<SButton> Button(const FString& Label,FAction Fn,FTest On={},FTest Enabled={})
     {
         auto B=SNew(SButton).ButtonStyle(&Style).HAlign(HAlign_Center).VAlign(VAlign_Center).ContentPadding(FMargin(5,6))
@@ -44,6 +45,7 @@ class SControls final : public TRPNative::SFitOrbit
 #if !UE_BUILD_SHIPPING
         Buttons.Add(Label,B);
 #endif
+        if (const auto* Tip=ButtonHelp(Label)) B->SetToolTipText(FText::FromString(Tip));
         return B;
     }
     TSharedRef<SWidget> Row(std::initializer_list<TSharedRef<SWidget>> Items)
@@ -55,7 +57,7 @@ class SControls final : public TRPNative::SFitOrbit
     TSharedRef<SWidget> Field(int32 I)
     {
         const auto& F=Fields[I];
-        const FString Tip=FString::Printf(TEXT("%.3g … %.4g   /   База %.4g%s"),F.Min,F.Max,F.Default,F.Log?TEXT("   /   Лог. шкала"):TEXT(""));
+        const FString Tip=SettingHelp(I);
         auto Reset=Button(TEXT("R"),[this,I]{R->Adjust(I,Fields[I].Default);},
             [this,I]{return R->Edit.V[I]!=Fields[I].Default;});
         Reset->SetToolTipText(FText::FromString(TEXT("Вернуть базовое значение")));
@@ -77,7 +79,7 @@ class SControls final : public TRPNative::SFitOrbit
                     [
                         SNew(SSpinBox<float>).MinValue(F.Min).MaxValue(F.Max)
                         .Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"),11))
-                        .MaxFractionalDigits(3).Value_Lambda([this,I]{return R->Edit.V[I];})
+                        .MaxFractionalDigits(3).ToolTipText(FText::FromString(Tip)).Value_Lambda([this,I]{return R->Edit.V[I];})
                         .OnValueChanged_Lambda([this,I](float X){R->Adjust(I,X);})
                         .OnValueCommitted_Lambda([this,I](float X,ETextCommit::Type){R->Adjust(I,X);})
                     ]
@@ -86,7 +88,7 @@ class SControls final : public TRPNative::SFitOrbit
             ]
             +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,7)
             [
-                SNew(SSlider).PreventThrottling(true).SliderBarColor(Hint).SliderHandleColor(Accent)
+                SNew(SSlider).ToolTipText(FText::FromString(Tip)).PreventThrottling(true).SliderBarColor(Hint).SliderHandleColor(Accent)
                 .Value_Lambda([this,I]{return Fields[I].ToSlider(R->Edit.V[I]);})
                 .OnValueChanged_Lambda([this,I](float X){R->Adjust(I,Fields[I].FromSlider(X));})
             ];
@@ -101,12 +103,23 @@ class SControls final : public TRPNative::SFitOrbit
         return SNew(SBox).WidthOverride(332)[Card(SNew(SScrollBox)+SScrollBox::Slot()[Box])];
     }
 #include "StudyControls.inl"
+#include "ComparisonControls.inl"
     TSharedRef<SWidget> Garment()
     {
         auto Box=SNew(SVerticalBox);
         Box->AddSlot().AutoHeight()[Text(TEXT("TRP   /   Примерочная"),Ink,15)];
         Box->AddSlot().AutoHeight().Padding(0,10,0,4)[Text(TEXT("01    Одежда и размер"),Accent,12)];
         Box->AddSlot().AutoHeight()[WardrobePanel()];
+        if (R->Data.Animated() && !R->Results.IsEmpty())
+        {
+            Box->AddSlot().AutoHeight().Padding(0,5)[Button(R->Comparisons?TEXT("Настройки материала"):TEXT("Сравнения OpenRouter"),
+                [this]{R->Comparisons=!R->Comparisons;R->Refresh=true;},{},[this]{return !R->Pending();})];
+            if (R->Comparisons)
+            {
+                Box->AddSlot().AutoHeight()[ComparisonPanel()];
+                return Sidebar(Box);
+            }
+        }
         if (R->Data.Grid())
         {
             Box->AddSlot().AutoHeight()[MapDetails()];
@@ -194,6 +207,8 @@ class SControls final : public TRPNative::SFitOrbit
             SNew(SHorizontalBox)
             +SHorizontalBox::Slot().FillWidth(1)[Text(R->Data.Static()?TEXT("03    Нагрузка"):TEXT("03    Анимация"),Accent,12)]
             +SHorizontalBox::Slot().AutoWidth()[Readout([this]{
+                if (R->Sim->Options.PullBack) return FString::Printf(TEXT("%s   ·   %d / 420"),
+                    R->Sim->Drive?TEXT("Тяга спинки"):TEXT("Контроль без тяги"),R->Sim->PullStep);
                 if (R->Warmup) return FString::Printf(TEXT("Посадка   %d / 300"),300-R->Warmup);
                 if (R->Ended) return FString(TEXT("Завершено"));
                 FString S=R->Clip<0?(R->Settle?(R->Sim->Moving?TEXT("Затухание"):TEXT("Усадка")):TEXT("Стойка")):
@@ -219,6 +234,7 @@ class SControls final : public TRPNative::SFitOrbit
         [
             SNew(SBox).HeightOverride(3)[SNew(SProgressBar).FillColorAndOpacity(Accent)
             .Percent_Lambda([this]()->TOptional<float>{
+                if (R->Sim->Options.PullBack) return float(R->Sim->PullStep)/420;
                 return R->Clip<0?0.f:float(R->Frame)/(R->Data.Clips[R->Clip].End-R->Data.Clips[R->Clip].Start);
             })]
         ];
@@ -235,6 +251,42 @@ class SControls final : public TRPNative::SFitOrbit
     }
 public:
 #if !UE_BUILD_SHIPPING
+    bool CheckComparisons()
+    {
+        if (R->Results.Num()!=78 || R->GarmentKey()!=TEXT("teagan34") || R->BodyKey()!=TEXT("A")) return false;
+        for (int32 I=0;I<FieldCount;++I)
+            if (!Field(I)->GetToolTip().IsValid()) return false;
+        auto Click=[this](const TCHAR* Key)
+        {
+            auto B=Buttons.FindRef(Key).Pin();
+            if (!B || !B->IsEnabled() || !B->GetToolTip().IsValid()) return false;
+            B->SimulateClick();
+            return true;
+        };
+        for (int32 I=0;I<6;++I)
+        {
+            const TCHAR* Labels[]={TEXT("База 2,5"),TEXT("Без связи"),TEXT("Затухание 0,25"),TEXT("Амплитуда 5"),
+                TEXT("Частота 0,65"),TEXT("Частота 1,15")};
+            if (!Click(Labels[I]) || R->ArchiveOsc!=I || R->Options.Coupled!=(I!=1) ||
+                R->Active.V[Gain]!=(I==3?5.f:2.5f) || R->Active.V[Drag]!=(I==2?.25f:.45f) ||
+                R->Active.V[Frequency]!=(I==4?.65f:I==5?1.15f:.85f)) return false;
+            R->Step();
+            if (R->Failed || !(R->Sim->TravelMm>0)) return false;
+        }
+        if (!Click(TEXT("K 1000")) || !Click(TEXT("Трение 0,05")) || !Click(TEXT("Мягкое тело"))) return false;
+        for (int32 Arm=0;Arm<2;++Arm)
+        {
+            if (!Click(Arm?TEXT("Тянуть вверх"):TEXT("Без тяги")) || R->Active.V[Warp]!=1000 ||
+                !R->Sim->Options.PullBack || R->Sim->Drive!=(Arm==1) || R->Sim->Pins<4) return false;
+            for (int32 I=0;I<420;++I) R->Step();
+            if (R->Failed || !R->Ended || R->Sim->PullStep!=420 || R->Sim->GripMm!=300*Arm ||
+                !FMath::IsFinite(R->Sim->RearMm)) return false;
+            UE_LOG(LogTemp,Display,TEXT("TRP_COMPARE arm=%d grip=%.2f rear=%.2f"),Arm,R->Sim->GripMm,R->Sim->RearMm);
+        }
+        if (!Click(TEXT("Стойка")) || R->Sim->Pins || R->Sim->Options.PullBack || R->Ended) return false;
+        UE_LOG(LogTemp,Display,TEXT("TRP_COMPARE_COMPLETE tooltips=%d profiles=6 archived=%d"),FieldCount,R->Results.Num());
+        return true;
+    }
     bool CheckActions()
     {
         auto Click=[this](const FString& Key)
@@ -306,6 +358,8 @@ bool CheckPanel(TSharedRef<SWidget> Widget)
 #if !UE_BUILD_SHIPPING
     Widget->SlatePrepass(1);
     UE_LOG(LogTemp,Display,TEXT("TRP_ROOM_LAYOUT desired=%s"),*Widget->GetDesiredSize().ToString());
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPComparisonCheck")))
+        return StaticCastSharedRef<SControls>(Widget)->CheckComparisons();
     return StaticCastSharedRef<SControls>(Widget)->CheckActions();
 #else
     return false;

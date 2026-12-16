@@ -19,4 +19,5 @@ py=.venv-anny/bin/python
     Artifacts/FitCacheMotion/2026-12-16_08-24-39Z_Teagan_Simon_cold_reload_combo_42 \
     Artifacts/FitCacheMotion/2026-12-16_08-26-08Z_Anny_20_Teagan_Simon_four_materials_960 >"$out/stage8.log" 2>&1
 Experiments/FittedBasics/prepare.sh "$out"
+if [[ ${1:-} == --comparisons ]]; then python3 "$e/comparisons.py" "$out/Room"; fi
 (cd "$out"; sha256sum Room/* > Room.sha256)

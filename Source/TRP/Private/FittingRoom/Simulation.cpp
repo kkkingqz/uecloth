@@ -34,7 +34,8 @@ struct FChaosFit final : FSimulation
     FTissueOscillator Oscillator;
     void Kick(FVector3d Axis) override {Oscillator.Pulse=Axis;}
     TArray<int32> Ids;
-    TArray<FVector3f> Targets;
+    TArray<FVector3f> Targets,GripOrigin;
+    TArray<int32> RearEdge;
     Chaos::FClothingSimulationConfig Config;
     TUniquePtr<Chaos::FClothingSimulationCloth> Fabric;
     TUniquePtr<Chaos::FClothingSimulationSolver> Solver;
@@ -109,6 +110,21 @@ struct FChaosFit final : FSimulation
             Pins=Ids.Num();
             if (Pins<4) return false;
             for (int32 I:Ids) Targets.Add(In.Cloth[I]);
+            GripOrigin=Cloth;
+            TMap<FIntPoint,int32> Edges;
+            for (int32 I=0;I<L.Indices.Num();++I)
+            {
+                int32 A=L.Indices[I], D=L.Indices[I%3==2?I-2:I+1];
+                if (A>D) Swap(A,D);
+                ++Edges.FindOrAdd(FIntPoint(A,D));
+            }
+            for (const auto& E:Edges) if (E.Value==1)
+                for (int32 I:{E.Key.X,E.Key.Y})
+                {
+                    const auto X=In.Cloth[I];
+                    if (FMath::Abs(X.X)<8 && X.Z<20 && X.Y>0) RearEdge.AddUnique(I);
+                }
+            if (RearEdge.IsEmpty()) return false;
         }
         for (auto X:Velocity) if (X.ContainsNaN()) return false;
         for (auto X:Targets) if (X.ContainsNaN()) return false;
@@ -267,6 +283,15 @@ struct FChaosFit final : FSimulation
             StepMs=1000*(FPlatformTime::Seconds()-Start);
             return true;
         }
+        if (Options.PullBack)
+        {
+            if (Sample!=300 || PullStep>=420) return false;
+            constexpr float Heights[]={0,50,100,200,300};
+            const int32 Phase=FMath::Max(0,PullStep-60)/90;
+            const float U=PullStep<60?0:FMath::Min(1.f,((PullStep-60)%90+1)/60.f);
+            GripMm=Drive?FMath::Lerp(Heights[Phase],Heights[Phase+1],U*U*(3-2*U)):0;
+            for (int32 J=0;J<Pins;++J) Targets[J]=GripOrigin[Ids[J]]+FVector3f(0,0,GripMm*.1f);
+        }
         for (int32 J=0;J<Pins;++J)
             Y[Ids[J]]=Waist.Num()?WaistTarget(J):Targets[Options.PullBack?J:Pins*Sample+J];
         for (int32 I=N;I<Y.Num();++I) if (Y[I].ContainsNaN()) return false;
@@ -288,6 +313,13 @@ struct FChaosFit final : FSimulation
         for (int32 J:Ids) if ((X[J]-Y[J]).Size()>.0001f) return false;
         FMemory::Memcpy(Body.GetData(),Y.GetData()+N,Body.Num()*sizeof(FVector3f));
         FMemory::Memcpy(Cloth.GetData(),X.GetData(),N*sizeof(FVector3f));
+        if (Options.PullBack)
+        {
+            ++PullStep;
+            RearMm=0;
+            for (int32 I:RearEdge) RearMm+=Cloth[I].Z-GripOrigin[I].Z;
+            RearMm*=10.f/RearEdge.Num();
+        }
         Measure();
         StepMs=1000*(FPlatformTime::Seconds()-Start);
         return true;

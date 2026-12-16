@@ -63,15 +63,12 @@ bool FRoom::CheckHem()
             for (int32 I:Ids) Sum+=F.Cloth[I].Z-Start[I].Z;
             return Sum*10/Ids.Num();
         };
-        const float LiftMm[]={0,50,100,200,300};
+        F.Drive=Arm!=0;
         TArray<float> Strain;
         for (int32 T=0;T<420;++T)
         {
-            const int32 Phase=FMath::Max(0,T-60)/90;
-            const float U=T<60?0:FMath::Min(1.f,((T-60)%90+1)/60.f);
-            const float Lift=Arm*FMath::Lerp(LiftMm[Phase],LiftMm[Phase+1],U*U*(3-2*U));
-            for (int32 J=0;J<F.Pins;++J) F.Targets[J]=Start[F.Ids[J]]+FVector3f(0,0,Lift*.1f);
-            if (!F.Step(300)) return false;
+            if (!F.Step(300) || !FMath::IsNearlyEqual(Shift(Rear),F.RearMm,.001f)) return false;
+            const float Lift=F.GripMm;
             Strain.Reset();
             for (auto E:Edges) Strain.Add(100*((F.Cloth[E.A]-F.Cloth[E.B]).Size()/E.Length-1));
             Strain.Sort();

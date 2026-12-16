@@ -85,8 +85,10 @@ TSharedRef<SWidget> TissuePanel()
         Box->AddSlot().AutoHeight().Padding(0,7,0,3)[Text(TEXT("Кинематика мягких тканей"),Accent,11)];
         auto Move=[this,Ready](int32 Kind,FString Title)
         {
-            return Button(Title,[this,Kind]{auto O=R->Options; O.Kinematics=Kind; R->Configure(O);},
+            auto B=Button(Title,[this,Kind]{auto O=R->Options; O.Kinematics=Kind; R->Configure(O);},
                 [this,Kind]{return R->Options.Kinematics==Kind;},Ready);
+            if (Title==TEXT("Выкл.")) B->SetToolTipText(FText::FromString(TEXT("Отключить колебания мягких тканей. Скелет продолжит двигаться.")));
+            return B;
         };
         Box->AddSlot().AutoHeight()[Row({Move(3,TEXT("Выкл.")),Move(0,TEXT("Полная"))})];
         Box->AddSlot().AutoHeight()[Row({Move(1,TEXT("Гравитация")),Move(2,TEXT("Инерция"))})];
@@ -94,14 +96,16 @@ TSharedRef<SWidget> TissuePanel()
         {
             auto Level=[this](int32 I,const TCHAR* Label)
             {
-                return Button(Label,[this,I]{R->Strength(I);},[this,I]{return R->Active.V[Gain]==FRoom::Levels[I];});
+                auto B=Button(Label,[this,I]{R->Strength(I);},[this,I]{return R->Active.V[Gain]==FRoom::Levels[I];});
+                B->SetToolTipText(FText::FromString(FString::Printf(TEXT("Изменить только амплитуду на %.3g."),FRoom::Levels[I])));
+                return B;
             };
             Box->AddSlot().AutoHeight().Padding(0,6,0,1)[Text(TEXT("Амплитуда   /   сравнение"),Accent,10)];
             Box->AddSlot().AutoHeight()[Row({Level(0,TEXT("Едва")),Level(1,TEXT("Обычно")),
                 Level(2,TEXT("Сильно")),Level(3,TEXT("Макс."))})];
             Box->AddSlot().AutoHeight()[Field(Gain)];
             Box->AddSlot().AutoHeight()[Field(Drag)];
-            auto Kickable=[this]{return !R->Failed && !R->Ended && !R->Warmup;};
+            auto Kickable=[this]{return !R->Sim->Options.PullBack && !R->Failed && !R->Ended && !R->Warmup;};
             Box->AddSlot().AutoHeight()[Row({
                 Button(TEXT("Толчок вверх"),[this]{R->Kick(false);},{},Kickable),
                 Button(TEXT("Вбок"),[this]{R->Kick(true);},{},Kickable)})];
@@ -118,8 +122,10 @@ TSharedRef<SWidget> TissuePanel()
         Box->AddSlot().AutoHeight().Padding(0,7,0,3)[Text(TEXT("Сдавливание тела"),Accent,11)];
         auto Response=[this,Ready](int32 Kind,FString Title)
         {
-            return Button(Title,[this,Kind]{auto O=R->Options; O.Response=Kind; R->Configure(O);},
+            auto B=Button(Title,[this,Kind]{auto O=R->Options; O.Response=Kind; R->Configure(O);},
                 [this,Kind]{return R->Options.Response==Kind;},Ready);
+            if (Title==TEXT("Выкл.")) B->SetToolTipText(FText::FromString(TEXT("Отключить сжатие кожи. Одежда продолжит сталкиваться с телом.")));
+            return B;
         };
         Box->AddSlot().AutoHeight()[Row({Response(0,TEXT("Выкл.")),Response(1,TEXT("Сжатие")),Response(2,TEXT("+ объём"))})];
         if (R->Data.Mode==TEXT("volume"))
@@ -164,6 +170,7 @@ TSharedRef<SWidget> Views()
 FString Measurement() const
 {
     auto& S=*R->Sim;
+    if (S.Options.PullBack) return FString::Printf(TEXT("Сейчас   /   Захват %.1f мм   ·   Задний край %+.1f мм от стойки"),S.GripMm,S.RearMm);
     if (R->Data.Mode==TEXT("pose")) return TEXT("Стойка   /   Нет записи движения для этой фигуры");
     if (R->Data.Grid())
         return FString::Printf(TEXT("%s   /   Пик %.1f%% лимита   /   Пересечений %d   /   Контуров %d из 4"),
