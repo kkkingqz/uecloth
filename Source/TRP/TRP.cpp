@@ -5,14 +5,22 @@
 #include "Engine/World.h"
 #include "Modules/ModuleManager.h"
 
+#if WITH_EDITOR
+namespace TRPFabric { bool Run(const FString& Path); }
+#endif
+
 class FTRPModule final : public FDefaultGameModuleImpl
 {
     FString RoomPath, FitPath, SleevePath;
+    FString FabricPath;
     bool bActive = false;
 public:
     virtual void StartupModule() override
     {
         if (FParse::Value(FCommandLine::Get(), TEXT("TRPFittingRoom="), RoomPath) ||
+#if WITH_EDITOR
+            FParse::Value(FCommandLine::Get(), TEXT("TRPFabricMechanics="), FabricPath) ||
+#endif
             FParse::Value(FCommandLine::Get(), TEXT("TRPSleeve="), SleevePath) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPFit="), FitPath) || FParse::Param(FCommandLine::Get(), TEXT("TRPSmoke")))
         {
@@ -32,6 +40,16 @@ private:
     {
         if (World && World->IsGameWorld() && World->HasBegunPlay() && !IsEngineExitRequested())
         {
+#if WITH_EDITOR
+            if (!FabricPath.IsEmpty())
+            {
+                const bool Success=TRPFabric::Run(FabricPath);
+                if (Success) { UE_LOG(LogTemp, Display, TEXT("TRP_FABRIC_COMPLETE")); }
+                else { UE_LOG(LogTemp, Error, TEXT("TRP_FABRIC_FAILED")); }
+                FPlatformMisc::RequestExitWithStatus(false, Success ? 0 : 1);
+                return;
+            }
+#endif
             if (!RoomPath.IsEmpty())
             {
                 if (!bActive && !TRPRoom::Start(World,RoomPath))
