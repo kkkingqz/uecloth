@@ -22,6 +22,7 @@ struct FRelease
     FString CacheMode;
     TArray<FVector3f> RestX,RestV,RestBody,Spacer;
     TArray<float> RestSignals,SpacerWeights;
+    int32 Pinned=0;
     double ReadMs=0;
     bool ReadRest(int32 N,int32 B)
     {
@@ -70,7 +71,7 @@ struct FRelease
         Mode=FCString::Atoi(*Fields[1]);
         if (Mode<0 || Mode>3) return false;
         if (Test==TEXT("savefit") || Test==TEXT("resume") || Test==TEXT("uncoupled") ||
-            Test==TEXT("spacer") || Test==TEXT("twostep")) CacheMode=Test;
+            Test==TEXT("spacer") || Test==TEXT("waistpin") || Test==TEXT("twostep")) CacheMode=Test;
         const bool Moving=!CacheMode.IsEmpty() || Test==TEXT("moving") || Test==TEXT("sliding") || Test==TEXT("openband");
         if (Moving)
         {
@@ -147,12 +148,25 @@ struct FRelease
         if (Moving)
         {
             if (CacheMode==TEXT("resume") && !ReadRest(N,In.Body.Num())) return false;
-            if (CacheMode==TEXT("spacer"))
+            if (CacheMode==TEXT("spacer") || CacheMode==TEXT("waistpin"))
             {
                 FReader Support(Dir/(Fields[0]+TEXT(".spacer")));
                 if (Support.Bytes.Num()!=int64(N)*(4+12*1261)) return false;
                 SpacerWeights=Support.Take<float>(N);
                 Spacer=Support.Take<FVector3f>(1261*N);
+                if (CacheMode==TEXT("waistpin"))
+                {
+                    // Feed the same waist targets to the kinematic particles before each solve.
+                    for (int32 J=0;J<N;++J)
+                    {
+                        if (!SpacerWeights[J]) continue;
+                        if (SpacerWeights[J]!=1 || (Spacer[J]-In.Cloth[J]).Size()>.0001f) return false;
+                        Mesh.Limits[J]=0;
+                        ++Pinned;
+                    }
+                    if (Pinned==0 || Pinned>=N) return false;
+                    for (const auto& X:Spacer) if (X.ContainsNaN()) return false;
+                }
             }
             Motion=MakeGarmentMotion(Dir/Fields[0],N,In.Body,MotionBand,CacheMode!=TEXT("uncoupled"),InitialDepth);
             if (!Motion) return false;
@@ -248,7 +262,7 @@ struct FRelease
         Solver.AddCloth(&Cloth);
         Solver.Update(0);
         const int32 Id=Cloth.GetParticleRangeId(&Solver);
-        if (Id==INDEX_NONE || Cloth.GetNumActiveDynamicParticles()!=N) return false;
+        if (Id==INDEX_NONE || Cloth.GetNumActiveDynamicParticles()!=N-Pinned) return false;
         const auto& Rules=Solver.GetClothConstraints(Id);
         if (!Rules.GetXAnisoSpringConstraints() || !Rules.GetSelfCollisionConstraints()) return false;
         if (Resume)
@@ -272,6 +286,11 @@ struct FRelease
             double Mass=0;
             for (int32 J=0;J<N;++J)
             {
+                if (Pinned && SpacerWeights[J])
+                {
+                    if (Inv[J]!=0) return false;
+                    continue;
+                }
                 if (Inv[J]<=0) return false;
                 Mass+=1./Inv[J];
             }
@@ -294,6 +313,9 @@ struct FRelease
             else if (Motion) Motion(I,Frame,Mesh.L.Positions.GetData()+N,Depth.GetData(),Signals);
             if (I && Skin) Skin(Frame,Mesh.L.Positions.GetData()+N,Depth.GetData());
             const double T1=FPlatformTime::Seconds();
+            if (Pinned)
+                for (int32 J=0;J<N;++J)
+                    if (SpacerWeights[J]) Mesh.L.Positions[J]=Spacer[N*I+J];
             if (I>First) Solver.Update(1.f/60);
             if (I==First+1 && !Test.IsEmpty())
                 UE_LOG(LogTemp,Display,TEXT("TRP_RELEASE_RESOLUTION %s iterations=%d substeps=%d"),
@@ -317,12 +339,13 @@ struct FRelease
                     X[J]=FMath::Lerp(X[J],Goal,Blend);
                     V[J]*=1.f-Blend;
                 }
-                if (Spacer.Num() && I>0)
+                if (!Pinned && Spacer.Num() && I>0)
                 {
                     const float W=SpacerWeights[J]*(1.f-Hold);
                     X[J]=FMath::Lerp(X[J],Spacer[N*I+J],W);
                     V[J]=FMath::Lerp(V[J],(Spacer[N*I+J]-Spacer[N*(I-1)+J])*60.f,W);
                 }
+                if (Pinned && SpacerWeights[J] && (X[J]-Mesh.L.Positions[J]).Size()>.0001f) return false;
                 Frame[J]=X[J];
             }
             float Err=0;

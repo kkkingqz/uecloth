@@ -1,0 +1,4 @@
+label,key,rep,action,target_cm,top_rest_cm,top_peak_cm,top_end_cm,top_over_frames,first_over_frames,max_edge_rest_cm,max_edge_cm,max_edge_end_cm,rest_length_cm,end_length_cm,anchor_error_mm
+narrow70_A_moving_1,narrow70_A,1,moving,91.0,76.1013304,95.8008087,95.1607293,510,0,2.079766,2.1835972,2.1389857,53.0820465,49.7668304,
+narrow70_A_moving_2,narrow70_A,2,moving,91.0,76.0703643,95.9847654,95.392332,511,0,2.0709361,2.1845439,2.1359398,53.0817413,49.9805107,
+narrow70_A_moving_3,narrow70_A,3,moving,91.0,76.0944877,96.0910554,95.4744237,511,0,2.0617664,2.1803713,2.1206784,53.0791817,48.4685631,

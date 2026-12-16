@@ -1,0 +1,4 @@
+label,key,style,waist,figure,rep,action,prep_ms,init_ms,skin_ms,chaos_ms,p50_ms,p95_ms,p99_ms,first_below_hip,first_below_knee,below_hip_end,below_knee_end,slip_rest_mm,slip_end_mm,hem_drop_mm,top_end_cm,hem_end_cm,hem_speed95_mm_s,waist_rest_mm,waist_end_mm,max_skin_error_mm
+narrow70_A_moving_1,narrow70_A,narrow,70,A,1,moving,98.21755,1031.38208,1.9115235,29.7557885,31.618354,45.0649496,50.2121129,-1,-1,0,0,31.6608824,139.457454,140.1176967,95.1607293,99.4146107,3.3526053,4.3200722,-0.0,3.81e-05
+narrow70_A_moving_2,narrow70_A,narrow,70,A,2,moving,158.66458,715.75513,1.9378085,29.7294935,31.7116955,64.3371602,78.0669874,-1,-1,0,0,31.5271739,142.5073234,145.3803495,95.392332,99.8347964,2.6846063,4.3188176,-0.0,3.81e-05
+narrow70_A_moving_3,narrow70_A,narrow,70,A,3,moving,54.51732,576.01874,1.548616,20.5531535,22.1503265,25.4383223,27.0220773,-1,-1,0,0,31.597853,143.4906237,131.1904372,95.4744237,98.8302136,3.1806446,4.3199973,-0.0,3.81e-05

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRP 9 · Юбка и свободный край</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:14px;max-width:1480px;background:#102335;color:#e6edf3;font:15px system-ui;font-variant-numeric:tabular-nums}
+header,nav,section{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:9px 0}
+header{font-size:21px;font-weight:630}small,output,a{color:#70dfc4}a{font-size:15px}
+header a{margin-left:auto}header span{color:#efc372;font-size:15px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+article{background:#193249;border-radius:9px;min-width:0;overflow:hidden}
+section{margin:9px 12px;justify-content:space-between}output{font-size:14px}
+canvas{display:block;width:100%;height:clamp(300px,55vh,740px);touch-action:none;cursor:grab}
+button,select{border:1px solid #4b6678;background:#223d57;color:inherit;font:inherit;padding:6px;border-radius:7px;cursor:pointer;max-width:100%}
+button:hover,select:hover{background:#345674}
+.chosen{background:#77dfc6;color:#12313d}input{accent-color:#77dfc6}
+#bar{flex:1}#time{min-width:230px}
+footer{font-size:14px;color:#c3d4e3;line-height:1.6}
+</style>
+<header><small>TRP 09</small> Юбка и свободный край <span id="info"></span><a href="panel.html">Карта 480 сочетаний →</a></header>
+<nav><label>Сравнение <select id="preset"></select></label>
+<label><input type="checkbox" id="dress" checked>Одежда</label>
+<label><input type="checkbox" id="grid" checked>Сетка 3 см</label>
+<label><input type="checkbox" id="map" checked>Карта глубины</label></nav>
+<nav id="angles"></nav>
+<nav><button id="movie">Движение A · верх на опоре</button><button id="play" disabled>Пуск</button><span id="mode">Выбранные кадры</span></nav>
+<main>
+<article><section><select id="left" aria-label="Слева"></select><output id="a"></output></section><canvas id="A"></canvas></article>
+<article><section><select id="right" aria-label="Справа"></select><output id="b"></output></section><canvas id="B"></canvas></article>
+</main>
+<nav><button id="prev">←</button><button id="next">→</button>
+<select id="frame" aria-label="Фаза"></select>
+<input id="bar" type="range" min="0" max="17" value="8" aria-label="Кадр"><output id="time"></output></nav>
+<footer>Первый повтор. Числа показывают все пары пересечений с телом и пары ниже линии бёдер. Спуск верхней кромки в мм относительно старта, плюс вниз.<br>
+ЛКМ вращает, зажатое колесо перемещает, прокрутка меняет масштаб. Стрелки листают кадры. Снимите «Одежда» для просмотра кожи. Красным показано вдавливание, зелёным подъём.<br>
+«Опора» удерживает верхний ряд внутри Chaos. «После шага» возвращает верх на место после расчёта и сильно искажает ткань. «Свободно» оставляет всю юбку под управлением Chaos после отпускания. Если юбка упала за пределы вида, нажмите «Вся траектория».</footer>
+<script src="view.js"></script><script src="player.js"></script>
+</html>
