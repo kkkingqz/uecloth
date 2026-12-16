@@ -1,0 +1,81 @@
+{
+  "phases": {
+    "rest": [
+      0,
+      300
+    ],
+    "slow": [
+      300,
+      480
+    ],
+    "fast": [
+      540,
+      576
+    ],
+    "lean": [
+      636,
+      792
+    ],
+    "turn": [
+      816,
+      924
+    ],
+    "leg": [
+      954,
+      1056
+    ],
+    "shift": [
+      1104,
+      1140
+    ],
+    "settle": [
+      1140,
+      1260
+    ]
+  },
+  "zones": [
+    "chest.L",
+    "chest.R",
+    "abdomen",
+    "arm.L",
+    "arm.R",
+    "thigh.L",
+    "thigh.R"
+  ],
+  "parameters": {
+    "chest": [
+      3.25,
+      0.42,
+      0.46,
+      1.8
+    ],
+    "abdomen": [
+      3.8,
+      0.51,
+      0.34,
+      1.4
+    ],
+    "arm": [
+      4.6,
+      0.55,
+      0.24,
+      1.0
+    ],
+    "thigh": [
+      4.1,
+      0.48,
+      0.3,
+      1.2
+    ]
+  },
+  "modes": [
+    "pose",
+    "gravity",
+    "inertia",
+    "instant",
+    "normal",
+    "full",
+    "coarse",
+    "absolute"
+  ]
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRP · 8.5 · Движение мягких тканей</title>
+<style>
+*{box-sizing:border-box}
+body{background:#102337;color:#e0f1f7;font:15px system-ui;margin:auto;padding:12px;max-width:1160px;font-variant-numeric:tabular-nums}
+h1{font-size:21px;margin:0 0 10px}small{color:#70decc;letter-spacing:.08em;font-weight:600}
+.row,header,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+button,select{border:1px solid #466079;border-radius:6px;color:inherit;background:#1a354f;padding:6px;font:inherit;cursor:pointer}
+button:hover,select:hover{background:#325670}
+#play{background:#76e1cf;color:#102337;min-width:84px;font-weight:bold}
+main{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+article{min-width:0;background:#1a354f;border-radius:10px;overflow:hidden}
+header{justify-content:space-between;margin:0;padding:6px 10px;min-height:49px}
+canvas{display:block;width:100%;height:clamp(260px,57vh,680px);touch-action:none;cursor:grab}
+input{accent-color:#76e1cf}#frame{flex:1;min-width:140px}output{color:#83f3e0}
+footer{font-size:14px;color:#b7cfe0;line-height:1.6}
+#message{color:#ffcf78}#time{min-width:148px}
+</style>
+<h1><small>TRP  08.5</small>　Движение мягких тканей　<span id="message"></span></h1>
+<div class="row">
+<label>Фигура <select id="body"></select></label>
+<label>Точка <select id="zone"></select></label>
+<button id="closeup">К точке</button><button id="reset">Вся фигура</button>
+<label><input type="checkbox" id="fixed" checked>Неподвижная камера</label>
+<label>Показ смещения <select id="gain"><option value="1">×1</option><option value="3">×3</option></select></label>
+</div>
+<main>
+<article><header><select id="mode" aria-label="Вариант слева"></select><output id="left"></output></header><canvas id="a"></canvas></article>
+<article><header><b>Инерция и вес с опорой у локтя</b><output id="right"></output></header><canvas id="b"></canvas></article>
+</main>
+<div class="row">
+<button id="play">Пуск</button>
+<select id="rate" aria-label="Скорость"><option value=".1">×0,1</option><option value=".25" selected>×0,25</option><option value=".5">×0,5</option><option value="1">×1</option></select>
+<input id="frame" type="range" min="0" max="1260" value="1116" aria-label="Кадр"><output id="time"></output>
+</div>
+<nav id="jumps"></nav>
+<footer>ЛКМ вращает камеру, зажатое колесо перемещает её, прокрутка меняет масштаб. Пробел запускает и останавливает запись, стрелки меняют кадр.<br>
+Кольцо отмечает видимую точку. Расстояние до той же точки в скелетной позе дано в мм. Усиление ×3 меняет только изображение. Цвет показывает исходные области влияния.<br>
+UE 5.9 · запись 60 Гц · 21 с · при нехватке времени браузер пропускает кадры. Для точной проверки используйте паузу.</footer>
+<script src="surface.js"></script>
+<script src="player.js"></script>
+</html>
