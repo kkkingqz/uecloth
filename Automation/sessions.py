@@ -73,6 +73,10 @@ def build_plan(spec):
     analysis = spec.get("mode") == "analysis"
     limits = ("max_tokens", "wall_seconds") if analysis else BOUNDS
     fields = {"mode"} if analysis else {"bench", "grid", "stop_after_usd"}
+    review = not analysis and "review" in spec
+    if review:
+        fields.add("review")
+        check(isinstance(spec["review"], str) and 0 < len(spec["review"].strip()) <= 3000, "review")
     check(set(spec) == set(limits) | {"label", "prompt"} | fields, "fields")
     check(re.fullmatch("[A-Za-z][A-Za-z0-9_-]{2,79}", spec["label"]), "label")
     check(isinstance(spec["prompt"], str) and 0 < len(spec["prompt"].strip()) <= 5000, "prompt")
@@ -94,11 +98,13 @@ def build_plan(spec):
         check(type(values) is list and values and len(set(values)) == len(values), key)
         check(all(any(type(x) is type(v) and x == v for v in options) for x in values), key)
     count = spec["repeats"] * math.prod(map(len, grid.values()))
-    check(spec["max_runs"] <= count <= 512 and spec["max_runs"] <= spec["batch"] * spec["max_calls"], "grid/budget")
+    check(spec["max_runs"] <= count <= 512 and spec["max_runs"] <= spec["batch"] * (spec["max_calls"] - int(review)), "grid/budget")
     cases = []
     for params in itertools.product(*(grid[k] for k in bench.axes)):
         for repeat in range(1, spec["repeats"] + 1):
             cases.append({"id": len(cases) + 1, "params": dict(zip(bench.axes, params)), "repeat": repeat})
+    if review:
+        common["review_system"] = ANALYST
     return {**common, "cases": cases, "system": SYSTEM, "inputs": input_hashes(bench),
             "description": bench.description,
             "estimated_bytes": bench.bytes_per_run * spec["max_runs"]}
@@ -221,16 +227,18 @@ def write_report(directory, plan, status, records):
 
 {plan['description']}
 """
-    if analysis:
+    if analysis or "review" in plan["spec"]:
         summary["analysis"] = None
         text += "\n## Задание\n\n" + plan["spec"]["prompt"] + "\n"
+        if not analysis:
+            text += "\n" + plan["spec"]["review"] + "\n"
         if status.get("answer_saved"):
             summary["analysis"] = (directory / "answer.txt").read_text()
             title = "Ответ" if status["state"] == "finished" else "Непроверенный или неполный ответ"
             text += f"\n## {title} внешней сессии\n\n" + summary["analysis"] + "\n"
         else:
             text += "\nТекст ответа не получен. Проверьте status.json и events.jsonl.\n"
-    else:
+    if not analysis:
         text += f"""
 Попыток {len(records)}, получено измерений {status['measured']}. Остальные комбинации перечислены в results.json.
 Смотрите results.csv, results.json, plan.json, events.jsonl и каталоги отдельных запусков.
@@ -257,24 +265,37 @@ def run(directory, plan, token):
 
     try:
         emit("start")
+        agent_done = False
         while True:
             guard(directory, deadline)
+            system = plan["system"]
+            reviewing = False
             if analysis:
                 content = spec["prompt"]
             else:
-                if len(records) >= spec["max_runs"]:
-                    raise Stop("max_runs")
+                exhausted = len(records) >= spec["max_runs"]
+                reviewing = "review" in spec and (agent_done or exhausted or status["calls"] == spec["max_calls"]-1)
+                if not reviewing and (agent_done or exhausted):
+                    raise Stop("agent_done" if agent_done else "max_runs")
                 if status["calls"] >= spec["max_calls"]:
                     raise Stop("max_calls")
                 if status["cost_usd"] >= spec["stop_after_usd"]:
                     raise Stop("stop_after_usd")
-                limit = min(spec["batch"], spec["max_runs"] - len(records), len(remaining))
-                context = {"prompt": spec["prompt"], "bench": plan["description"], "available": list(remaining.values()),
-                           "limit": limit, "observations": [{k: v for k, v in r.items() if k not in ("folder", "seconds")}
-                                                            for r in records], "last_notes": notes[-2:]}
+                context = {"bench": plan["description"],
+                           "observations": [{k: v for k, v in r.items() if k not in ("folder", "seconds")}
+                                            for r in records]}
+                if reviewing:
+                    if not status["measured"]:
+                        raise Stop("no_measurements")
+                    system = plan["review_system"]
+                    context.update(prompt=spec["review"], untried=list(remaining.values()))
+                else:
+                    limit = min(spec["batch"], spec["max_runs"] - len(records), len(remaining))
+                    context.update(prompt=spec["prompt"], available=list(remaining.values()),
+                                   limit=limit, last_notes=notes[-2:])
                 content = encode(context)
             request = {"model": PRESET, "stream": False, "max_tokens": spec["max_tokens"],
-                       "messages": [{"role": "system", "content": plan["system"]}, {"role": "user", "content": content}]}
+                       "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
             status["calls"] += 1
             status["unpriced"] = True
             emit("request", payload=request)
@@ -286,7 +307,7 @@ def run(directory, plan, token):
                 response = ask(request, token, seconds)
             finally:
                 signal.setitimer(signal.ITIMER_REAL, 0)
-            if analysis and response.get("choices"):
+            if (analysis or reviewing) and response.get("choices"):
                 content = response["choices"][0].get("message", {}).get("content")
                 if isinstance(content, str) and content.strip():
                     # Preserve even a truncated answer or a response missing billing data.
@@ -304,15 +325,16 @@ def run(directory, plan, token):
                 status["models"].append(response["model"])
             emit("usage", model=response.get("model"), request_id=response.get("id"), usage=usage)
             answer = response["choices"][0]
-            check(answer["finish_reason"] == "stop", "incomplete analysis" if analysis else "incomplete decision")
-            if analysis:
+            check(answer["finish_reason"] == "stop", "incomplete analysis" if analysis or reviewing else "incomplete decision")
+            if analysis or reviewing:
                 check(status.get("answer_saved"), "empty analysis")
                 raise Stop("analysis_received")
             choice = selection(answer["message"]["content"], remaining, limit)
             emit("decision", **choice)
             notes.append(choice["note"])
             if not choice["ids"]:
-                raise Stop("agent_done")
+                agent_done = True
+                continue
             for i in choice["ids"]:
                 with slot(directory, deadline):
                     check(shutil.disk_usage(directory).free > 2**30 + bench.bytes_per_run, "disk")

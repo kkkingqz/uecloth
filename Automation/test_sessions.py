@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 import sessions as s
-from session_benches import Waist
+from session_benches import Oscillation, Waist
 
 SECRET = "offline-only-test-token"
 
@@ -281,6 +281,63 @@ sys.exit(s.start(directory, plan, s.fingerprint(plan), True))
             path.write_text(SECRET + "\nsecond line")
             with self.assertRaises(ValueError):
                 s.key()
+
+    def review_plan(self, calls=3, batch=1):
+        self.spec.update(review="Сравни результаты", max_calls=calls, batch=batch)
+        self.folder, self.plan = s.prepare(self.spec)
+        self.id = s.fingerprint(self.plan)
+
+    def test_final_review(self):
+        self.review_plan()
+        answer = reply([])
+        answer["choices"][0]["message"]["content"] = "Один расчёт и одна ошибка"
+        self.start(reply([1]), reply([2]), answer)
+        results = s.collect([self.folder])[0]
+        self.assertEqual(results["analysis"], "Один расчёт и одна ошибка")
+        self.assertEqual(results["status"]["calls"], 3)
+        self.assertIn(results["analysis"], (self.folder / "HANDOFF.md").read_text())
+        prompt = self.ask.call_args.args[0]["messages"]
+        self.assertEqual(prompt[0]["content"], s.ANALYST)
+        data = json.loads(prompt[1]["content"])
+        self.assertEqual(data["untried"], [])
+        self.assertEqual([r["status"] for r in data["observations"]], ["measured", "error"])
+        self.assertNotIn(str(self.folder), str(data))
+
+    def test_review_limits(self):
+        with self.assertRaises(ValueError):
+            s.build_plan(dict(self.spec, review="review"))
+        self.review_plan(2, 2)
+        results = self.start(reply([1], 0.1))
+        self.assertEqual(results["status"]["reason"], "stop_after_usd")
+        self.assertIsNone(results["analysis"])
+        self.assertEqual(self.ask.call_count, 1)
+
+    def test_review_reservation(self):
+        self.review_plan(2, 2)
+        results = self.start(reply([1]), TimeoutError())
+        self.assertEqual(results["status"]["state"], "error")
+        self.assertEqual(results["untried"], [2])
+        self.assertEqual(s.collect([self.folder])[0]["runs"][0]["metrics"], {"value": 0.125})
+        self.assertEqual(self.ask.call_args.args[0]["messages"][0]["content"], s.ANALYST)
+
+    def test_oscillation_reader(self):
+        (self.folder / "run.log").write_text(
+            "TRP_OSCILLATION_TRIAL figure=A profile=base\nTRP_OSCILLATION_COMPLETE\nLogExit: Exiting.")
+        path = self.folder / "motion.csv"
+        params = dict(figure="A", profile="base")
+        rows = ["figure,garment,case,level,frame,chest_z_mm,min_area,min_contact_area,depth_mm"]
+        for item in ("bare", "teagan32", "teagan34"):
+            for name, count in (("up", 120), ("walk", 240)):
+                rows.extend(f"A,{item},{name},2,{i},{(-1)**i},0.5,0.1,2" for i in range(1, count+1))
+        path.write_text("\n".join(rows))
+        metrics = Oscillation.collect(self.folder, params)
+        self.assertEqual(len(metrics), 27)
+        self.assertEqual(metrics["bare_span"], 2)
+        self.assertEqual(metrics["t34_tail"], 1)
+        for bad in (rows[:-1], [*rows[:-1], rows[-2]], [*rows[:-1], rows[-1].replace("0.5", "nan")]):
+            path.write_text("\n".join(bad))
+            with self.assertRaises(ValueError):
+                Oscillation.collect(self.folder, params)
 
     def test_waist_reader(self):
         path = self.folder / "waist_645_0_1_1"

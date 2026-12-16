@@ -5,12 +5,28 @@ bool FRoom::CheckOscillation()
     FString Path;
     if (!FParse::Value(FCommandLine::Get(),TEXT("TRPOscillationCsv="),Path)) return false;
     FString Rows=TEXT("figure,garment,case,level,frame,peak_mm,chest_z_mm,chest_x_mm,chest_mm,abdomen_mm,arm_mm,thigh_mm,min_area,min_contact_area,depth_mm,cloth_mm\n");
+    FString ProfileKey,FigureKey;
+    const bool Trial=FParse::Value(FCommandLine::Get(),TEXT("TRPOscillationTrial="),ProfileKey);
+    if (Trial)
+    {
+        if (!FParse::Value(FCommandLine::Get(),TEXT("TRPOscillationFigure="),FigureKey) ||
+            (FigureKey!=TEXT("A") && FigureKey!=TEXT("B") && FigureKey!=TEXT("N"))) return false;
+        const TArray<FString> Profiles={TEXT("base"),TEXT("low_drag"),TEXT("low_hz"),
+            TEXT("high_hz"),TEXT("uncoupled"),TEXT("gain5")};
+        if (!Profiles.Contains(ProfileKey)) return false;
+        Options.Coupled=ProfileKey!=TEXT("uncoupled");
+    }
     auto Run=[&](const TCHAR* Figure,const TCHAR* Item,const TCHAR* Test,int32 Level,int32 Steps,
                  const TCHAR* Animation=nullptr,float DampingRatio=.45f,bool Side=false)
     {
         if (!Choose(Figure,Item) || !Load(Pair,{})) return false;
         Strength(Level);
         Adjust(Drag,DampingRatio);
+        if (Trial)
+        {
+            if (ProfileKey==TEXT("low_hz")) Adjust(Frequency,.65f);
+            if (ProfileKey==TEXT("high_hz")) Adjust(Frequency,1.15f);
+        }
         if (Animation)
         {
             bool Found=false;
@@ -67,28 +83,43 @@ bool FRoom::CheckOscillation()
             Rows+=FString::Printf(TEXT("%s,%s,%s,%d,%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.5f,%.5f,%.5f,%.5f\n"),
                 Figure,Item,Test,Level,K,Sim->TravelMm,Q[0].Z*10,Q[0].X*10,Q[0].Size()*10,Q[2].Size()*10,
                 Q[3].Size()*10,Q[5].Size()*10,Min,After,Sim->DepthMm,ClothMm);
-            if (Ended || (!Animation && !Busy())) break;
+            if (Ended || (!Trial && !Animation && !Busy())) break;
         }
         UE_LOG(LogTemp,Display,TEXT("TRP_OSCILLATION_CASE %s %s %s level=%d peak=%.4f"),
             Figure,Item,Test,Level,Peak);
         return true;
     };
-    const TCHAR* A=TEXT("A"),*Bare=TEXT("bare");
-    for (int32 Level:{0,1,2,3})
-        if (!Run(A,Bare,TEXT("up"),Level,480)) return false;
-    for (int32 Level:{-1,0,1,2,3})
-        if (!Run(A,Bare,TEXT("walk"),Level,240,TEXT("walk")) ||
-            !Run(A,Bare,TEXT("fast"),Level,96,TEXT("fast"))) return false;
-    if (!Run(A,Bare,TEXT("zero"),3,60) || !Run(A,Bare,TEXT("isolated"),2,120) ||
-        !Run(A,Bare,TEXT("long"),1,660,nullptr,.15f) || !Run(A,Bare,TEXT("short"),1,240,nullptr,1.f) ||
-        !Run(A,Bare,TEXT("stress"),3,108,TEXT("turn"),.08f)) return false;
-    for (const TCHAR* B:{A,TEXT("B"),TEXT("N"),TEXT("O"),TEXT("T"),TEXT("M")})
-        if (!Run(B,Bare,TEXT("side"),3,180,nullptr,.45f,true)) return false;
-    if (!Run(A,Bare,TEXT("low_hz"),1,360) || !Run(A,Bare,TEXT("high_hz"),1,360)) return false;
-    if (!Run(A,Bare,TEXT("shift"),2,600,TEXT("shift"),.15f) || !Ended) return false;
-    if (!Run(A,TEXT("teagan32"),TEXT("up"),2,120) || !Run(A,TEXT("narrow70"),TEXT("up"),2,120) ||
-        !Run(A,TEXT("simon34"),TEXT("fast"),2,96,TEXT("fast"))) return false;
-    if (!Run(A,TEXT("teagan32"),TEXT("walk"),2,240,TEXT("walk"))) return false;
+    if (Trial)
+    {
+        // Matched pairs start from the same saved fit on the walking rig.
+        const int32 Level=ProfileKey==TEXT("gain5")?3:2;
+        const float DragScale=ProfileKey==TEXT("low_drag")?.25f:.45f;
+        for (const TCHAR* Item:{TEXT("bare"),TEXT("teagan32"),TEXT("teagan34")})
+        {
+            if (!Run(*FigureKey,Item,TEXT("up"),Level,120,nullptr,DragScale) ||
+                !Run(*FigureKey,Item,TEXT("walk"),Level,240,TEXT("walk"),DragScale)) return false;
+        }
+        UE_LOG(LogTemp,Display,TEXT("TRP_OSCILLATION_TRIAL figure=%s profile=%s"),*FigureKey,*ProfileKey);
+    }
+    else
+    {
+        const TCHAR* A=TEXT("A"),*Bare=TEXT("bare");
+        for (int32 Level:{0,1,2,3})
+            if (!Run(A,Bare,TEXT("up"),Level,480)) return false;
+        for (int32 Level:{-1,0,1,2,3})
+            if (!Run(A,Bare,TEXT("walk"),Level,240,TEXT("walk")) ||
+                !Run(A,Bare,TEXT("fast"),Level,96,TEXT("fast"))) return false;
+        if (!Run(A,Bare,TEXT("zero"),3,60) || !Run(A,Bare,TEXT("isolated"),2,120) ||
+            !Run(A,Bare,TEXT("long"),1,660,nullptr,.15f) || !Run(A,Bare,TEXT("short"),1,240,nullptr,1.f) ||
+            !Run(A,Bare,TEXT("stress"),3,108,TEXT("turn"),.08f)) return false;
+        for (const TCHAR* B:{A,TEXT("B"),TEXT("N"),TEXT("O"),TEXT("T"),TEXT("M")})
+            if (!Run(B,Bare,TEXT("side"),3,180,nullptr,.45f,true)) return false;
+        if (!Run(A,Bare,TEXT("low_hz"),1,360) || !Run(A,Bare,TEXT("high_hz"),1,360)) return false;
+        if (!Run(A,Bare,TEXT("shift"),2,600,TEXT("shift"),.15f) || !Ended) return false;
+        if (!Run(A,TEXT("teagan32"),TEXT("up"),2,120) || !Run(A,TEXT("narrow70"),TEXT("up"),2,120) ||
+            !Run(A,TEXT("simon34"),TEXT("fast"),2,96,TEXT("fast"))) return false;
+        if (!Run(A,TEXT("teagan32"),TEXT("walk"),2,240,TEXT("walk"))) return false;
+    }
     if (!FFileHelper::SaveStringToFile(Rows,*Path,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return false;
     UE_LOG(LogTemp,Display,TEXT("TRP_OSCILLATION_COMPLETE"));
     return true;

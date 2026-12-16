@@ -75,4 +75,94 @@ class Waist:
                 "active_mean": statistics.fmean(int(r["active"]) for r in held)}
 
 
-BENCHES = {Waist.name: Waist}
+
+class Oscillation:
+    name = "anny_oscillation"
+    axes = {"figure": ("A", "B", "N"),
+            "profile": ("base", "uncoupled", "low_drag", "gain5", "low_hz", "high_hz")}
+    bytes_per_run = 8 * 2**20
+    description = (
+        "UE, 60 шагов/с. Один запуск содержит шесть траекторий для одной фигуры и настройки. "
+        "Префиксы bare, t32, t34 означают без тестовой вещи, Teagan 32 и 34. "
+        "Толчок вверх в стойке 120 шагов, ходьба с отдельного старта 240. "
+        "Смещение пружины груди слева по вертикали относительно скелета до локального сжатия, мм. "
+        "up — максимум вверх, back — величина максимального ухода вниз, tail — RMS на шагах 61–120 толчка. "
+        "walk — RMS за ходьбу, span — размах при ходьбе, step — максимальный модуль изменения за шаг ходьбы. "
+        "area и contact — минимумы отношения ориентированной проекции площади к исходной в той же позе до и после "
+        "давления по граням с градиентом маски за обе записи. Малые значения указывают на уплощение проекции. "
+        "depth — максимальное сжатие в мм за обе записи. Проколы и внешнее качество не измеряются. "
+        "base — амплитуда 2,5, затухание 0,45, частота 0,85, инерция 5,5, предел 2,3. "
+        "Профили меняют по одному параметру. uncoupled отключает влияние прижима на пружину при сохранении сжатия, "
+        "low_drag снижает затухание до 0,25, gain5 повышает амплитуду до 5, low_hz и high_hz ставят "
+        "частотный множитель 0,65 и 1,15 соответственно. Повтор означает новый процесс."
+    )
+    room = ROOT / "Artifacts/FittingRoom/2026-12-16_10-01-37Z_Anny_Stages_8_9_Interactive/Room"
+
+    @classmethod
+    def inputs(cls):
+        engine = Path(os.environ.get("UE_ROOT", Path.home() / "UE5/UnrealEngine-5.9.0")).resolve()
+        entries = {"editor": engine / "Engine/Binaries/Linux/UnrealEditor",
+                   "module": ROOT / "Binaries/Linux/libUnrealEditor-TRP.so",
+                   "env": ROOT / "Automation/ue-env.sh", "project": ROOT / "TRP.uproject"}
+        files = ["labs.txt", "catalog.txt", "motion.txt", "map.txt", "volume.txt", "bounded.txt",
+                 "search.txt", "combo.txt", "narrow70_A.bin", "narrow70_A.start", "narrow70_A.skin"]
+        for body in cls.axes["figure"]:
+            files.extend([body+".input", body+".surface"])
+            for item in ("bare", "teagan32", "teagan34"):
+                for suffix in (["bin", "skin"] if item == "bare" else ["bin", "skin", "rest"]):
+                    files.append(f"motion_{item}_{body}.{suffix}")
+        return {**entries, **{file: cls.room / file for file in files}}
+
+    @classmethod
+    def launch(cls, directory, params, env, log):
+        inputs = cls.inputs()
+        if set(params) != set(cls.axes) or any(params[k] not in v for k, v in cls.axes.items()):
+            raise ValueError("invalid oscillation parameters")
+        args = [str(inputs["editor"]), str(inputs["project"]), "-game", "-nullrhi", "-nosound",
+                "-unattended", "-nosplash", "-nop4", "-NoCrashDialog", "-stdout", "-FullStdOutLogOutput",
+                "-NoLogTimes", "-NoZenAutoLaunch", "-ddc=(Local)", f"-abslog={directory}/editor.log",
+                "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False",
+                f"-LocalDataCachePath={ROOT}/DerivedDataCache", f"-TRPFittingRoom={cls.room}",
+                "-TRPOscillationCheck", f"-TRPOscillationTrial={params['profile']}",
+                f"-TRPOscillationFigure={params['figure']}", f"-TRPOscillationCsv={directory}/motion.csv"]
+        env["UE_ROOT"] = str(inputs["editor"].parents[3])
+        (directory / "argv.txt").write_text("\n".join(args) + "\n")
+        return subprocess.Popen(["bash", "-c", 'source Automation/ue-env.sh && exec "$@"', "ue", *args],
+                                env=env, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log,
+                                stderr=subprocess.STDOUT, start_new_session=True)
+
+    @staticmethod
+    def collect(directory, params):
+        text = (directory / "run.log").read_text(errors="replace")
+        marker = f"TRP_OSCILLATION_TRIAL figure={params['figure']} profile={params['profile']}"
+        if (marker not in text or "TRP_OSCILLATION_COMPLETE" not in text or "LogExit: Exiting." not in text or
+                any(x in text for x in (": Error:", "Fatal error:", "Critical error:", "Ensure condition failed:"))):
+            raise ValueError("editor_log")
+        with (directory / "motion.csv").open() as f:
+            rows = list(csv.DictReader(f))
+        if len(rows) != 1080:
+            raise ValueError("step_count")
+        metrics = {}
+        level = 3 if params["profile"] == "gain5" else 2
+        for i, (item, prefix) in enumerate([("bare", "bare"), ("teagan32", "t32"), ("teagan34", "t34")]):
+            seq = rows[i*360:(i+1)*360]
+            for k, row in enumerate(seq):
+                name, step = ("up", k+1) if k < 120 else ("walk", k-119)
+                if (row["figure"] != params["figure"] or row["garment"] != item or row["case"] != name or
+                        int(row["frame"]) != step or int(row["level"]) != level or
+                        not all(math.isfinite(float(v)) for key, v in row.items() if key not in ("figure", "garment", "case"))):
+                    raise ValueError("bad_measurement")
+            z = [float(r["chest_z_mm"]) for r in seq]
+            up, walk = z[:120], z[120:]
+            def rms(values):
+                return math.sqrt(statistics.fmean(x*x for x in values))
+            vals = dict(up=max(0, max(up)), back=max(0, -min(up)), tail=rms(up[60:]), walk=rms(walk),
+                        span=max(walk)-min(walk), step=max(abs(a-b) for a,b in zip(walk,walk[1:])),
+                        area=min(float(r["min_area"]) for r in seq),
+                        contact=min(float(r["min_contact_area"]) for r in seq),
+                        depth=max(float(r["depth_mm"]) for r in seq))
+            metrics.update({prefix+"_"+k: round(v, 5) for k, v in vals.items()})
+        return metrics
+
+
+BENCHES = {bench.name: bench for bench in (Waist, Oscillation)}
