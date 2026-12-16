@@ -13,12 +13,17 @@ tune=false
 shirts=false
 combined=false
 room=false
-if [[ ${1:-} == --room-local ]]; then
+publishRoom=false
+if [[ ${1:-} == --room-local || ${1:-} == --room ]]; then
     room=true
     root=FittingRoom
     label=TRP_Linux_x64_Anny_Interactive_Skirts_Local
+    if [[ $1 == --room ]]; then
+        publishRoom=true
+        label=TRP_Linux_x64_Anny_Stages_8_9_Interactive
+    fi
     data=$(realpath "${2:?Specify the exported Room directory}")
-    test -f "$data/catalog.txt"
+    test -f "$data/labs.txt"
     shift 2
 fi
 if [[ ${1:-} == --combined ]]; then
@@ -106,7 +111,7 @@ for path in sorted(pathlib.Path(sys.argv[1]).glob("*.json")):
 PY
     exit 0
 fi
-if (( $# )); then echo 'Usage: package-linux.sh [--room-local DIR | --combined DIR | --response DIR | --shirts DIR | --fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR | --tune DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
+if (( $# )); then echo 'Usage: package-linux.sh [--room DIR | --room-local DIR | --combined DIR | --response DIR | --shirts DIR | --fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR | --tune DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
 ./Automation/build.sh
 if $fit; then
     if $response; then
@@ -156,7 +161,7 @@ if $room; then
     cp -r "$data" "$out/Linux/Room"
     cp Experiments/FittingRoom/{Anny.sh,controls.txt} "$out/Linux/"
     cp .venv-anny/lib/python*/site-packages/anny/data/mpfb2/LICENSE.md "$out/Linux/Room/MakeHuman.md"
-    (cd "$out/Linux"; sha256sum Anny.sh controls.txt Room/* TRP/Binaries/Linux/TRP > SHA256SUMS)
+    (cd "$out/Linux"; sha256sum Anny.sh controls.txt Room/* TRP.sh TRP/Content/Paks/* TRP/Binaries/Linux/TRP > SHA256SUMS)
 elif $fit; then
     if ! $shirts; then cp "$data/Anny.trp" "$out/Linux/"; fi
     if $response; then
@@ -216,7 +221,8 @@ fi
     if $room; then
         ./Linux/Anny.sh --check
         "$OLDPWD/Experiments/FittingRoom/check.sh" "$out"
-        exit 0  # local staging only, no transfer archive
+        "$OLDPWD/Experiments/FittingRoom/check.sh" "$out" --stage8
+        if ! $publishRoom; then exit 0; fi
     elif $fit; then
         mkdir check
         mode=TRPFitCheck
@@ -287,6 +293,17 @@ fi
         if grep -m4 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' check/run.log; then exit 1; fi
     else
         env -u LD_LIBRARY_PATH ./Linux/run.sh G0-05 --nullrhi
+    fi
+    if $room; then
+        file="$(basename "$out").tar.gz"
+        tar --exclude="Linux/TRP/Saved" --exclude="Linux/Engine/Saved" --exclude="Linux/Profiles" \
+            --exclude="Linux/Measurements" -cf - Linux | gzip -1 > "$file"
+        sha256sum "$file" > "$file.sha256"
+        sha256sum -c "$file.sha256"
+        tar -tzf "$file" > contents.txt
+        grep -qx Linux/Anny.sh contents.txt
+        grep -qx Linux/Room/labs.txt contents.txt
+        exit 0
     fi
     tar --exclude="Linux/TRP/Saved" --exclude="Linux/Engine/Saved" -cf - Linux | gzip -1 > TRP-Linux-x86_64.tar.gz
     sha256sum TRP-Linux-x86_64.tar.gz > TRP-Linux-x86_64.tar.gz.sha256

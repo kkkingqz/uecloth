@@ -6,19 +6,21 @@
 #include "ProceduralMeshComponent.h"
 #include "Widgets/SWidget.h"
 #include "UnrealClient.h"
+#include "Misc/FileHelper.h"
 
 namespace TRPRoom
 {
 void FRoom::Camera(bool Close)
 {
     Display.View(Close);
-    Display.StudioHeight=Close ? 104 : 247;
-    Model.Center=FVector(0,0,Sim->Ground+(Close ? -6 : 1));
+    Display.StudioHeight=Close ? 104 : Sim->Height*1.56;
+    Model.Center=FVector(0,0,Close ? Sim->Ground-6 : Sim->Height*.5);
 }
 
 void FRoom::ShowCloth()
 {
-    for (int32 I=4;I<=6;++I) Display.Mesh->SetMeshSectionVisible(I,!HideCloth);
+    if (!Sim->Cloth.Num()) return;
+    for (int32 I=4;I<=6;++I) Display.Mesh->SetMeshSectionVisible(I,!HideCloth && !Sim->Removed);
 }
 
 void FRoom::Render(bool Rebuild)
@@ -60,31 +62,37 @@ void FRoom::Render(bool Rebuild)
     for (auto L:Sim->Links) X[J++]=FMath::Lerp(X[int32(L.X)],X[int32(L.Y)],double(L.Z));
     for (int32 I=0;I<N;++I) X[Base+I]=X[Base+N+I]=Convert(Sim->Cloth[I]);
     Display.Publish(Rebuild);
-    if (Rebuild) ShowCloth();
+    if (Rebuild || Data.Static()) ShowCloth();
 }
 
 bool FRoom::Load(int32 Index,const FParameters& P)
 {
     if (!Data.Pairs.IsValidIndex(Index)) return false;
-    auto New=FSimulation::Create(Data,Index,P);
+    auto Use=Options;
+    if (Data.Pairs[Index].File!=TEXT("combo_teagan32_L")) Use.Straight=false;
+    auto New=FSimulation::Create(Data,Index,P,Use);
     if (!New)
     {
         Message=TEXT("Ошибка данных. Сохранена прежняя сцена");
         return false;
     }
-    const bool Rebind=!Sim || Index!=Pair;
+    Options=Use;
+    const bool Reframe=!Sim || Sim->Height!=New->Height;
     Sim=MoveTemp(New);
     Pair=Index;
     Active=Edit=P;
     Time=0;
-    Paused=Failed=false;
+    Ended=Paused=Failed=false;
     Frame=0;
     Clip=INDEX_NONE;
     Settle=Active.SameCloth(FParameters()) ? 0 : 60;
     for (int32 I=Pressure;I<FieldCount;++I) if (P.V[I]!=Fields[I].Default) Settle=60;
+    if (Data.Static() || Data.Grid() || Sim->Kind==TEXT("slide")) Settle=0;
+    Warmup=Options.Fresh && Data.Upper() && Sim->Cloth.Num()?300:0;
+    if (Warmup) Settle=0;
     Message.Reset();
-    if (Rebind) Camera(Display.Arm);
-    Render(Rebind);
+    if (Reframe) Camera(false);
+    Render(true);
     UE_LOG(LogTemp,Display,TEXT("TRP_ROOM_FIT %s dynamic=%d pins=%d mass_g=%.3f"),
         *Current().File,Sim->Cloth.Num()-Sim->Pins,Sim->Pins,Sim->Mass);
     return true;
@@ -92,14 +100,14 @@ bool FRoom::Load(int32 Index,const FParameters& P)
 
 void FRoom::Adjust(int32 I,float Value)
 {
-    if (!FMath::IsFinite(Value)) return;
+    if (Data.Grid() || !FMath::IsFinite(Value)) return;
     Edit.V[I]=FMath::Clamp(Value,Fields[I].Min,Fields[I].Max);
     Message.Reset();
     if (I>=Pressure)
     {
         Active.V[I]=Edit.V[I];
         Sim->Tune(Active);
-        if (Clip==INDEX_NONE) Settle=60;
+        if (Clip==INDEX_NONE && !Data.Static() && !Ended && Sim->Kind!=TEXT("slide")) Settle=60;
     }
 }
 
@@ -107,7 +115,8 @@ void FRoom::Play(int32 Index)
 {
     if (!Data.Clips.IsValidIndex(Index)) return;
     // Never teleport a moving collider between two clips.
-    if ((Failed || Clip!=INDEX_NONE) && !Load(Pair,Active)) return;
+    if ((Failed || Ended || Clip!=INDEX_NONE || Data.Static()) && !Load(Pair,Active)) return;
+    if (Sim->Kind==TEXT("slide") && !Warmup) Warmup=300;
     Clip=Index;
     Frame=Settle=0;
     Time=0;
@@ -123,22 +132,41 @@ void FRoom::Pause()
 
 void FRoom::Step()
 {
-    if (Failed) return;
-    int32 Sample=2; // neutral, with zero acceleration and no reset of the oscillators
-    if (Clip!=INDEX_NONE) Sample=Data.Clips[Clip].Start+Frame+1;
+    if (Failed || Ended || Data.Grid()) return;
+    if (Data.Static() && Clip==INDEX_NONE) Clip=0;
+    const bool Warming=Warmup>0;
+    const int32 Sample=Warming?301-Warmup:Clip<0?300:Data.Clips[Clip].Start+Frame+1;
     if (!Sim->Step(Sample))
     {
         Failed=Paused=true;
         Message=TEXT("Расчёт остановлен. Верните базовые настройки");
         return;
     }
-    if (Clip!=INDEX_NONE)
+    if (Warming) --Warmup;
+    else if (Clip!=INDEX_NONE)
     {
         ++Frame;
         if (Sample==Data.Clips[Clip].End)
         {
-            Frame=0;
-            if (!Loop) { Clip=INDEX_NONE; Settle=60; }
+            // A translated pose or an unloaded garment cannot wrap in place.
+            if (Data.Static() || Sample==1260)
+            {
+                if (Loop)
+                {
+                    const int32 Repeat=Clip;
+                    if (!Load(Pair,Active)) { Failed=true; return; }
+                    Clip=Repeat;
+                    Settle=0;
+                    return;
+                }
+                Ended=true;
+                Paused=true;
+            }
+            else
+            {
+                Frame=0;
+                if (!Loop) { Clip=INDEX_NONE; Settle=60; }
+            }
         }
     }
     else if (Settle>0) --Settle;
@@ -147,7 +175,7 @@ void FRoom::Step()
 
 void FRoom::Tick(float Seconds)
 {
-    if (Paused || Failed || !Busy()) return;
+    if (Paused || Ended || Failed || !Busy()) return;
     // At most one solve per game tick, even after a long frame. Never skip a pose.
     Time=FMath::Min(Time+Seconds*Rate,2./60);
     if (Time>=1./60) { Time-=1./60; Step(); }
@@ -171,6 +199,8 @@ void FRoom::Profile(const FString& Slot,bool Save)
     }
 }
 
+bool SetupTiming(FRoom& State);
+void UpdateTiming(FRoom& State);
 static TUniquePtr<FRoom> Room;
 static TSharedPtr<SWidget> Widget;
 static TWeakObjectPtr<UGameViewportClient> Viewport;
@@ -181,8 +211,27 @@ bool Start(UWorld* World,const FString& Path)
     Viewport=World->GetGameViewport();
     Room->ProfileDir=FPaths::ProjectSavedDir()/TEXT("FittingRoom");
     FParse::Value(FCommandLine::Get(),TEXT("TRPProfiles="),Room->ProfileDir);
-    if (!Viewport.IsValid() || !Room->Data.Load(Path) || !Room->Display.SetupStudio(World,true)) return false;
-    if (!Room->Load(0,{})) return false;
+    if (!Viewport.IsValid() || !SetupTiming(*Room) || !Room->Display.SetupStudio(World,true)) return false;
+    TArray<FString> Lines;
+    if (!FFileHelper::LoadFileToStringArray(Lines,*(Path/TEXT("labs.txt")))) return false;
+    Room->Data.Root=Path;
+    FString Mode=TEXT("catalog"), Requested;
+    FParse::Value(FCommandLine::Get(),TEXT("TRPStudy="),Mode);
+    bool Found=false;
+    for (auto& Line:Lines)
+    {
+        FString Key,Title;
+        if (!Line.Split(TEXT("|"),&Key,&Title) || Key.Contains(TEXT("/")) || Key.Contains(TEXT(".."))) return false;
+        Room->Labs.Add({Key,Title,{}});
+        Found|=Key==Mode;
+    }
+    if (!Found || !Room->Switch(Mode)) return false;
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPPair="),Requested))
+    {
+        const int32 I=Room->Data.Pairs.IndexOfByPredicate([&](const FPair& P){return P.File==Requested;});
+        if (!Room->Load(I,Room->Active)) return false;
+    }
+    Room->Refresh=false;
     Widget=Panel(*Room);
     Viewport->AddViewportWidgetContent(Widget.ToSharedRef(),10);
     auto* Player=World->GetFirstPlayerController();
@@ -196,7 +245,21 @@ bool Start(UWorld* World,const FString& Path)
 bool CheckPanel(TSharedRef<SWidget> Widget);
 void Tick(UWorld* World,float Seconds)
 {
+    if (Room->Refresh)
+    {
+        Room->Refresh=false;
+        Viewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
+        Widget=Panel(*Room);
+        Viewport->AddViewportWidgetContent(Widget.ToSharedRef(),10);
+    }
     Room->Display.UpdateCamera(World,Room->Model);
+    UpdateTiming(*Room);
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPStageCheck")))
+    {
+        const bool Ok=Room->CheckStage8();
+        FPlatformMisc::RequestExitWithStatus(false,Ok?0:1);
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("TRPRoomCheck")))
     {
         const bool Ok=CheckPanel(Widget.ToSharedRef()) && Room->Exercise();
@@ -212,7 +275,7 @@ void Tick(UWorld* World,float Seconds)
         ++Index;
         if (Index==12 || Index==23)
             FScreenshotRequest::RequestScreenshot(Preview/(Index==12?TEXT("full.png"):TEXT("detail.png")),true,false);
-        if (Index==16)
+        if (Index==16 && Room->Data.Mode==TEXT("catalog"))
         {
             Room->Camera(true);
             Room->Adjust(Weft,250.f);
@@ -220,7 +283,8 @@ void Tick(UWorld* World,float Seconds)
         }
         if (Index==27) FPlatformMisc::RequestExit(false);
     }
-    Room->Tick(Seconds);
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPGpuRun"))) Room->Step();
+    else Room->Tick(Seconds);
 }
 void End()
 {

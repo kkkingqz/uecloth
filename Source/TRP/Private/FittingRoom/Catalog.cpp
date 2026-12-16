@@ -14,11 +14,12 @@ static bool ValidName(const FString& S)
     return !S.IsEmpty();
 }
 
-bool FCatalog::Load(const FString& Path)
+bool FCatalog::Load(const FString& Path,const FString& Lab)
 {
     Root=Path;
+    Mode=Lab;
     TArray<FString> Lines;
-    if (!FFileHelper::LoadFileToStringArray(Lines,*(Root/TEXT("catalog.txt"))) ||
+    if (!FFileHelper::LoadFileToStringArray(Lines,*(Root/(Lab+TEXT(".txt")))) ||
         !Lines.Num() || Lines[0]!=TEXT("TRP_ROOM_1")) return false;
     auto Index=[](const auto& List,const FString& K)
     {
@@ -33,7 +34,7 @@ bool FCatalog::Load(const FString& Path)
         {
             int32 A,B;
             if (!LexTryParseString(A,*T[3]) || !LexTryParseString(B,*T[4]) ||
-                A<2 || A>=B || B>1260 || Index(Clips,T[1])!=-1) return false;
+                A<(Static()?0:2) || A>=B || B>1260 || Index(Clips,T[1])!=-1) return false;
             Clips.Add({T[1],T[2],A,B});
         }
         else if (T[0]==TEXT("body") && T.Num()==4 && Index(Bodies,T[1])==-1)
@@ -48,7 +49,7 @@ bool FCatalog::Load(const FString& Path)
         }
         else return false;
     }
-    return Pairs.Num() && Clips.Num();
+    return Pairs.Num() && (Grid() || Clips.Num());
 }
 
 // Values are displayed and serialized in the units on the label.

@@ -226,7 +226,7 @@ struct FResponse
         {
             if (!Zone[I]) continue;
             if (Contact[I].Face<0 && Load[I]<.01f && Free[I]>0) Distance[I]=0;
-            else Pool[I]=.55f*Area[I]*Load[I];
+            else Pool[I]=ReturnFraction*Area[I]*Load[I];
         }
         for (int32 K=1;K<=Range;++K)
             for (FLink E:In.Edges)
@@ -344,13 +344,14 @@ struct FMotionLayer
         for (int32 I=0;I<Data.N;++I) if ((Base[I]-Body[I]).Size()>.0001f) return false;
         return true;
     }
-    void Step(int32 Frame,const TArray<V>& Cloth,V* Output,float* Depth,float* Signals,bool Coupled=true)
+    void Step(int32 Frame,const TArray<V>& Cloth,V* Output,float* Depth,float* Signals,bool Coupled=true,
+              TissueKinematics::EMode Mode=TissueKinematics::EMode::Full)
     {
         auto& R=*Contact.T1;
         const bool Released=BandMode ? Frame>=1140 : Frame>1260;
-        if (Released || BandMode==1)
+        if (Released || BandMode==1 || (!BandMode && Cloth.IsEmpty()))
         {
-            for (int32 I:R.Active) R.Depth[I]*=.84f;
+            for (int32 I:R.Active) R.Depth[I]*=1.f-R.Recovery;
         }
         else if (Frame)
         {
@@ -360,7 +361,7 @@ struct FMotionLayer
                 const float U=FMath::Clamp((Frame-1104)/35.f,0.f,1.f);
                 const float Centre=4.f*U*U*(3.f-2.f*U);
                 for (int32 I:R.Active)
-                    R.Load[I]=(FMath::Abs(Coord[I]-Centre)<=3.f ? .86f*FMath::Min(1.f,Frame/30.f) : 0.f)*R.In.Cap[I];
+                    R.Load[I]=(FMath::Abs(Coord[I]-Centre)<=3.f ? R.PressureScale*FMath::Min(1.f,Frame/30.f) : 0.f)*R.In.Cap[I];
                 R.Resolve(true,&Contact.Zones);
             }
             else
@@ -386,7 +387,7 @@ struct FMotionLayer
         for (int32 J=0;J<Count;++J) Signals[J]/=FMath::Max(Sum[J],1.e-6f);
         const int32 T=FMath::Min(Frame,1260);
         Data.Pose(T,Base,Normals,ActiveNormals);
-        Movement.Step(Data,T,TissueKinematics::EMode::Full,ActiveNormals,Delta,Coupled ? Signals : nullptr);
+        Movement.Step(Data,T,Mode,ActiveNormals,Delta,Coupled ? Signals : nullptr);
         for (int32 J=0;J<Count;++J)
             for (int32 K=0;K<3;++K) Signals[Count+3*J+K]=float(Movement.Q[J][K]);
         for (int32 K=0;K<Data.A;++K) Base[Data.Active[K]]+=Delta[K];

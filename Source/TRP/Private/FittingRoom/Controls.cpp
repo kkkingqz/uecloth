@@ -100,10 +100,12 @@ class SControls final : public TRPNative::SFitOrbit
     {
         return SNew(SBox).WidthOverride(332)[Card(SNew(SScrollBox)+SScrollBox::Slot()[Box])];
     }
+#include "StudyControls.inl"
     TSharedRef<SWidget> Garment()
     {
         auto Box=SNew(SVerticalBox);
         Box->AddSlot().AutoHeight()[Text(TEXT("TRP   /   Примерочная"),Ink,15)];
+        Box->AddSlot().AutoHeight().Padding(0,6,0,0)[Studies()];
         Box->AddSlot().AutoHeight().Padding(0,12,0,5)[Text(TEXT("01    Одежда"),Accent,12)];
         auto List=SNew(SHorizontalBox);
         for (int32 I=0;I<R->Data.Garments.Num();++I)
@@ -114,12 +116,23 @@ class SControls final : public TRPNative::SFitOrbit
                 Box->AddSlot().AutoHeight()[List];
             }
             List->AddSlot().FillWidth(1).Padding(2)[Button(R->Data.Garments[I].Title,
-                [this,I]{R->Load(R->Data.Find(R->Current().Body,I),R->Active);},
+                [this,I]{R->Select(R->Data.Find(R->Current().Body,I));},
                 [this,I]{return R->Current().Garment==I;},
                 [this,I]{return !R->Pending() && R->Data.Find(R->Current().Body,I)>=0;})];
         }
+        if (R->Data.Grid())
+        {
+            Box->AddSlot().AutoHeight()[MapDetails()];
+            return Sidebar(Box);
+        }
+        Box->AddSlot().AutoHeight()[OptionsPanel()];
+        if (!R->Sim->Cloth.Num())
+        {
+            Box->AddSlot().AutoHeight().Padding(0,8)[Button(TEXT("Базовые параметры"),[this]{R->Load(R->Pair,{});})];
+            return Sidebar(Box);
+        }
         Box->AddSlot().AutoHeight().Padding(0,5)[Readout([this]{
-            return FString::Printf(TEXT("Пояс закреплён   /   %.1f г"),R->Sim->Mass);},Hint)];
+            return FString::Printf(TEXT("%s   /   %.1f г"),R->Sim->Pins?TEXT("Пояс закреплён"):TEXT("Подвижная ткань"),R->Sim->Mass);},Hint)];
         Box->AddSlot().AutoHeight().Padding(0,6)[Text(TEXT("Материал   /   с перезапуском"),Amber,11)];
         for (int32 I=Warp;I<Pressure;++I)
         {
@@ -139,23 +152,28 @@ class SControls final : public TRPNative::SFitOrbit
         auto Box=SNew(SVerticalBox);
         Box->AddSlot().AutoHeight().Padding(0,0,0,5)[Text(TEXT("02    Фигура"),Accent,12)];
         auto List=SNew(SHorizontalBox);
+        const int32 Columns=R->Data.Bodies.Num()>9?5:3;
         for (int32 I=0;I<R->Data.Bodies.Num();++I)
         {
-            if (I%3==0)
+            if (I%Columns==0)
             {
                 List=SNew(SHorizontalBox);
                 Box->AddSlot().AutoHeight()[List];
             }
-            List->AddSlot().FillWidth(1).Padding(2)[Button(R->Data.Bodies[I].Title,
-                [this,I]{R->Load(R->Data.Find(I,R->Current().Garment),R->Active);},
+            List->AddSlot().FillWidth(1).Padding(2)[Button(Columns==5?R->Data.Bodies[I].Key:R->Data.Bodies[I].Title,
+                [this,I]{R->Select(R->Data.Find(I,R->Current().Garment));},
                 [this,I]{return R->Current().Body==I;},
                 [this,I]{return !R->Pending() && R->Data.Find(I,R->Current().Garment)>=0;})];
         }
         Box->AddSlot().AutoHeight().Padding(0,6)[Readout([this]{
-            return TEXT("Талия / бёдра, см    ")+R->Data.Bodies[R->Current().Body].Sizes;},Hint)];
+            return FString(R->Data.Mode==TEXT("catalog")?TEXT("Талия / бёдра, см    "):TEXT("Грудь / талия / бёдра, см\n"))+R->Data.Bodies[R->Current().Body].Sizes;},Hint)];
+        if (R->Data.Grid()) return Sidebar(Box);
         Box->AddSlot().AutoHeight().Padding(0,6)[Text(TEXT("Мягкие ткани   /   со следующего шага"),Accent,10)];
         for (int32 I=Pressure;I<FieldCount;++I)
         {
+            if (I>=Gain && R->Data.Static()) continue;
+            if (I<Gain && R->Sim->Kind==TEXT("bare")) continue;
+            if (I==Volume && R->Data.Static() && R->Options.Response==1) continue;
             if (I==Gain) Box->AddSlot().AutoHeight().Padding(0,6)[Text(TEXT("Движение   /   все зоны"),Accent,11)];
             Box->AddSlot().AutoHeight()[Field(I)];
         }
@@ -172,12 +190,15 @@ class SControls final : public TRPNative::SFitOrbit
     }
     TSharedRef<SWidget> Animation()
     {
+        if (R->Data.Grid()) return Card(Text(TEXT("8.7    Лекала фиксированы. Для расчёта ткани выберите раздел «Поиск» или «Раскрытие»."),Hint));
         auto Box=SNew(SVerticalBox);
         Box->AddSlot().AutoHeight().Padding(2,0,2,4)
         [
             SNew(SHorizontalBox)
-            +SHorizontalBox::Slot().FillWidth(1)[Text(TEXT("03    Анимация"),Accent,12)]
+            +SHorizontalBox::Slot().FillWidth(1)[Text(R->Data.Static()?TEXT("03    Нагрузка"):TEXT("03    Анимация"),Accent,12)]
             +SHorizontalBox::Slot().AutoWidth()[Readout([this]{
+                if (R->Warmup) return FString::Printf(TEXT("Посадка   %d / 300"),300-R->Warmup);
+                if (R->Ended) return FString(TEXT("Завершено"));
                 FString S=R->Clip<0?(R->Settle?TEXT("Усадка"):TEXT("Стойка")):
                     FString::Printf(TEXT("%s   ·   %d / %d"),*R->Data.Clips[R->Clip].Title,R->Frame,
                         R->Data.Clips[R->Clip].End-R->Data.Clips[R->Clip].Start);
@@ -203,7 +224,7 @@ class SControls final : public TRPNative::SFitOrbit
             })]
         ];
         Box->AddSlot().AutoHeight()[Row({
-            Button(TEXT("Стойка"),[this]{R->Load(R->Pair,R->Active);},{},[this]{return !R->Pending();}),
+            Button(R->Data.Static()?TEXT("Сброс"):TEXT("Стойка"),[this]{R->Load(R->Pair,R->Active);},{},[this]{return !R->Pending();}),
             Button(TEXT("Пауза / ход"),[this]{R->Pause();},[this]{return R->Paused;}),
             Button(TEXT("+1 шаг"),[this]{R->Paused=true;R->Step();}),
             Button(TEXT("Цикл"),[this]{R->Loop=!R->Loop;},[this]{return R->Loop;}),
@@ -250,18 +271,14 @@ public:
                 +SVerticalBox::Slot().AutoHeight()
                 [
                     Card(SNew(SVerticalBox)
-                        +SVerticalBox::Slot().AutoHeight()[Row({
-                            Button(TEXT("В полный рост"),[this]{R->Camera(false);}),
-                            Button(TEXT("Пояс и низ"),[this]{R->Camera(true);}),
-                            Button(TEXT("Скрыть ткань"),[this]{R->HideCloth=!R->HideCloth; R->ShowCloth();},[this]{return R->HideCloth;})
-                        })]
+                        +SVerticalBox::Slot().AutoHeight()[Views()]
                         +SVerticalBox::Slot().AutoHeight().Padding(0,6,0,0).HAlign(HAlign_Center)
-                        [
-                            Readout([this]{
-                                return FString::Printf(TEXT("Chaos  60 Гц · 4 × 4    /    %.1f мс    /    Внутрь %.2f мм    ·    Наружу %.2f мм"),
-                                    R->Sim->StepMs,R->Sim->DepthMm,R->Sim->RiseMm);
-                            },Hint)
-                        ])
+                        [Readout([this]{return Measurement();},Hint,10)]
+                        +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+                        [Readout([this]{
+                            if (!R->Hardware) return FString(TEXT("Без аппаратного GPU   /   замер бюджета кадров отключён"));
+                            return R->Adapter+(R->GpuMs>0?FString::Printf(TEXT("   /   GPU %.2f мс"),R->GpuMs):FString(TEXT("   /   GPU —")));
+                        },Hint,10)])
                 ]
                 +SVerticalBox::Slot().AutoHeight().Padding(0,6).HAlign(HAlign_Center)
                 [

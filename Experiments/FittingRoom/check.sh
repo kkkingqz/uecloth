@@ -12,6 +12,17 @@ else
         -NoZenAutoLaunch "-ddc=(Local)" -LocalDataCachePath="$PWD/DerivedDataCache")
     kind=editor
 fi
+if [[ ${2:-} == --stage8 ]]; then
+    log="$root/$kind-stage8-$(date -u +%H%M%S%N).log"
+    echo "$log"
+    timeout --kill-after=15s 600s "${command[@]}" -TRPStageCheck "${@:3}" -nullrhi -nosound -unattended -nosplash -nop4 \
+        -NoCrashDialog -stdout -FullStdOutLogOutput -NoLogTimes >"$log" 2>&1
+    grep TRP_STAGE "$log"
+    grep -q TRP_STAGE_COMPLETE "$log"
+    grep -q 'LogExit: Exiting.' "$log"
+    if grep -m5 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' "$log"; then exit 1; fi
+    exit 0
+fi
 log="$root/$kind-$(date -u +%H%M%S%N).log"
 echo "$log"
 timeout --kill-after=15s 300s "${command[@]}" -TRPRoomCheck -nullrhi -nosound -unattended -nosplash -nop4 \

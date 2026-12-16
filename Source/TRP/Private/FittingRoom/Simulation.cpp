@@ -24,6 +24,8 @@ struct FGeometry
 struct FChaosFit final : FSimulation
 {
     FGeometry In;
+    bool IsStatic=false;
+    TArray<FVector3f> Velocity;
     TRPGarment::TMesh<FPattern> Mesh;
     HybridCloth::FMotionLayer Tissue;
     TArray<float> Caps, Depth;
@@ -62,9 +64,11 @@ struct FChaosFit final : FSimulation
         }
         return S.Offset==S.Data.Num();
     }
-    bool Init(const FString& Path,const FString& Avatar,const FParameters& P)
+#include "StageInputs.inl"
+    bool Init(const FCatalog& Catalog,const FString& Path,const FString& Avatar,const FParameters& P)
     {
-        HybridCloth::FStream S,Rest;
+        if (Catalog.Grid()) return Map(Path,Avatar);
+        HybridCloth::FStream S;
         int32 H[4];
         if (!S.Load(Path+TEXT(".bin")) || !S.Read(H,4)) return false;
         for (int32 I:H) if (I<=0 || I>60000) return false;
@@ -74,11 +78,8 @@ struct FChaosFit final : FSimulation
             !S.Take(L.Indices,3*H[3]) || !S.Take(L.PatternPositions,3*H[3]) || S.Offset!=S.Data.Num()) return false;
         for (uint32 I:In.BodyFaces) if (I>=uint32(B)) return false;
         for (uint32 I:L.Indices) if (I>=uint32(N)) return false;
-        if (!ReadDisplay(Avatar+TEXT(".surface")) ||
-            !Tissue.Load(Path,N,In.Body,0,Avatar+TEXT(".input"))) return false;
-        if (!Rest.Load(Path+TEXT(".start")) || !Rest.Read(&Pins,1) || Pins<=0 || Pins>=N ||
-            !Rest.Take(Ids,Pins) || !Rest.Take(Targets,Pins*Tissue.Data.Steps) ||
-            !Rest.Take(Cloth,N) || !Rest.Take(Depth,B) || !Rest.Take(Body,B) || Rest.Offset!=Rest.Data.Num()) return false;
+        if (!PrepareStage(Catalog,Path,Avatar,N,B)) return false;
+        for (auto X:Velocity) if (X.ContainsNaN()) return false;
         for (auto X:Targets) if (X.ContainsNaN()) return false;
         for (auto X:Cloth) if (X.ContainsNaN()) return false;
         for (auto X:Body) if (X.ContainsNaN()) return false;
@@ -86,9 +87,15 @@ struct FChaosFit final : FSimulation
         for (auto X:In.Body) Ground=FMath::Max(Ground,-X.Z);
         Tissue.Contact.T1->Depth=Depth;
         Caps=Tissue.Contact.In.Cap;
-        for (int32 J=0;J<TissueKinematics::Count;++J) Zones[J]=Tissue.Data.Zones[J];
+        if (!IsStatic) for (int32 J=0;J<TissueKinematics::Count;++J) Zones[J]=Tissue.Data.Zones[J];
         Tune(P);
 
+        if (Kind==TEXT("bare") || Kind==TEXT("band") || Kind==TEXT("slide"))
+        {
+            Cloth.Reset();
+            Substeps=0;
+            return true;
+        }
         L.PatternToWeldedIndices=L.Indices;
         L.Positions=In.Cloth;
         L.Normals.Init(FVector3f::ZeroVector,N);
@@ -129,7 +136,9 @@ struct FChaosFit final : FSimulation
         const auto& V=P.V;
         TRPGarment::FMaterial M{V[Density]/1000,V[Bend],V[Damping],V[Thickness]/10,V[Friction],
                                 V[Warp],V[Weft],V[Bias],V[SpringDamping]};
-        TRPGarment::Setup(Config,Mesh,TEXT("substeps"),1,float(Flat/Spatial),M);
+        // Reproduce the original 8.3 density and the mass correction of 8.4–9.
+        TRPGarment::Setup(Config,Mesh,Substeps==2?TEXT("base"):Substeps==8?TEXT("eight"):TEXT("substeps"),
+                          1,Substeps==2?1.f:float(Flat/Spatial),M);
         Fabric=MakeUnique<Chaos::FClothingSimulationCloth>(&Config,&Mesh,TArray<Chaos::FClothingSimulationCollider*>(),0);
         Solver=MakeUnique<Chaos::FClothingSimulationSolver>(&Config,false);
         Solver->SetGravity(Chaos::TVec3<float>(0,0,-981));
@@ -147,11 +156,12 @@ struct FChaosFit final : FSimulation
             if ((Inv[I]>0)!=(Mesh.Limits[I]>0)) return false;
             if (Inv[I]>0) Mass+=1000.f/Inv[I];
         }
-        // Start from settled positions with zero velocity, never a recorded motion.
+        // 8.7 checkpoints include velocity. Other fixtures start at rest.
         FMemory::Memcpy(L.Positions.GetData()+N,Body.GetData(),B*sizeof(FVector3f));
         FMemory::Memcpy(X.GetData(),Cloth.GetData(),N*sizeof(FVector3f));
         FMemory::Memcpy(X.GetData()+N,Body.GetData(),B*sizeof(FVector3f));
         FMemory::Memzero(Solver->GetParticleVsView(Range).GetData(),(N+B)*sizeof(FVector3f));
+        if (Velocity.Num()) FMemory::Memcpy(Solver->GetParticleVsView(Range).GetData(),Velocity.GetData(),12*N);
         Measure();
         return true;
     }
@@ -166,12 +176,14 @@ struct FChaosFit final : FSimulation
     }
     void Tune(const FParameters& P) override
     {
+        if (!Tissue.Contact.T1) return;
         auto& R=*Tissue.Contact.T1;
         R.PressureScale=P.V[Pressure];
         R.Attack=P.V[Attack];
         R.Recovery=P.V[Recovery];
         R.ReturnFraction=P.V[Volume];
         for (int32 I:R.Active) Tissue.Contact.In.Cap[I]=Caps[I]*P.V[Cap];
+        if (IsStatic) return;
         for (int32 I=0;I<TissueKinematics::Count;++I)
         {
             auto& Z=Tissue.Data.Zones[I];
@@ -186,14 +198,43 @@ struct FChaosFit final : FSimulation
     {
         const double Start=FPlatformTime::Seconds();
         const int32 N=Cloth.Num();
+        if (!Tissue.Contact.T1) return false;
         auto& Y=Mesh.L.Positions;
+        FVector3f* Target=N?Y.GetData()+N:Body.GetData();
         float Signals[4*TissueKinematics::Count];
-        Tissue.Step(Sample,Cloth,Y.GetData()+N,Depth.GetData(),Signals);
+        if (IsStatic) StaticStep(Sample,Target);
+        else
+        {
+            using E=TissueKinematics::EMode;
+            const E Modes[]={E::Full,E::Gravity,E::Inertia};
+            Tissue.Step(Sample,Cloth,Target,Depth.GetData(),Signals,Options.Coupled,
+                        Kind==TEXT("bare")?Modes[Options.Kinematics]:E::Full);
+            TravelMm=0;
+            for (auto D:Tissue.Delta) TravelMm=FMath::Max(TravelMm,D.Size()*10);
+        }
+        if (!N || Removed)
+        {
+            for (int32 I=0;I<Body.Num();++I) if (Target[I].ContainsNaN()) return false;
+            if (N) FMemory::Memcpy(Body.GetData(),Target,12*Body.Num());
+            Measure();
+            StepMs=1000*(FPlatformTime::Seconds()-Start);
+            return true;
+        }
         for (int32 J=0;J<Pins;++J) Y[Ids[J]]=Targets[Pins*Sample+J];
         for (int32 I=N;I<Y.Num();++I) if (Y[I].ContainsNaN()) return false;
         Solver->Update(1.f/60);
-        if (Solver->GetNumUsedIterations()!=4 || Solver->GetNumUsedSubsteps()!=4) return false;
-        const auto X=Solver->GetParticleXsView(Range);
+        if (Solver->GetNumUsedIterations()!=4 || Solver->GetNumUsedSubsteps()!=Substeps) return false;
+        auto X=Solver->GetParticleXsView(Range);
+        if ((IsStatic || Options.Fresh) && Sample<30)
+        {
+            const float U=Sample/30.f, Hold=1.f-U*U*(3.f-2.f*U);
+            auto V=Solver->GetParticleVsView(Range);
+            for (int32 J=0;J<N;++J)
+            {
+                X[J]=FMath::Lerp(X[J],In.Cloth[J],Hold);
+                V[J]*=1.f-Hold;
+            }
+        }
         for (int32 I=0;I<N;++I)
             if (X[I].ContainsNaN() || (X[I]-In.Cloth[I]).SizeSquared()>40000) return false;
         for (int32 J:Ids) if ((X[J]-Y[J]).Size()>.0001f) return false;
@@ -205,11 +246,14 @@ struct FChaosFit final : FSimulation
     }
 };
 
-TUniquePtr<FSimulation> FSimulation::Create(const FCatalog& Data,int32 Index,const FParameters& P)
+TUniquePtr<FSimulation> FSimulation::Create(const FCatalog& Data,int32 Index,const FParameters& P,FOptions Settings)
 {
     auto Sim=MakeUnique<FChaosFit>();
     const auto& Pair=Data.Pairs[Index];
-    if (!Sim->Init(Data.Root/Pair.File,Data.Root/Data.Bodies[Pair.Body].Key,P)) return {};
+    Sim->Options=Settings;
+    Sim->Kind=Data.Garments[Pair.Garment].Key;
+    if (!Sim->Init(Data,Data.Root/Pair.File,Data.Root/Data.Bodies[Pair.Body].Key,P)) return {};
+    for (auto X:Sim->In.Body) Sim->Height=FMath::Max(Sim->Height,Sim->Ground+X.Z);
     return Sim;
 }
 }

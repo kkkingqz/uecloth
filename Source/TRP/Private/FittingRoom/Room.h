@@ -10,13 +10,22 @@ namespace TRPRoom
 struct FChoice { FString Key, Title, Sizes; };
 struct FPair { int32 Body, Garment; FString File; };
 struct FClip { FString Key, Title; int32 Start, End; };
+struct FOptions
+{
+    int32 Response=2, Material=1;
+    bool Deep=false, Coupled=true, Fresh=false, Straight=false;
+    int32 Kinematics=0;
+};
 struct FCatalog
 {
-    FString Root;
+    FString Root, Mode;
+    bool Static() const {return Mode==TEXT("search") || Mode==TEXT("bounded") || Mode==TEXT("volume");}
+    bool Grid() const {return Mode==TEXT("map");}
+    bool Upper() const {return Mode==TEXT("motion") || Mode==TEXT("combo");}
     TArray<FChoice> Bodies, Garments;
     TArray<FPair> Pairs;
     TArray<FClip> Clips;
-    bool Load(const FString& Path);
+    bool Load(const FString& Path,const FString& Lab=TEXT("catalog"));
     int32 Find(int32 Body,int32 Garment) const;
 };
 
@@ -50,17 +59,33 @@ struct FSimulation
     TArray<FVector3f> Body, Cloth, Links;
     TArray<int32> Surface[4], Outer;
     float Ground=0, DepthMm=0, RiseMm=0, Mass=0;
-    int32 Pins=0;
+    int32 Pins=0, Substeps=4, Hits=0, Rings=0;
+    float Ratio=0, TravelMm=0, Height=0;
+    bool Removed=false, Placed=true;
+    FString Kind;
+    FOptions Options;
     double StepMs=0;
     virtual ~FSimulation()=default;
     virtual bool Step(int32 Sample)=0;
     virtual void Tune(const FParameters& P)=0;
-    static TUniquePtr<FSimulation> Create(const FCatalog& Data,int32 Index,const FParameters& P);
+    static TUniquePtr<FSimulation> Create(const FCatalog& Data,int32 Index,const FParameters& P,FOptions Options={});
 };
 
 struct FRoom
 {
     FCatalog Data;
+    FOptions Options;
+    TArray<FChoice> Labs;
+    bool Refresh=false, Ended=false;
+    int32 Warmup=0;
+    FString Adapter;
+    double GpuMs=0;
+    bool Hardware=false;
+    bool Switch(const FString& Mode);
+    void Select(int32 Index);
+    void Configure(FOptions New);
+    void Aim(int32 Part);
+    bool CheckStage8();
     FString ProfileDir, Message;
     TUniquePtr<FSimulation> Sim;
     TRPNative::FFitDisplay Display;
@@ -72,7 +97,7 @@ struct FRoom
     bool Loop=false, Paused=false, Failed=false, HideCloth=false;
     const FPair& Current() const { return Data.Pairs[Pair]; }
     bool Pending() const { return !Active.SameCloth(Edit); }
-    bool Busy() const { return Clip!=INDEX_NONE || Settle>0; }
+    bool Busy() const { return !Ended && (Clip!=INDEX_NONE || Settle>0 || Warmup>0); }
     bool Load(int32 Index,const FParameters& P);
     void Adjust(int32 I,float Value);
     void Play(int32 Index);
