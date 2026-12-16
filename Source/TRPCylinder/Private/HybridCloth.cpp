@@ -261,7 +261,9 @@ struct FReleaseSkin
 {
     FData Data;
     Compression::FInput In;
-    TArray<float> PressureCap;
+    TArray<float> PressureCap,BandMask;
+    TArray<int32> Zones;
+    int32 StepIndex=0;
     TUniquePtr<Compression::FResponse> T1;
 
     bool Load(const FString& Path, int32 Mode, int32 Count, int32 BodySize)
@@ -291,17 +293,37 @@ struct FReleaseSkin
 };
 }
 
-FReleaseStep MakeReleaseSkin(const FString& Path, int32 Mode, int32 Count, TArray<FVector3f>& Body, bool WeftOnly, const TArray<float>& InitialDepth)
+FReleaseStep MakeReleaseSkin(const FString& Path, int32 Mode, int32 Count, TArray<FVector3f>& Body, bool WeftOnly, const TArray<float>& InitialDepth, int32 Variant, bool Band)
 {
     auto Skin=MakeShared<HybridCloth::FReleaseSkin>();
     if (!Skin->Load(Path,Mode,Count,Body.Num())) return {};
+    if (Variant)
+    {
+        HybridCloth::FStream S;
+        if (!S.Load(Path+TEXT(".zones")) || !S.Take(Skin->Zones,Body.Num()) ||
+            !S.Take(Skin->BandMask,Body.Num()) || S.Offset!=S.Data.Num()) return {};
+    }
     // Capture the reference surface before applying a compressed initial state.
-    FReleaseStep Step=[Skin,Body,WeftOnly](const TArray<FVector3f>& Cloth,FVector3f* Output,float* Depth)
+    FReleaseStep Step=[Skin,Body,WeftOnly,Variant,Band](const TArray<FVector3f>& Cloth,FVector3f* Output,float* Depth)
     {
         auto& R=*Skin->T1;
-        R.Prepare(Body.GetData(),false);
-        R.Gather(Body.GetData(),Cloth,false,WeftOnly);
-        R.Compress(false,Skin->PressureCap.GetData());
+        R.Prepare(Body.GetData(),Band || Cloth.IsEmpty());
+        const auto* Zone=Variant==3 ? &Skin->Zones : nullptr;
+        if (Cloth.IsEmpty())
+        {
+            for (int32 I:R.Active) R.Depth[I]*=.84f;
+        }
+        else if (Band)
+        {
+            const float Ramp=FMath::Min(1.f,++Skin->StepIndex/30.f);
+            for (int32 I:R.Active) R.Load[I]=.86f*Ramp*R.In.Cap[I]*Skin->BandMask[I];
+            R.Resolve(Variant>=2,Zone);
+        }
+        else
+        {
+            R.Gather(Body.GetData(),Cloth,false,WeftOnly);
+            R.Compress(Variant>=2,Skin->PressureCap.GetData(),Zone);
+        }
         for (int32 I:R.Active) R.Skin[I]-=R.Depth[I]*R.Normal[I];
         FMemory::Memcpy(Output,R.Skin.GetData(),Body.Num()*sizeof(FVector3f));
         FMemory::Memcpy(Depth,R.Depth.GetData(),Body.Num()*sizeof(float));

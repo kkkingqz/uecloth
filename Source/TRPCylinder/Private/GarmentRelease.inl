@@ -12,7 +12,8 @@ struct FRelease
     FReleaseStep Skin;
     FString Output;
     double Prep=0;
-    int32 Mode=0;
+    int32 Mode=0,Variant=0;
+    bool Band=false;
     FString Test;
     TArray<FVector3f> Guide;
     TArray<float> InitialDepth,WristWeights;
@@ -28,7 +29,14 @@ struct FRelease
             for (TCHAR C:S) if (!FChar::IsAlnum(C) && C!='_') return false;
         Mode=FCString::Atoi(*Fields[1]);
         if (Mode<0 || Mode>3) return false;
-        if (!Test.IsEmpty())
+        Band=Test.StartsWith(TEXT("band"));
+        if (Band || Test.StartsWith(TEXT("volume")))
+        {
+            if (Test.Len()!=(Band ? 5 : 7) || (Mode!=1 && Mode!=3)) return false;
+            Variant=Test[Test.Len()-1]-'0';
+            if (Variant<1 || Variant>3) return false;
+        }
+        else if (!Test.IsEmpty())
         {
             static const TArray<FString> Tests={
                 TEXT("base"),TEXT("free"),TEXT("weightless"),TEXT("stiff"),TEXT("steps"),TEXT("wrist"),
@@ -64,7 +72,7 @@ struct FRelease
             Bone.BoneWeights[0]=1;
         }
         // Match total cloth mass to the pattern. Local mass shares still follow 3D area.
-        const bool Eight=Test==TEXT("wrist8") || Test==TEXT("eight") || Test==TEXT("rigid8") || Test==TEXT("cross8");
+        const bool Eight=Variant || Test==TEXT("wrist8") || Test==TEXT("eight") || Test==TEXT("rigid8") || Test==TEXT("cross8");
         const bool Equal=Eight || Test==TEXT("equal") || Test==TEXT("four") || Test==TEXT("iter");
         double PatternArea=0,SpatialArea=0;
         for (int32 I=0;I<Mesh.L.Indices.Num();I+=3)
@@ -97,7 +105,7 @@ struct FRelease
                 if (Z.Bytes.Num()!=In.Body.Num()*sizeof(float)) return false;
                 InitialDepth=Z.Take<float>(In.Body.Num());
             }
-            Skin=MakeReleaseSkin(Dir/(Fields[0]+TEXT(".skin")),Mode,N,In.Body,Cross,InitialDepth);
+            Skin=MakeReleaseSkin(Dir/(Fields[0]+TEXT(".skin")),Mode,N,In.Body,Cross,InitialDepth,Variant,Band);
             if (!Skin) return false;
         }
         AttachBody(Mesh,In);
@@ -121,8 +129,30 @@ struct FRelease
         return true;
     }
 
+    // For bands the entire load is prescribed. Otherwise start here after
+    // removing the garment and retain only the same unloaded skin dynamics.
+    bool RecordVolume(int32 Steps)
+    {
+        TUniquePtr<FArchive> File(IFileManager::Get().CreateFileWriter(*(Output+TEXT(".response"))));
+        if (!File || !Skin) return false;
+        TArray<float> Depth;
+        Depth.Init(0,In.Body.Num());
+        const TArray<FVector3f> Empty;
+        FString Timings=TEXT("frame,prep_ms,skin_ms\n");
+        for (int32 I=Band ? 1 : Steps+1;I<=Steps+120;++I)
+        {
+            const double T0=FPlatformTime::Seconds();
+            Skin(I<=Steps ? In.Cloth : Empty,Mesh.L.Positions.GetData()+In.Cloth.Num(),Depth.GetData());
+            const double Ms=1000*(FPlatformTime::Seconds()-T0);
+            File->Serialize(Depth.GetData(),Depth.Num()*sizeof(float));
+            Timings+=FString::Printf(TEXT("%d,%.5f,%.6f\n"),I,Prep,Ms);
+        }
+        return File->Close() && FFileHelper::SaveStringToFile(Timings,*(Output+TEXT(".response.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    }
+
     bool Trial(int32 Steps)
     {
+        if (Band) return RecordVolume(Steps);
         const int32 N=In.Cloth.Num(),B=In.Body.Num();
         const double Start=FPlatformTime::Seconds();
         Chaos::FClothingSimulationCloth Cloth(&Config,&Mesh,{},0);
@@ -200,6 +230,7 @@ struct FRelease
                 I,Prep,Init,1000*(T1-T0),1000*(T2-T1),1000*(T3-T2),I ? Solver.GetNumUsedSubsteps() : 0,FMath::Sqrt(Err),Hold);
         }
         Solver.RemoveCloth(&Cloth);
+        if (Variant && !RecordVolume(Steps)) return false;
         return (!Before || Before->Close()) && File->Close() && FFileHelper::SaveStringToFile(Log,*(Output+TEXT(".csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }
 };

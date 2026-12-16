@@ -127,7 +127,7 @@ struct FResponse
         for (FLink E:In.Edges) Temp[E.I]+=Field[E.J];
         for (int32 I:Active) Field[I]+=Ratio*(Temp[I]/Degree[I]-Field[I]);
     }
-    void Compress(bool ReturnVolume, const float* PressureCap=nullptr)
+    void Compress(bool ReturnVolume, const float* PressureCap=nullptr, const TArray<int32>* Zone=nullptr)
     {
         for (int32 I:Active)
         {
@@ -135,6 +135,39 @@ struct FResponse
             const float Pressure=S.Face<0 ? 0.f:S.Weight*(PressureCap ? PressureCap[I] : In.Cap[I])*.86f*Strain[S.Face];
             Load[I]=FMath::Max(Pressure,-S.Gap*S.Weight);
         }
+        Resolve(ReturnVolume,Zone);
+    }
+    // Static Anny surface. Route volume (cm^3) down the graph distance to
+    // unloaded skin. Unsupported volume is discarded at capacity or range.
+    TArray<uint8> Distance;
+    void ToBoundary(const TArray<int32>& Zone)
+    {
+        constexpr int32 Range=4;
+        Distance.Init(255,In.N);
+        for (int32 I:Active)
+        {
+            if (!Zone[I]) continue;
+            if (Contact[I].Face<0 && Load[I]<.01f && Free[I]>0) Distance[I]=0;
+            else Pool[I]=.55f*Area[I]*Load[I];
+        }
+        for (int32 K=1;K<=Range;++K)
+            for (FLink E:In.Edges)
+                if (Distance[E.I]==255 && Distance[E.J]==K-1 && Zone[E.I]==Zone[E.J] && In.Cap[E.I]>0)
+                    Distance[E.I]=uint8(K);
+        for (int32 K=Range;K>=1;--K)
+        {
+            for (FLink E:In.Edges)
+                if (Distance[E.I]==K && Distance[E.J]==K-1 && Zone[E.I]==Zone[E.J])
+                    Sum[E.I]+=Area[E.J]*(K==1 ? Free[E.J] : 1.f);
+            for (FLink E:In.Edges)
+                if (Distance[E.I]==K && Distance[E.J]==K-1 && Zone[E.I]==Zone[E.J] && Sum[E.I]>1.e-7f)
+                    Pool[E.J]+=Pool[E.I]*Area[E.J]*(K==1 ? Free[E.J] : 1.f)/Sum[E.I];
+        }
+        for (int32 I:Active)
+            if (Distance[I]==0 && Area[I]>1.e-7f) Load[I]-=FMath::Min(Pool[I]/Area[I],Free[I]);
+    }
+    void Resolve(bool ReturnVolume,const TArray<int32>* Zone)
+    {
         Relax(Load,.48f);
         Relax(Load,.35f);
         if (ReturnVolume)
@@ -146,10 +179,14 @@ struct FResponse
                 if (Contact[I].Face>=0) Free[I]=FMath::Min(Free[I],FMath::Max(0.f,Contact[I].Gap-.25f));
                 Sum[I]=Pool[I]=0;
             }
-            for (FLink E:In.Edges) Sum[E.I]+=Free[E.J]*Area[E.J];
-            for (FLink E:In.Edges)
-                if (Sum[E.I]>1.e-7f) Pool[E.J]+=.55f*Load[E.I]*Area[E.I]*Free[E.J]/Sum[E.I];
-            for (int32 I:Active) Load[I]-=FMath::Min(Pool[I],Free[I]);
+            if (Zone) ToBoundary(*Zone);
+            else
+            {
+                for (FLink E:In.Edges) Sum[E.I]+=Free[E.J]*Area[E.J];
+                for (FLink E:In.Edges)
+                    if (Sum[E.I]>1.e-7f) Pool[E.J]+=.55f*Load[E.I]*Area[E.I]*Free[E.J]/Sum[E.I];
+                for (int32 I:Active) Load[I]-=FMath::Min(Pool[I],Free[I]);
+            }
         }
         for (int32 I:Active)
         {
