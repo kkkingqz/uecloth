@@ -23,11 +23,56 @@ void FRoom::ShowCloth()
     for (int32 I=4;I<=6;++I) Display.Mesh->SetMeshSectionVisible(I,!HideCloth && !Sim->Removed);
 }
 
+// Split the outside display triangles only. Shared edge points follow the
+// same two particles during motion. No extra particles or contact geometry.
+void FRoom::TrimEdges(TArray<int32>* Faces,int32 Base,const TSet<int32>& Rim)
+{
+    const auto& Tri=Sim->Outer;
+    const int32 N=Sim->Cloth.Num();
+    TArray<float> Distance;
+    Distance.Init(MAX_flt,N);
+    for (int32 I:Rim) Distance[I]=0;
+    for (int32 I=0;I<Tri.Num();I+=3)
+        for (int32 J=0;J<3;++J)
+        {
+            const int32 A=Tri[I+J];
+            if (Rim.Contains(A)) continue;
+            for (int32 K=0;K<3;++K)
+            {
+                const int32 B=Tri[I+K];
+                if (Rim.Contains(B)) Distance[A]=FMath::Min(Distance[A],(Sim->Cloth[A]-Sim->Cloth[B]).Size());
+            }
+        }
+    TMap<FIntPoint,int32> Cuts;
+    for (int32 I=0;I<Tri.Num();I+=3)
+    {
+        TArray<int32,TInlineAllocator<4>> Piece[2];
+        for (int32 J=0;J<3;++J)
+        {
+            int32 A=Tri[I+J],B=Tri[I+(J+1)%3];
+            Piece[Rim.Contains(A)].Add(Base+A);
+            if (Rim.Contains(A)==Rim.Contains(B)) continue;
+            if (Rim.Contains(B)) Swap(A,B);
+            int32& Point=Cuts.FindOrAdd(FIntPoint(A,B));
+            if (!Point)
+            {
+                const float U=FMath::Clamp(.38f/FMath::Max(.01f,Distance[B]),.07f,.6f);
+                Point=Base+2*N+TrimLinks.Emplace(float(A),float(B),U);
+            }
+            for (auto& P:Piece) P.Add(Point);
+        }
+        for (int32 J=0;J<2;++J)
+            for (int32 K=2;K<Piece[J].Num();++K)
+                Faces[4+J].Append({Piece[J][0],Piece[J][K-1],Piece[J][K]});
+    }
+}
+
 void FRoom::Render(bool Rebuild)
 {
     const int32 Base=Sim->Body.Num()+Sim->Links.Num(), N=Sim->Cloth.Num();
     auto& X=Display.Points;
-    X.SetNumUninitialized(Base+2*N);
+    if (Rebuild) TrimLinks.Reset();
+    X.SetNumUninitialized(Base+2*N+TrimLinks.Num());
     if (Rebuild)
     {
         // The display has two sides, the solver has one. The trim follows open borders.
@@ -45,15 +90,26 @@ void FRoom::Render(bool Rebuild)
             }
         TSet<int32> Rim;
         for (uint64 K:Boundary) { Rim.Add(int32(K>>32)); Rim.Add(int32(K)); }
+        const bool Fitted=Current().File.StartsWith(TEXT("basic_"));
+        if (Fitted) TrimEdges(Faces,Base,Rim);
         for (int32 I=0;I<Tri.Num();I+=3)
         {
             const int32 A=Tri[I],B=Tri[I+1],C=Tri[I+2];
-            const bool Trim=Rim.Contains(A) || Rim.Contains(B) || Rim.Contains(C);
-            Faces[Trim?5:4].Append({Base+A,Base+B,Base+C});
+            if (!Fitted)
+            {
+                const bool Trim=Rim.Contains(A) || Rim.Contains(B) || Rim.Contains(C);
+                Faces[Trim?5:4].Append({Base+A,Base+B,Base+C});
+            }
             Faces[6].Append({Base+N+A,Base+N+C,Base+N+B});
         }
+        X.SetNumUninitialized(Base+2*N+TrimLinks.Num());
         auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-        const FLinearColor Palette[]={{.035f,.245f,.31f},{.065f,.40f,.44f},{.023f,.095f,.145f}};
+        FLinearColor Palette[]={{.035f,.245f,.31f},{.065f,.40f,.44f},{.023f,.095f,.145f}};
+        if (Fitted)
+        {
+            Palette[0]=FLinearColor(.095f,.112f,.295f);
+            Palette[1]=FLinearColor(.38f,.55f,.87f);
+        }
         Display.BindSections(Faces,Material,Palette);
     }
     auto Convert=[&](FVector3f P){return FVector(-P.X,P.Y,P.Z+Sim->Ground);};
@@ -61,6 +117,11 @@ void FRoom::Render(bool Rebuild)
     for (auto P:Sim->Body) X[J++]=Convert(P);
     for (auto L:Sim->Links) X[J++]=FMath::Lerp(X[int32(L.X)],X[int32(L.Y)],double(L.Z));
     for (int32 I=0;I<N;++I) X[Base+I]=X[Base+N+I]=Convert(Sim->Cloth[I]);
+    for (int32 I=0;I<TrimLinks.Num();++I)
+    {
+        const auto L=TrimLinks[I];
+        X[Base+2*N+I]=FMath::Lerp(X[Base+int32(L.X)],X[Base+int32(L.Y)],double(L.Z));
+    }
     Display.Publish(Rebuild);
     if (Rebuild || Data.Static()) ShowCloth();
 }

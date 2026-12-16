@@ -47,7 +47,11 @@ echo "$log"
 timeout --kill-after=15s 300s "${command[@]}" -TRPRoomCheck -nullrhi -nosound -unattended -nosplash -nop4 \
     -NoCrashDialog -stdout -FullStdOutLogOutput -NoLogTimes >"$log" 2>&1
 grep TRP_ROOM "$log"
-test "$(grep -c TRP_ROOM_PAIR "$log")" = 12
+manifest="$root/Room/catalog.txt"
+if [[ $kind == game ]]; then manifest="$root/Linux/Room/catalog.txt"; fi
+pairs=$(grep -c '^pair|' "$manifest")
+test "$pairs" -ge 12
+test "$(grep -c TRP_ROOM_PAIR "$log")" = "$pairs"
 test "$(grep -c TRP_ROOM_CLIP "$log")" = 4
 grep -q TRP_ROOM_COMPLETE "$log"
 grep -q 'LogExit: Exiting.' "$log"

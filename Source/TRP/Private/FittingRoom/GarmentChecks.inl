@@ -88,7 +88,8 @@ bool FRoom::CheckHem()
 // configuration with the walk and lean tracks through the wardrobe controls.
 bool FRoom::CheckBasics()
 {
-    FString Output,Filter;
+    FString Output,Filter,Captures;
+    const bool Record=FParse::Value(FCommandLine::Get(),TEXT("TRPBasicSamples="),Captures);
     const bool Bake=FParse::Value(FCommandLine::Get(),TEXT("TRPBakeBasics="),Output);
     FParse::Value(FCommandLine::Get(),TEXT("TRPBasicFilter="),Filter);
     const auto* Catalog=Source(TEXT("catalog"));
@@ -96,7 +97,7 @@ bool FRoom::CheckBasics()
     int32 Count=0;
     for (auto Entry:Catalog->Pairs)
     {
-        if (!Entry.File.StartsWith(TEXT("basic_")) || (!Filter.IsEmpty() && !Entry.File.Contains(Filter))) continue;
+        if (!Entry.File.StartsWith(TEXT("basic_")) || (!Filter.IsEmpty() && !Entry.File.Contains(Filter,ESearchCase::CaseSensitive))) continue;
         const auto& B=Catalog->Bodies[Entry.Body].Key;
         const auto& G=Catalog->Garments[Entry.Garment].Key;
         if (G==TEXT("bare")) continue;
@@ -117,7 +118,9 @@ bool FRoom::CheckBasics()
             UE_LOG(LogTemp,Display,TEXT("TRP_BASIC_REST %s pins=%d mass_g=%.2f depth_mm=%.2f"),
                 *Entry.File,Fit.Pins,Fit.Mass,Fit.DepthMm);
         }
-        else for (const auto& M:Moves())
+        if (Bake) { ++Count; continue; }
+        int32 Tests=0;
+        for (const auto& M:Moves())
         {
             const FString Key=Source(M.Track)->Clips[M.Index].Key;
             if (!((M.Track==TEXT("catalog") && Key==TEXT("walk")) ||
@@ -125,19 +128,33 @@ bool FRoom::CheckBasics()
             PlayFrom(M);
             if (Clip!=M.Index || Track()!=M.Track) return false;
             const int32 Steps=Data.Clips[Clip].End-Data.Clips[Clip].Start;
+            TUniquePtr<FArchive> Samples;
+            if (Record)
+            {
+                Samples.Reset(IFileManager::Get().CreateFileWriter(*(Captures/(Entry.File+TEXT(".")+Key))));
+                if (!Samples) return false;
+            }
             float Peak=0,StepMm=0;
             for (int32 T=1;T<=Steps;++T)
             {
                 const auto Prev=Sim->Cloth;
                 Step();
                 if (Failed || Prev.Num()!=Sim->Cloth.Num()) return false;
+                if (Samples && T%6==0)
+                {
+                    Samples->Serialize(Sim->Cloth.GetData(),12*Sim->Cloth.Num());
+                    Samples->Serialize(Sim->Body.GetData(),12*Sim->Body.Num());
+                }
                 Peak=FMath::Max(Peak,Sim->DepthMm);
                 for (int32 I=0;I<Prev.Num();++I)
                     StepMm=FMath::Max(StepMm,(Prev[I]-Sim->Cloth[I]).Size()*10);
             }
+            if (Samples && !Samples->Close()) return false;
+            ++Tests;
             UE_LOG(LogTemp,Display,TEXT("TRP_BASIC_MOVE %s %s steps=%d depth_mm=%.2f max_step_mm=%.2f"),
                 *Entry.File,*Key,Steps,Peak,StepMm);
         }
+        if (Tests!=1+int32(Lookup(TEXT("combo"),B,TEXT("bare"))>=0)) return false;
         ++Count;
     }
     UE_LOG(LogTemp,Display,TEXT("TRP_BASICS_COMPLETE count=%d"),Count);

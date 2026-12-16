@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 source Automation/result-directory.sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-out=$(trp_result_directory "$PWD/Artifacts/FittingRoom" Anny_Stages_8_9_Interactive)
+out=$(trp_result_directory "$PWD/Artifacts/FittingRoom" Anny_Wardrobe_Fitted_Basics)
 echo "$out"
 e=Experiments/FittingRoom
 py=.venv-anny/bin/python
@@ -18,4 +18,5 @@ py=.venv-anny/bin/python
     Artifacts/GarmentMotion/2026-12-16_07-42-30Z_Anny_seven_figures_sliding_band_control \
     Artifacts/FitCacheMotion/2026-12-16_08-24-39Z_Teagan_Simon_cold_reload_combo_42 \
     Artifacts/FitCacheMotion/2026-12-16_08-26-08Z_Anny_20_Teagan_Simon_four_materials_960 >"$out/stage8.log" 2>&1
+Experiments/FittedBasics/prepare.sh "$out"
 (cd "$out"; sha256sum Room/* > Room.sha256)

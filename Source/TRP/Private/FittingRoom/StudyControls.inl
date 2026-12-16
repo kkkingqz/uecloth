@@ -47,7 +47,10 @@ TSharedRef<SWidget> WardrobePanel()
     }
     else if (R->Data.Mode==TEXT("catalog"))
     {
-        Box->AddSlot().AutoHeight()[Text(TEXT("Пояс следует за талией"),Hint)];
+        const bool Shoulders=Key==TEXT("tank") || Key==TEXT("crop") || Key==TEXT("tee");
+        const TCHAR* Support=Key==TEXT("summer")?TEXT("Опора на плечах и поясе"):
+            Shoulders?TEXT("Опора на плечах"):TEXT("Опора по верхнему краю");
+        Box->AddSlot().AutoHeight()[Text(Support,Hint)];
     }
     else
     {

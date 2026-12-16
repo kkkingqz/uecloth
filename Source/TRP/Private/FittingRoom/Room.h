@@ -82,6 +82,8 @@ struct FSimulation
 struct FRoom
 {
     FCatalog Data;
+    TArray<FVector3f> TrimLinks;
+    void TrimEdges(TArray<int32>* Faces,int32 Base,const TSet<int32>& Rim);
     FOptions Options;
     TArray<FChoice> Labs, Figures, Wardrobe;
     TArray<FCatalog> Library;

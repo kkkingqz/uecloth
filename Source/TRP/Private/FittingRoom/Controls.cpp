@@ -118,7 +118,7 @@ class SControls final : public TRPNative::SFitOrbit
             return Sidebar(Box);
         }
         Box->AddSlot().AutoHeight().Padding(0,5)[Readout([this]{
-            return FString::Printf(TEXT("%s   /   %.1f г"),R->Sim->Pins?TEXT("Пояс закреплён"):TEXT("Подвижная ткань"),R->Sim->Mass);},Hint)];
+            return FString::Printf(TEXT("%s   /   %.1f г"),R->Sim->Pins?TEXT("С опорой"):TEXT("Подвижная ткань"),R->Sim->Mass);},Hint)];
         Box->AddSlot().AutoHeight().Padding(0,6)[Text(TEXT("Материал   /   с перезапуском"),Amber,11)];
         for (int32 I=Warp;I<Pressure;++I)
         {

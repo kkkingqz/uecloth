@@ -7,7 +7,7 @@ namespace TRPRoom
 bool FRoom::CheckWardrobe()
 {
     REQUIRE_ROOM(Switch(TEXT("catalog")));
-    REQUIRE_ROOM(Figures.Num()==20 && Wardrobe.Num()==7+Data.Garments.Num()-2);
+    REQUIRE_ROOM(Figures.Num()==20 && Wardrobe.Num()==5+Data.Garments.Num());
     int32 Animated=0;
     for (const auto& B:Figures)
     {
