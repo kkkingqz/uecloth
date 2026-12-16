@@ -22,16 +22,21 @@ def vector_length(x):
     return np.linalg.norm(x, axis=-1)
 
 
-def check_steps(steps, cfg, drive, free_mass):
+def check_schedule(steps, cfg):
     sub, it = cfg['sub'], cfg['iterations']
     np.testing.assert_array_equal(steps['frame'], np.arange(1,361))
     for key, expected in [('substeps',sub),('iterations',sub*it),('post_calls',sub*it),
                           ('refresh',sub),('inside_passes',12 if cfg.get('probe')==5 else 0),
-                          ('post_passes',cfg['passes']),('dynamic_max',0)]:
+                          ('post_passes',cfg['passes'])]:
         np.testing.assert_equal(steps[key], expected, err_msg=key)
     for field in ('dt_min','dt_max','elapsed'):
         np.testing.assert_allclose(steps[field],1/(60 if field=='elapsed' else 60*sub),rtol=1e-6)
     np.testing.assert_equal(steps['body_max'].max()>0, bool(cfg['ring']))
+
+
+def check_steps(steps, cfg, drive, free_mass):
+    check_schedule(steps, cfg)
+    np.testing.assert_equal(steps['dynamic_max'],0)
     impulse = drive[:,0].astype(float)/60
     distributed = cfg.get('probe',0)!=0
     weight = free_mass*9.81/60 if cfg['gravity'] else 0.
@@ -50,12 +55,12 @@ def snapshot(table):
     return start
 
 
-def audit_sample(file, rep):
-    cfg,x,tri,uv,drive,_,free_g,_,_ = read(file,rep)
+def read_constraints(file, rep, rest3d=False):
+    cfg,x,tri,uv,*_ = read(file,rep)
     prefix = f'{file}.{rep}'
     state = {r['key']:float(r['value']) for r in rows(Path(prefix+'.config.csv'))}
     assert np.isfinite(list(state.values())).all()
-    assert state['MassMode']==2 and state['legacy']==state['rest3d']==0
+    assert state['MassMode']==2 and state['legacy']==0 and state['rest3d']==rest3d
     expected_rules = {'XAnisoSpringConstraints','BendingElementConstraints','MaximumDistanceConstraints',
                       'BackstopConstraints','SelfCollisionConstraints','SkinnedTriangleCollisionsConstraint'}
     assert {k for k,v in state.items() if k.endswith(('Constraint','Constraints')) and v}==expected_rules
@@ -75,7 +80,6 @@ def audit_sample(file, rep):
     np.testing.assert_allclose(state['MassValue'],density,rtol=2e-6)
     per_node = np.bincount(tri.ravel(),weights=np.repeat(area3*density/30000,3))
     np.testing.assert_allclose(mass['mass_kg'],np.maximum(per_node,state['MinPerParticleMass']),rtol=4e-6)
-    check_steps(steps,cfg,drive,free_g/1000)
     springs = snapshot(np.genfromtxt(prefix+'.springs.csv',delimiter=',',names=True,
                                      dtype=None,encoding='utf8'))
     bend = snapshot(numeric(prefix+'.bending.csv'))
@@ -89,6 +93,23 @@ def audit_sample(file, rep):
     np.testing.assert_allclose(mix.sum(axis=1),1,atol=2e-6)
     np.testing.assert_allclose(mix@k,springs['stiffness'],rtol=2e-6)
     np.testing.assert_allclose(springs['damping'],.1,rtol=1e-6)
+    edges = np.count_nonzero(springs['kind']=='edge')
+    # Constraints joining two pinned points are omitted.
+    strip_edges = 212 if cfg.get('metric',{}).get('corner') else 208
+    assert (edges,len(springs)-edges,len(bend)) == ((608,384,544) if cfg['ring'] else (strip_edges,128,172))
+    fit = (1000**cfg['bend']-1)/999
+    exponent = 120*steps['dt_min'][0]/cfg['iterations']
+    for key in ('stiffness','buckling'):
+        np.testing.assert_allclose(bend[key],1-(1-fit)**exponent,atol=1e-7)
+    return state, steps, mass, springs, bend
+
+
+def audit_sample(file, rep):
+    cfg,x,tri,uv,drive,_,free_g,_,_ = read(file,rep)
+    state, steps, mass, springs, bend = read_constraints(file,rep)
+    check_steps(steps,cfg,drive,free_g/1000)
+    k = np.array([cfg['warp'],100,40])*cfg['multiplier']
+    edges = np.count_nonzero(springs['kind']=='edge')
     # Independent lengths for the actual attachment points selected by Chaos.
     # This does not test invariance of those attachments under re-placement (01.1).
     edge_uv = {}
@@ -108,12 +129,6 @@ def audit_sample(file, rep):
             lengths.append(vector_length(face[i]-face[h]-s['bary']*(face[j]-face[h])))
     error_mm = 10*abs(np.array(lengths)-springs['rest_cm'])
     np.testing.assert_allclose(lengths,springs['rest_cm'],atol=3e-6)
-    edges = np.count_nonzero(springs['kind']=='edge')
-    assert (edges,len(springs)-edges,len(bend)) == ((608,384,544) if cfg['ring'] else (208,128,172))
-    fit = (1000**cfg['bend']-1)/999
-    exponent = 120*steps['dt_min'][0]/cfg['iterations']
-    for key in ('stiffness','buckling'):
-        np.testing.assert_allclose(bend[key],1-(1-fit)**exponent,atol=1e-7)
     info = measure(file,rep)
     result = dict(case=file.stem,rep=rep,substeps=cfg['sub'],iterations=cfg['iterations'],
                   dt_ms=steps['dt_min'].min()*1000,contact_inits=int(steps['refresh'].sum()),

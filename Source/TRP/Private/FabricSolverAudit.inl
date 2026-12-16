@@ -112,7 +112,7 @@ struct FSolverAudit
         const auto& Props=Config.GetProperties(0);
         for (const TCHAR* Key:{TEXT("XPBDAnisoSpringStiffnessWarp"),TEXT("XPBDAnisoSpringStiffnessWeft"),
              TEXT("XPBDAnisoSpringStiffnessBias"),TEXT("XPBDAnisoSpringWarpScale"),TEXT("XPBDAnisoSpringWeftScale"),
-             TEXT("BendingElementStiffness"),TEXT("DampingCoefficient"),TEXT("MassValue"),TEXT("MinPerParticleMass")})
+             TEXT("BendingElementStiffness"),TEXT("FlatnessRatio"),TEXT("DampingCoefficient"),TEXT("MassValue"),TEXT("MinPerParticleMass")})
             Value(Key,Props.GetWeightedFloatValue(FName(Key),-1.f).X);
         Value(TEXT("MassMode"),Props.GetValue<int32>(FName(TEXT("MassMode")),-1));
         Value(TEXT("RestAngleType"),Props.GetValue<int32>(FName(TEXT("RestAngleType")),0));

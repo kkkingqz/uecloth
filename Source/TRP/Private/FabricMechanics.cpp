@@ -151,6 +151,17 @@ static bool Trial(const FString& Path)
     for (V& Normal:L.Normals) Normal.Normalize();
     TRPGarment::AttachBody(Mesh,In);
     const FString Mode=Sub==8?TEXT("eight"):Sub==4?TEXT("substeps"):Iter==8?TEXT("iterations"):TEXT("base");
+    // 01.1 only. The sample supplies construction positions, the optional
+    // .fold payload replaces X after the solver has initialized its rest data.
+    const bool bMetric=FParse::Param(FCommandLine::Get(),TEXT("TRPFabricRestMetric"));
+    int32 Metric3D=0,Flatten=0;
+    if (bMetric)
+    {
+        TUniquePtr<FArchive> Selection(IFileManager::Get().CreateFileReader(*(Path+TEXT(".metric"))));
+        if (!Selection || Selection->TotalSize()!=8 || !ProbeMode) return false;
+        *Selection<<Metric3D<<Flatten;
+        if (Selection->IsError() || (Metric3D!=0 && Metric3D!=1) || (Flatten!=0 && Flatten!=1)) return false;
+    }
     const double Prep=FPlatformTime::Seconds()-Start;
     for (int32 R=0;R<Repeat;++R)
     {
@@ -159,6 +170,12 @@ static bool Trial(const FString& Path)
         if (BodyTrack.Num()) FMemory::Memcpy(L.Positions.GetData()+N,In.Body.GetData(),B*sizeof(V));
         Chaos::FClothingSimulationConfig Config;
         TRPGarment::Setup(Config,Mesh,Mode,1,float(Flat/Spatial),Material);
+        if (bMetric)
+        {
+            auto& Props=Config.GetProperties(0);
+            if (Metric3D && Props.SetValue(FName(TEXT("XPBDAnisoSpringUse3dRestLengths")),true)==INDEX_NONE) return false;
+            if (Flatten && Props.SetWeightedValue(FName(TEXT("FlatnessRatio")),1.f,1.f)==INDEX_NONE) return false;
+        }
         // Use the requested step count also between and beyond the garment presets.
         if (Sub!=2 && Sub!=4 && Sub!=8 &&
             Config.GetProperties(0).SetValue(FName(TEXT("NumSubsteps")),Sub)==INDEX_NONE) return false;
@@ -184,6 +201,14 @@ static bool Trial(const FString& Path)
             if (!Probe.Fold.Install(Path,Solver,Id,N)) return false;
             Stages.Reset(IFileManager::Get().CreateFileWriter(*FString::Printf(TEXT("%s.%d.stages"),*Path,R)));
             if (!Stages) return false;
+        }
+        if (bMetric)
+        {
+            TUniquePtr<FArchive> State(IFileManager::Get().CreateFileWriter(*FString::Printf(TEXT("%s.%d.initial"),*Path,R)));
+            if (!State || !Probe.Fold.N || Probe.Fold.Mask) return false;
+            State->Serialize(Solver.GetParticleXsView(Id).GetData(),N*sizeof(V));
+            State->Serialize(Solver.GetParticleVsView(Id).GetData(),N*sizeof(V));
+            if (!State->Close()) return false;
         }
         if (bAudit && !Audit.Install(Solver,Id,N,Config)) return false;
         float PrepMs=1000*(Prep+FPlatformTime::Seconds()-Init);

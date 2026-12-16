@@ -4,13 +4,14 @@ cd "$(dirname "$0")/../.."
 source Automation/ue-env.sh
 source Automation/result-directory.sh
 case "${1:-}" in
-    stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh|audit) ;;
-    *) echo 'run.sh stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh|audit' >&2; exit 2;;
+    stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh|audit|rest) ;;
+    *) echo 'run.sh stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh|audit|rest' >&2; exit 2;;
 esac
 label="Chaos_Strip240mm_Band300mm_$1"
 if [[ $1 == sleeve ]]; then label=Chaos_Teagan34_AnnyA_Elbow55; fi
 if [[ $1 == fold || $1 == placement || $1 == relaxed || $1 == neighbors || $1 == refresh ]]; then label="Chaos_Teagan34_AnnyA_Elbow55_$1"; fi
 if [[ $1 == audit ]]; then label=Fabric01_0_Chaos_Strip_Cuff_Audit; fi
+if [[ $1 == rest ]]; then label=Fabric01_1_PatternRest_Strip_Cuff; fi
 out=$(trp_result_directory "$PWD/Artifacts/FabricMechanics" "$label")
 echo "$out"
 cp Experiments/FabricMechanics/README.md "$out/protocol.md"
@@ -19,8 +20,12 @@ cp Experiments/FabricMechanics/MeshAndReversal.md "$out/mesh-plan.md"
 cp Experiments/FabricMechanics/FirstFold.md "$out/fold-plan.md"
 cp Experiments/FabricMechanics/ContactTiming.md "$out/timing-plan.md"
 audit_args=()
-if [[ $1 == audit ]]; then
+if [[ $1 == audit || $1 == rest ]]; then
     audit_args=(-TRPFabricAudit)
+    if [[ $1 == rest ]]; then
+        audit_args+=(-TRPFabricRestMetric)
+        cp Experiments/FabricMechanics/RestMetric.md "$out/rest-plan.md"
+    fi
     cp Experiments/FabricMechanics/SolverAudit.md "$out/audit-plan.md"
     python3 Experiments/FabricMechanics/engine_manifest.py "$out" "$UE_ROOT"
 fi
@@ -35,8 +40,12 @@ timeout -k 15s 600s "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/TRP.upro
 grep -Fq 'TRP_FABRIC_COMPLETE' "$out/editor.log"
 grep -Fq 'LogExit: Exiting.' "$out/editor.log"
 if grep -m 1 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' "$out/editor.log"; then exit 1; fi
-(cd "$out" && shopt -s nullglob && sha256sum ./*.sample ./*.raw ./*.json ./*.stages ./*.npz ./*.fold ./*.names ./*.ops ./*.contacts ./*.timing ./*.sample.*.csv >data.sha256)
+(cd "$out" && shopt -s nullglob && sha256sum ./*.sample ./*.raw ./*.json ./*.stages ./*.npz ./*.fold ./*.metric ./*.initial ./*.names ./*.ops ./*.contacts ./*.timing ./*.sample.*.csv >data.sha256)
 if [[ $1 == audit ]]; then
     .venv-anny/bin/python Experiments/FabricMechanics/solver_audit.py "$out" 2>&1 | tee "$out/validation.log"
     (cd "$out" && sha256sum audit.csv manifest.json >analysis.sha256)
+fi
+if [[ $1 == rest ]]; then
+    .venv-anny/bin/python Experiments/FabricMechanics/rest_metric.py "$out" 2>&1 | tee "$out/validation.log"
+    (cd "$out" && sha256sum rest.csv manifest.json >analysis.sha256)
 fi

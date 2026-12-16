@@ -68,9 +68,11 @@ def check_grip(x, tri, uv, limits, weights, drive, cap):
 def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100, seam=False,
            fine=False, ramp=45, sub=2, iterations=4, bend=.25, gravity=False, lift=False,
            cantilever=False, conflict=False, ring=0, grip=False, passes=0, probe=0, allowance=3.2,
-           reproduce_invalid_grip=False, cells=None, turn=None):
+           reproduce_invalid_grip=False, cells=None, turn=None, metric=None):
     config = {k: v for k, v in locals().items() if k != 'folder'}
     del config['reproduce_invalid_grip']
+    if metric is None:
+        del config['metric']
     if cells is None:
         del config['cells']
     if turn is None:
@@ -131,6 +133,9 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
         weights[-columns:] = 1/nx
         weights[[-columns, -1]] *= .5
         drive[:, 0] = force*envelope
+    if metric is not None:
+        from rest_inputs import place
+        x = place(folder, name, x, limits, metric)
     if probe and not reproduce_invalid_grip:
         check_grip(x, tri, uv, limits, weights, drive, cap)
     file = folder / (name+'.sample')
@@ -147,6 +152,10 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
 
 def prepare(folder, series):
     check()
+    if series == 'rest':
+        from rest_inputs import prepare as rest
+        rest(folder, sample)
+        return
     if series == 'audit':
         cases = dict(zero=dict(force=0), base={}, limit10=dict(cap=.10),
                      stiff=dict(multiplier=4), warp=dict(warp=400),
