@@ -82,13 +82,18 @@ struct FMotionLayer
     }
 };
 }
-FMotionStep MakeGarmentMotion(const FString& Path,int32 Count,const TArray<FVector3f>& Body,int32 BandMode)
+FMotionStep MakeGarmentMotion(const FString& Path,int32 Count,const TArray<FVector3f>& Body,int32 BandMode,bool Coupled,const TArray<float>& StartDepth)
 {
     auto State=MakeShared<HybridCloth::FMotionLayer>();
     if (!State->Load(Path,Count,Body,BandMode)) return {};
-    return [State](int32 Frame,const TArray<FVector3f>& Cloth,FVector3f* Output,float* Depth,float* Signals)
+    if (!StartDepth.IsEmpty())
     {
-        State->Step(Frame,Cloth,Output,Depth,Signals);
+        if (StartDepth.Num()!=Body.Num()) return {};
+        State->Contact.T1->Depth=StartDepth;
+    }
+    return [State,Coupled](int32 Frame,const TArray<FVector3f>& Cloth,FVector3f* Output,float* Depth,float* Signals)
+    {
+        State->Step(Frame,Cloth,Output,Depth,Signals,Coupled);
     };
 }
 

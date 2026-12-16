@@ -18,6 +18,43 @@ struct FRelease
     int32 Mode=0,Variant=0;
     bool Band=false;
     FString Test;
+    // Local 8.7 rest checkpoint. Body and garment coordinates are in cm.
+    FString CacheMode;
+    TArray<FVector3f> RestX,RestV,RestBody,Spacer;
+    TArray<float> RestSignals,SpacerWeights;
+    double ReadMs=0;
+    bool ReadRest(int32 N,int32 B)
+    {
+        const double Start=FPlatformTime::Seconds();
+        FReader R(Output+TEXT(".rest"));
+        if (R.Bytes.Num()!=int32(4*(4+6*N+4*B+28))) return false;
+        const auto H=R.Take<int32>(4);
+        if (H[0]!=87 || H[1]!=300 || H[2]!=N || H[3]!=B) return false;
+        RestX=R.Take<FVector3f>(N); RestV=R.Take<FVector3f>(N);
+        RestBody=R.Take<FVector3f>(B);
+        InitialDepth=R.Take<float>(B); RestSignals=R.Take<float>(28);
+        // The 8.7 trajectory has no motion before frame 300.
+        for (int32 J=7;J<28;++J) if (RestSignals[J]!=0) return false;
+        for (const auto& X:RestX) if (X.ContainsNaN()) return false;
+        for (const auto& V:RestV) if (V.ContainsNaN()) return false;
+        for (const auto& X:RestBody) if (X.ContainsNaN()) return false;
+        for (float D:InitialDepth) if (!FMath::IsFinite(D) || FMath::Abs(D)>1.f) return false;
+        ReadMs=1000*(FPlatformTime::Seconds()-Start);
+        return true;
+    }
+    bool SaveRest(int32 N,int32 B,FVector3f* X,FVector3f* V,FVector3f* Body,float* Depth,float* Signals)
+    {
+        const double Start=FPlatformTime::Seconds();
+        TUniquePtr<FArchive> R(IFileManager::Get().CreateFileWriter(*(Output+TEXT(".rest"))));
+        if (!R) return false;
+        int32 H[]={87,300,N,B};
+        R->Serialize(H,sizeof(H));
+        R->Serialize(X,12*N); R->Serialize(V,12*N); R->Serialize(Body,12*B);
+        R->Serialize(Depth,4*B); R->Serialize(Signals,28*4);
+        const bool OK=R->Close();
+        UE_LOG(LogTemp,Display,TEXT("TRP_REST_WRITE %s %.6f"),*FPaths::GetCleanFilename(Output),1.e3*(FPlatformTime::Seconds()-Start));
+        return OK;
+    }
     TArray<FVector3f> Guide;
     TArray<float> InitialDepth,WristWeights;
 
@@ -32,10 +69,12 @@ struct FRelease
             for (TCHAR C:S) if (!FChar::IsAlnum(C) && C!='_') return false;
         Mode=FCString::Atoi(*Fields[1]);
         if (Mode<0 || Mode>3) return false;
-        const bool Moving=Test==TEXT("moving") || Test==TEXT("sliding") || Test==TEXT("openband");
+        if (Test==TEXT("savefit") || Test==TEXT("resume") || Test==TEXT("uncoupled") ||
+            Test==TEXT("spacer") || Test==TEXT("twostep")) CacheMode=Test;
+        const bool Moving=!CacheMode.IsEmpty() || Test==TEXT("moving") || Test==TEXT("sliding") || Test==TEXT("openband");
         if (Moving)
         {
-            MotionBand=Test==TEXT("moving") ? 0 : Test==TEXT("openband") ? 1 : 2;
+            MotionBand=Test==TEXT("sliding") ? 2 : Test==TEXT("openband") ? 1 : 0;
             Test=TEXT("four");
         }
         Band=Test.StartsWith(TEXT("band"));
@@ -107,7 +146,15 @@ struct FRelease
         const bool Cross=Test==TEXT("cross8") || Test==TEXT("cross") || Test==TEXT("crossdeep") || Test==TEXT("combined");
         if (Moving)
         {
-            Motion=MakeGarmentMotion(Dir/Fields[0],N,In.Body,MotionBand);
+            if (CacheMode==TEXT("resume") && !ReadRest(N,In.Body.Num())) return false;
+            if (CacheMode==TEXT("spacer"))
+            {
+                FReader Support(Dir/(Fields[0]+TEXT(".spacer")));
+                if (Support.Bytes.Num()!=int64(N)*(4+12*1261)) return false;
+                SpacerWeights=Support.Take<float>(N);
+                Spacer=Support.Take<FVector3f>(1261*N);
+            }
+            Motion=MakeGarmentMotion(Dir/Fields[0],N,In.Body,MotionBand,CacheMode!=TEXT("uncoupled"),InitialDepth);
             if (!Motion) return false;
         }
         else if (Mode)
@@ -126,7 +173,7 @@ struct FRelease
         if (Equal && !(PatternArea>0 && SpatialArea>0)) return false;
         const FString Setting=Eight ? TEXT("eight") : Test==TEXT("iter") ? TEXT("iterations") :
             (Test==TEXT("steps") || Test==TEXT("four")) ? TEXT("substeps") : TEXT("base");
-        Setup(Config,Mesh,Setting,Stiff ? 40.f : 1.f,Equal ? float(PatternArea/SpatialArea) : 1.f);
+        Setup(Config,Mesh,CacheMode==TEXT("twostep") ? FString(TEXT("base")) : Setting,Stiff ? 40.f : 1.f,Equal ? float(PatternArea/SpatialArea) : 1.f);
         if (Test==TEXT("wrist") || Test==TEXT("wrist8"))
         {
             FReader G(Dir/(Fields[0]+TEXT(".guide")));
@@ -192,6 +239,8 @@ struct FRelease
         if (Motion) Steps=1260;
         if (Band) return RecordVolume(Steps);
         const int32 N=In.Cloth.Num(),B=In.Body.Num();
+        const bool Resume=RestX.Num()>0;
+        const int32 First=Resume ? 300 : 0;
         const double Start=FPlatformTime::Seconds();
         Chaos::FClothingSimulationCloth Cloth(&Config,&Mesh,{},0);
         Chaos::FClothingSimulationSolver Solver(&Config,false);
@@ -202,6 +251,15 @@ struct FRelease
         if (Id==INDEX_NONE || Cloth.GetNumActiveDynamicParticles()!=N) return false;
         const auto& Rules=Solver.GetClothConstraints(Id);
         if (!Rules.GetXAnisoSpringConstraints() || !Rules.GetSelfCollisionConstraints()) return false;
+        if (Resume)
+        {
+            FMemory::Memcpy(Mesh.L.Positions.GetData()+N,RestBody.GetData(),12*B);
+            auto X=Solver.GetParticleXsView(Id);
+            auto V=Solver.GetParticleVsView(Id);
+            FMemory::Memcpy(X.GetData(),RestX.GetData(),12*N);
+            FMemory::Memcpy(V.GetData(),RestV.GetData(),12*N);
+            FMemory::Memcpy(X.GetData()+N,RestBody.GetData(),12*B);
+        }
         const double Init=1000*(FPlatformTime::Seconds()-Start);
         TUniquePtr<FArchive> File(IFileManager::Get().CreateFileWriter(*(Output+TEXT(".bin"))));
         if (!File) return false;
@@ -225,15 +283,19 @@ struct FRelease
         if (InitialDepth.IsEmpty()) Depth.Init(0,B);
         else Depth=InitialDepth;
         FString Log=TEXT("frame,prep_ms,init_ms,skin_ms,chaos_ms,record_ms,substeps,max_skin_error_cm,hold\n");
-        for (int32 I=0;I<=Steps;++I)
+        if (!CacheMode.IsEmpty())
+            UE_LOG(LogTemp,Display,TEXT("TRP_REST_SETUP %s read_ms=%.6f rss_mib=%.3f"),
+                *FPaths::GetCleanFilename(Output),ReadMs,double(FPlatformMemory::GetStats().UsedPhysical)/1048576.);
+        for (int32 I=First;I<=Steps;++I)
         {
             const double T0=FPlatformTime::Seconds();
             float Signals[28];
-            if (Motion) Motion(I,Frame,Mesh.L.Positions.GetData()+N,Depth.GetData(),Signals);
+            if (Resume && I==First) FMemory::Memcpy(Signals,RestSignals.GetData(),sizeof(Signals));
+            else if (Motion) Motion(I,Frame,Mesh.L.Positions.GetData()+N,Depth.GetData(),Signals);
             if (I && Skin) Skin(Frame,Mesh.L.Positions.GetData()+N,Depth.GetData());
             const double T1=FPlatformTime::Seconds();
-            if (I) Solver.Update(1.f/60);
-            if (I==1 && !Test.IsEmpty())
+            if (I>First) Solver.Update(1.f/60);
+            if (I==First+1 && !Test.IsEmpty())
                 UE_LOG(LogTemp,Display,TEXT("TRP_RELEASE_RESOLUTION %s iterations=%d substeps=%d"),
                        *FPaths::GetCleanFilename(Output),Solver.GetNumUsedIterations(),Solver.GetNumUsedSubsteps());
             const double T2=FPlatformTime::Seconds();
@@ -255,6 +317,12 @@ struct FRelease
                     X[J]=FMath::Lerp(X[J],Goal,Blend);
                     V[J]*=1.f-Blend;
                 }
+                if (Spacer.Num() && I>0)
+                {
+                    const float W=SpacerWeights[J]*(1.f-Hold);
+                    X[J]=FMath::Lerp(X[J],Spacer[N*I+J],W);
+                    V[J]=FMath::Lerp(V[J],(Spacer[N*I+J]-Spacer[N*(I-1)+J])*60.f,W);
+                }
                 Frame[J]=X[J];
             }
             float Err=0;
@@ -263,6 +331,8 @@ struct FRelease
                 if (X[J].ContainsNaN()) return false;
                 Err=FMath::Max(Err,(X[J]-Mesh.L.Positions[J]).SizeSquared());
             }
+            if (I==300 && CacheMode==TEXT("savefit") &&
+                !SaveRest(N,B,X.GetData(),V.GetData(),Mesh.L.Positions.GetData()+N,Depth.GetData(),Signals)) return false;
             File->Serialize(Frame.GetData(),N*sizeof(FVector3f));
             if (Mode) File->Serialize(Depth.GetData(),B*sizeof(float));
             if (Motion)
@@ -272,7 +342,7 @@ struct FRelease
             }
             const double T3=FPlatformTime::Seconds();
             Log+=FString::Printf(TEXT("%d,%.5f,%.5f,%.6f,%.6f,%.6f,%d,%.8f,%.8f\n"),
-                I,Prep,Init,1000*(T1-T0),1000*(T2-T1),1000*(T3-T2),I ? Solver.GetNumUsedSubsteps() : 0,FMath::Sqrt(Err),Hold);
+                I,Prep,Init,1000*(T1-T0),1000*(T2-T1),1000*(T3-T2),I>First ? Solver.GetNumUsedSubsteps() : 0,FMath::Sqrt(Err),Hold);
         }
         Solver.RemoveCloth(&Cloth);
         if (Motion && !RecordMotion(1261,1380)) return false;
