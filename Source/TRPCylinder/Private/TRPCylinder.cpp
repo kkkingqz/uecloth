@@ -208,6 +208,7 @@ bool Capture(const FString& Path)
 namespace HybridCloth { bool CheckCompression(const FString& Dir); bool CheckWardrobe(const FString& Dir); bool Run(const FString& Dir); }
 namespace HybridCloth::Motion { bool CheckShirts(const FString& Dir); }
 namespace HybridCloth::Motion { bool Run(const FString& Dir); }
+namespace StockCloth { bool Release(const FString& Dir); }
 namespace StockCloth { bool ProbeSignal(const FString& Dir); }
 namespace StockCloth { bool Run(const FString& Dir); }
 namespace TRPNative { bool Capture(const FString& Dir); }
@@ -232,6 +233,7 @@ public:
             {TEXT("TRPHybrid="), TEXT("HYBRID"), HybridCloth::Run},
             {TEXT("TRPShirts="), TEXT("SHIRTS"), HybridCloth::Motion::CheckShirts},
             {TEXT("TRPSleeveMotion="), TEXT("SLEEVE_MOTION"), HybridCloth::Motion::Run},
+            {TEXT("TRPRelease="), TEXT("RELEASE"), StockCloth::Release},
             {TEXT("TRPClothSignal="), TEXT("CLOTH_SIGNAL"), StockCloth::ProbeSignal},
             {TEXT("TRPStock="), TEXT("STOCK"), StockCloth::Run},
             {TEXT("TRPNative="), TEXT("NATIVE"), TRPNative::Capture},

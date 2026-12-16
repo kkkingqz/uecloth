@@ -126,12 +126,12 @@ struct FResponse
         for (FLink E:In.Edges) Temp[E.I]+=Field[E.J];
         for (int32 I:Active) Field[I]+=Ratio*(Temp[I]/Degree[I]-Field[I]);
     }
-    void Compress(bool ReturnVolume)
+    void Compress(bool ReturnVolume, const float* PressureCap=nullptr)
     {
         for (int32 I:Active)
         {
             const FSample& S=Contact[I];
-            const float Pressure=S.Face<0 ? 0.f:S.Weight*In.Cap[I]*.86f*Strain[S.Face];
+            const float Pressure=S.Face<0 ? 0.f:S.Weight*(PressureCap ? PressureCap[I] : In.Cap[I])*.86f*Strain[S.Face];
             Load[I]=FMath::Max(Pressure,-S.Gap*S.Weight);
         }
         Relax(Load,.48f);

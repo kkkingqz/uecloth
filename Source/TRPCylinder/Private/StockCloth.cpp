@@ -487,3 +487,4 @@ bool Run(const FString& Dir)
 #undef STOCK_REQUIRE
 }
 #include "ClothSignal.inl"
+#include "GarmentRelease.inl"

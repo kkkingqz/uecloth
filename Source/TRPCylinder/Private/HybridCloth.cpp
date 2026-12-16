@@ -253,3 +253,56 @@ bool Run(const FString& Dir)
 }
 }
 #include "GarmentTransfer.inl"
+
+#include "ReleaseSkin.h"
+namespace HybridCloth
+{
+struct FReleaseSkin
+{
+    FData Data;
+    Compression::FInput In;
+    TArray<float> PressureCap;
+    TUniquePtr<Compression::FResponse> T1;
+
+    bool Load(const FString& Path, int32 Mode, int32 Count, int32 BodySize)
+    {
+        FStream S;
+        int32 H[4];
+        if (!S.Load(Path) || !S.Read(H,4) || H[0]!=BodySize || H[1]<=0 || H[2]<=0 || H[3]<=0) return false;
+        In.N=BodySize;
+        Data.N=Count;
+        TArray<float> Deep;
+        if (!S.Take(In.Cap,In.N) || !S.Take(Deep,In.N) || !S.Take(In.Body,H[1]) || !S.Take(In.Edges,H[2])
+            || !S.Take(In.Cloth,H[3]) || !S.Take(In.Inverse,H[3]) || S.Offset!=S.Data.Num()) return false;
+        for (auto E:In.Edges) if (!In.Cap.IsValidIndex(E.I) || !In.Cap.IsValidIndex(E.J)) return false;
+        auto Valid=[](auto F,int32 N){return F.A>=0 && F.A<N && F.B>=0 && F.B<N && F.C>=0 && F.C<N;};
+        for (auto F:In.Body) if (!Valid(F,BodySize)) return false;
+        for (auto F:In.Cloth) if (!Valid(F,Count)) return false;
+        for (int32 I=0; I<In.N; ++I)
+        {
+            if (Deep[I]<In.Cap[I] || In.Cap[I]<0) return false;
+
+        }
+        if (Mode==2) PressureCap=In.Cap;
+        if (Mode>=2) In.Cap=MoveTemp(Deep);
+        T1=MakeUnique<Compression::FResponse>(In,Data);
+        return true;
+    }
+};
+}
+
+FReleaseStep MakeReleaseSkin(const FString& Path, int32 Mode, int32 Count, const TArray<FVector3f>& Body)
+{
+    auto Skin=MakeShared<HybridCloth::FReleaseSkin>();
+    if (!Skin->Load(Path,Mode,Count,Body.Num())) return {};
+    return [Skin,Body](const TArray<FVector3f>& Cloth,FVector3f* Output,float* Depth)
+    {
+        auto& R=*Skin->T1;
+        R.Prepare(Body.GetData(),false);
+        R.Gather(Body.GetData(),Cloth,false);
+        R.Compress(false,Skin->PressureCap.GetData());
+        for (int32 I:R.Active) R.Skin[I]-=R.Depth[I]*R.Normal[I];
+        FMemory::Memcpy(Output,R.Skin.GetData(),Body.Num()*sizeof(FVector3f));
+        FMemory::Memcpy(Depth,R.Depth.GetData(),Body.Num()*sizeof(float));
+    };
+}
