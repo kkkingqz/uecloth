@@ -26,6 +26,7 @@ struct FSolverAudit
 {
     using FParticles=Chaos::Softs::FSolverParticlesRange;
     const Chaos::FClothConstraints* C=nullptr;
+    bool bRail=false,bPlanar=false;
     int32 TotalFrames=360,N=0,Frame=0,Forces=0,Iterations=0,PostCalls=0,Refresh=0,DynamicMax=0,BodyMax=0;
     float MinDt=0,MaxDt=0;
     double Time=0,DeltaMomentum=0,ForceImpulse=0;
@@ -116,6 +117,8 @@ struct FSolverAudit
             Value(Key,Props.GetWeightedFloatValue(FName(Key),-1.f).X);
         for (const TCHAR* Key:{TEXT("NumIterations"),TEXT("MaxNumIterations"),TEXT("NumSubsteps")})
             Value(Key,Props.GetValue<int32>(FName(Key),-1));
+        Value(TEXT("SlideX"),bRail);
+        Value(TEXT("KeepInPlane"),bPlanar);
         Value(TEXT("MassMode"),Props.GetValue<int32>(FName(TEXT("MassMode")),-1));
         Value(TEXT("RestAngleType"),Props.GetValue<int32>(FName(TEXT("RestAngleType")),0));
         for (const TCHAR* Key:{TEXT("p.ChaosCloth.Solver.DisableTimeDependentNumIterations"),
@@ -153,7 +156,10 @@ struct FSolverAudit
             MaxDt=FMath::Max(MaxDt,Dt);
             Time+=Dt;
             for (int32 J=0;J<N;++J) if (P.InvM(J)>0)
-                ForceImpulse-=double(P.GetAcceleration()[J].Z)*Dt*P.GetM()[J]/100.;
+            {
+                const auto& A=P.GetAcceleration()[J];
+                ForceImpulse+=double(bRail ? A.X : -A.Z)*Dt*P.GetM()[J]/100.;
+            }
         };
         Rules[0]=[this,Fn=MoveTemp(Rules[0])](FParticles& P,float Dt)
         {

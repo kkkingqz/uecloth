@@ -31,7 +31,7 @@ def check():
     assert (strain(p @ np.diag([1., 1.15]), t, p[t])[0] > 1.1).all()
 
 
-def grid(nx, ny, width, length, perimeter=0, offset=0):
+def grid(nx, ny, width, length, perimeter=0, offset=0, diagonal="slash"):
     j, i = np.mgrid[:ny+1, :nx+1]
     u, v = i * width/nx, j * length/ny
     uv = np.stack([u, v], -1)
@@ -46,7 +46,10 @@ def grid(nx, ny, width, length, perimeter=0, offset=0):
     faces, corners = [], []
     for y in range(ny):
         for x in range(nx):
-            for f in [[0, 1, 2], [2, 1, 3]]:
+            flip = (diagonal == 'back' or (diagonal == 'check' and (x+y)%2 == 1)
+                    or (diagonal == 'other' and (x+y)%2 == 0))
+            pair = [[0, 1, 3], [0, 3, 2]] if flip else [[0, 1, 2], [2, 1, 3]]
+            for f in pair:
                 faces.append(ids[y:y+2, x:x+2].ravel()[f])
                 corners.append(uv[y:y+2, x:x+2].reshape(4, 2)[f])
     return xyz.reshape(-1, 3), np.array(faces), np.array(corners)
@@ -69,9 +72,11 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
            fine=False, ramp=45, sub=2, iterations=4, bend=.25, gravity=False, lift=False,
            cantilever=False, conflict=False, ring=0, grip=False, passes=0, probe=0, allowance=3.2,
            reproduce_invalid_grip=False, cells=None, turn=None, metric=None, clock=None,
-           weft=100, bias=40):
+           weft=100, bias=40, layout=None):
     config = {k: v for k, v in locals().items() if k != 'folder'}
     del config['reproduce_invalid_grip']
+    if layout is None:
+        del config['layout']
     if weft == 100 and bias == 40:
         del config['weft'], config['bias']
     steps, repeats = 360, 3
@@ -90,13 +95,16 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
     nx, ny = (32, 6) if ring else (8, 32) if fine else (4, 16)
     if cells is not None:
         assert not ring and not fine
-        nx, ny = cells, 4*cells
+        nx, ny = cells, cells if probe in (6, 7) else 4*cells
     columns = nx if ring else nx+1
     if ring:
         x, tri, uv = grid(nx, ny, 30, 6, ring + allowance)
         body, faces, _ = grid(nx, 30, ring, 30, ring, 12)
     else:
-        x, tri, uv = grid(nx, ny, 6, 24)
+        width, length = (12, 12) if probe in (6, 7) else (6, 24)
+        x, tri, uv = grid(nx, ny, width, length, diagonal=layout['diagonal'] if layout else 'slash')
+        if layout and layout.get('reverse'):
+            tri, uv = tri[::-1].copy(), uv[::-1].copy()
         body, faces = [], []
     if cells is not None:
         # Keep the plane and its 10 mm grid off spatial hash boundaries.
@@ -174,6 +182,10 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
 
 def prepare(folder, series):
     check()
+    if series == 'shear':
+        from shear_inputs import prepare as shear
+        shear(folder, sample)
+        return
     if series == 'tensile':
         from tensile_inputs import prepare as tensile
         tensile(folder, sample)

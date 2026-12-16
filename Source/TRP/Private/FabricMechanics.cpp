@@ -119,6 +119,10 @@ static bool Trial(const FString& Path)
     // 5 defers the allotted passes to the last iteration of each substep.
     int32 ProbeMode=0;
     if (!File->AtEnd()) *File<<ProbeMode;
+    // 01.4 uses distributed force along X and a sliding lower grip.
+    const bool bPlanar=bConvergence && ProbeMode==7;
+    const bool bRail=bPlanar || (bConvergence && ProbeMode==6);
+    if (bRail) ProbeMode=1;
     // Optional kinematic surface track, one row of B positions per frame.
     TArray<V> BodyTrack;
     if (!File->AtEnd() && B>0) Read(*File,BodyTrack,B*Steps);
@@ -202,6 +206,8 @@ static bool Trial(const FString& Path)
         const bool bAudit=FParse::Param(FCommandLine::Get(),TEXT("TRPFabricAudit"));
         if (bConvergence && !bAudit) return false;
         Audit.TotalFrames=Steps;
+        Audit.bRail=bRail;
+        Audit.bPlanar=Probe.bPlanar=bPlanar;
         if (!Probe.Timing.Configure(Path,Config,ProbeMode)) return false;
         Chaos::FClothingSimulationCloth Cloth(&Config,&Mesh,TArray<Chaos::FClothingSimulationCollider*>(),0);
         Chaos::FClothingSimulationSolver Solver(&Config,false);
@@ -218,6 +224,7 @@ static bool Trial(const FString& Path)
         if (ProbeMode)
         {
             if (!Probe.Install(Solver,Id,Sub,Iter,ProbeMode,Cap,Weights,Rules)) return false;
+            if (bRail && !Probe.SetRail(In.Cloth,Inv)) return false;
             if (!Probe.Fold.Install(Path,Solver,Id,N)) return false;
             Stages.Reset(IFileManager::Get().CreateFileWriter(*FString::Printf(TEXT("%s.%d.stages"),*Path,R)));
             if (!Stages) return false;

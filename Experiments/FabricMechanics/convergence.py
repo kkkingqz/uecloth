@@ -24,9 +24,12 @@ def validate(file, rep, cfg, x, tri, uv, drive, states):
     np.testing.assert_allclose(bends['rest_rad'], 0)
     np.testing.assert_allclose(pattern_lengths(tri, uv, springs), springs['rest_cm'], atol=3e-6)
     np.testing.assert_allclose(distances(x.astype(float), springs), springs['rest_cm'], atol=3e-6)
-    extent = [24, 6] if cfg['angle'] == 90 else [6, 24]
-    np.testing.assert_allclose(np.ptp(uv.reshape(-1, 2), axis=0), extent)
-    np.testing.assert_allclose(np.ptp(x, axis=0), [6, 0, 24])
+    width, height = (12, 12) if cfg['probe'] in (6, 7) else (6, 24)
+    angle = np.radians(cfg['angle'])
+    c, s = abs(np.cos(angle)), abs(np.sin(angle))
+    extent = [width*c+height*s, width*s+height*c]
+    np.testing.assert_allclose(np.ptp(uv.reshape(-1, 2), axis=0), extent, rtol=2e-7)
+    np.testing.assert_allclose(np.ptp(x, axis=0), [width, 0, height])
     np.testing.assert_allclose(np.abs(np.linalg.det(uv[:, 1:]-uv[:, :1])).sum()/2, 144)
     pins = np.flatnonzero(masses['inv_mass'] == 0)
     np.testing.assert_array_equal(pins, np.arange(n+1))
@@ -41,7 +44,7 @@ def validate(file, rep, cfg, x, tri, uv, drive, states):
     # Readback includes native accelerations. Record the residual separately.
     extra = steps['force_Ns']-drive[:, 0].astype(float)/hz
     np.testing.assert_allclose(steps['elapsed'].sum(), 6, rtol=1e-6)
-    level = np.flatnonzero(drive[:, 0] == drive[:, 0].max())
+    level = np.flatnonzero(abs(drive[:, 0]) == abs(drive[:, 0]).max())
     np.testing.assert_allclose(steps['force_Ns'][level].mean()*hz, cfg['force'], atol=1e-6)
     return live, steps, masses, springs, extra
 

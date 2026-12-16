@@ -13,6 +13,40 @@ struct FSubstepProbe
     TConstArrayView<float> Weights;
     TConstArrayView<FLimit> Rules;
 
+    // In the shear fixture the last row slides as one rigid, massless
+    // handle. Preserve the row's mass-weighted X displacement. The rest
+    // of the panel and all non-fixture experiments use stock constraints.
+    TConstArrayView<V> Rail;
+    bool bPlanar=false;
+
+    bool SetRail(TConstArrayView<V> Start,TConstArrayView<float> Inv)
+    {
+        int32 First=0;
+        while (First<N && !Weights[First]) ++First;
+        if (!First || N-First<2 || Start.Num()!=N || Inv.Num()!=N) return false;
+        for (int32 J=First;J<N;++J)
+            if (Inv[J]<=0 || Weights[J]<=0 || Start[J].Z!=Start[First].Z) return false;
+        if (bPlanar) for (const V& P:Start) if (P.Y!=Start[First].Y) return false;
+        Rail=Start.Slice(First,N-First);
+        return true;
+    }
+
+    void Slide(FParticles& Particles) const
+    {
+        const int32 First=N-Rail.Num();
+        double Sum=0,Mass=0;
+        for (int32 J=First;J<N;++J)
+        {
+            const double M=Particles.GetM()[J];
+            Sum+=M*(Particles.P(J).X-Rail[J-First].X);
+            Mass+=M;
+        }
+        if (bPlanar) for (int32 J=0;J<First;++J)
+            if (Particles.InvM(J)>0) Particles.P(J).Y=Rail[0].Y;
+        const V Offset(float(Sum/Mass),0,0);
+        for (int32 J=First;J<N;++J) Particles.P(J)=Rail[J-First]+Offset;
+    }
+
     bool Install(Chaos::FClothingSimulationSolver& Solver,int32 Id,int32 InSub,int32 InIter,
                  int32 Mode,float Cap,TConstArrayView<float> InWeights,TConstArrayView<FLimit> InRules)
     {
@@ -56,7 +90,10 @@ struct FSubstepProbe
             {
                 auto A=Particles.GetAcceleration();
                 auto Inv=Particles.GetInvM();
-                for (int32 J=0;J<N;++J) A[J].Z-=100*Force*Weights[J]*Inv[J];
+                if (Rail.IsEmpty())
+                    for (int32 J=0;J<N;++J) A[J].Z-=100*Force*Weights[J]*Inv[J];
+                else
+                    for (int32 J=N-Rail.Num();J<N;++J) A[J].X+=100*Force*Weights[J]*Inv[J];
             }
         };
         Post.Last()=[this,Contact=MoveTemp(Post.Last())](FParticles& Particles,float Dt)
@@ -113,6 +150,7 @@ struct FSubstepProbe
                 if (Record) for (int32 J=0;J<N;++J) Frame[N+J]=Particles.P(J);
                 ApplyContact();
             }
+            if (!Rail.IsEmpty()) Slide(Particles);
             if (Record) for (int32 J=0;J<N;++J) Frame[2*N+J]=Particles.P(J);
         };
         return true;

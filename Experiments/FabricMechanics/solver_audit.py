@@ -97,7 +97,7 @@ def read_constraints(file, rep, rest3d=False):
     edges = np.count_nonzero(springs['kind']=='edge')
     # Constraints joining two pinned points are omitted.
     nx = cfg.get('cells', 4)
-    ny = nx*4
+    ny = nx if cfg.get('probe') in (6, 7) else nx*4
     strip_edges = 3*nx*ny + ny + (nx if cfg.get('metric',{}).get('corner') else 0)
     expected = (608,384,544) if cfg['ring'] else (strip_edges,2*nx*ny,3*nx*ny-nx-ny)
     assert (edges,len(springs)-edges,len(bend)) == expected
