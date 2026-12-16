@@ -1,5 +1,7 @@
 # 01 · Что удерживает Chaos Cloth
 
+[Третья серия · сетка, разворот и рукав Teagan](MeshAndReversal.md)
+
 [Продолжение · совместная проверка контакта и длины](SubstepContact.md)
 
 16 декабря 2026 · UE 5.9.0, Linux x86-64 · [Карточка](../../../Tasks/TechnologyValidation/01-Fabric.md) · [Стенд и воспроизведение](../../../Experiments/FabricMechanics/README.md) · [171 расчёт](metrics.csv) · [Разбор одного кадра](replay.csv)

@@ -6,7 +6,7 @@ struct FSubstepProbe
     int32 N=0,Sub=0,Iter=0,Budget=0;
     int32 Calls=0,Forces=0;
     float Force=0,Stretch=1,Elapsed=0;
-    bool ContactFirst=false,Guard=false;
+    bool ContactFirst=false,Guard=false,AtEnd=false;
     TArray<V> Work,Stages,Reaction;
     TConstArrayView<float> Weights;
     TConstArrayView<FLimit> Rules;
@@ -35,6 +35,7 @@ struct FSubstepProbe
         Budget=Mode==1?0:12;
         ContactFirst=Mode>=3;
         Guard=Mode==4;
+        AtEnd=Mode==5;
         if (Guard) Reaction.SetNumUninitialized(N);
         Stretch=1+Cap;
         Weights=InWeights;
@@ -71,7 +72,10 @@ struct FSubstepProbe
                 if (Guard) for (int32 J=0;J<N;++J) Reaction[J]=Particles.P(J)-Reaction[J];
                 if (Record) for (int32 J=0;J<N;++J) Frame[N+J]=Particles.P(J);
             }
-            const int32 Begin=Budget*K/(Sub*Iter),End=Budget*(K+1)/(Sub*Iter);
+            // Same total budget in both schedules. With AtEnd, integer
+            // division first counts fully completed substeps only.
+            const int32 Begin=AtEnd?Budget*(K/Iter)/Sub:Budget*K/(Sub*Iter);
+            const int32 End=AtEnd?Budget*((K+1)/Iter)/Sub:Budget*(K+1)/(Sub*Iter);
             if (End>Begin)
             {
                 for (int32 J=0;J<N;++J) Work[J]=Particles.P(J);

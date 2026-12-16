@@ -68,12 +68,19 @@ def check_grip(x, tri, uv, limits, weights, drive, cap):
 def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100, seam=False,
            fine=False, ramp=45, sub=2, iterations=4, bend=.25, gravity=False, lift=False,
            cantilever=False, conflict=False, ring=0, grip=False, passes=0, probe=0, allowance=3.2,
-           reproduce_invalid_grip=False):
+           reproduce_invalid_grip=False, cells=None, turn=None):
     config = {k: v for k, v in locals().items() if k != 'folder'}
     del config['reproduce_invalid_grip']
+    if cells is None:
+        del config['cells']
+    if turn is None:
+        del config['turn']
     if not probe:
         del config['probe'], config['allowance']
     nx, ny = (32, 6) if ring else (8, 32) if fine else (4, 16)
+    if cells is not None:
+        assert not ring and not fine
+        nx, ny = cells, 4*cells
     columns = nx if ring else nx+1
     if ring:
         x, tri, uv = grid(nx, ny, 30, 6, ring + allowance)
@@ -81,6 +88,16 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
     else:
         x, tri, uv = grid(nx, ny, 6, 24)
         body, faces = [], []
+    if cells is not None:
+        # Keep the plane and its 10 mm grid off spatial hash boundaries.
+        config['translation_cm'] = [.171875, .3125, .21875]
+        x += config['translation_cm']
+    if sub == 'auto':
+        # Shortest pattern edge in the regular right-triangle grids, in cm.
+        h = np.linalg.norm(uv - np.roll(uv, 1, axis=1), axis=2).min()
+        sub = int(np.ceil(np.round(6/h, 10)))
+        assert 2 <= sub <= 8
+        config.update(sub=sub, automatic=True, pitch_mm=10*h)
     if cantilever:
         x[:, 1], x[:, 2] = -x[:, 2], 0
     if seam:
@@ -94,7 +111,16 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
     phase = np.arange(360) % 180 + 1
     envelope = np.clip(np.minimum(phase/ramp, (120-phase)/45), 0, 1)
     drive = np.zeros((360, 2))
-    if conflict:
+    if turn:
+        assert grip and gravity and not lift and turn in ('smooth', 'sharp')
+        weights[:columns] = 1
+        for t0, t1, start, end in [(20, 45, 0, 5), (45, 95, 5, -5), (95, 120, -5, 0)]:
+            mask = (phase > t0) & (phase <= t1)
+            t = (phase[mask]-t0)/(t1-t0)
+            if turn == 'smooth':
+                t = t*t*(3-2*t)
+            drive[mask, 1] = start+(end-start)*t
+    elif conflict:
         limits[-columns:] = 0
         weights[-columns:] = 1
         drive[:, 1] = -3.6*envelope
@@ -121,6 +147,47 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
 
 def prepare(folder, series):
     check()
+    if series == 'sleeve':
+        from sleeve_inputs import prepare as sleeve
+        sleeve(folder, Path('Artifacts/GarmentMotion/2026-12-15_19-37-06-333654Z_Anny_A_sleeve_length_pose_cache/sources.txt'))
+        return
+    if series == 'schedule':
+        for n in (4, 6):
+            sample(folder, f'weight_{n}_double_end', cells=n, force=.004,
+                   gravity=True, sub=2*n, probe=5)
+        for mm in (326, 329, 332):
+            sample(folder, f'free_{mm}_auto_end', ring=30, allowance=(mm-300)/10,
+                   cap=.1, sub='auto', probe=5)
+        for turn in (None, 'smooth', 'sharp'):
+            label = turn or 'still'
+            sample(folder, f'{label}_326_auto_end', ring=30, allowance=2.6,
+                   cap=.1, grip=True, gravity=True, turn=turn, sub='auto', probe=5)
+        return
+    if series == 'weight':
+        for mode, probe in [('stock', 1), ('reverse', 3)]:
+            for n in (4, 6, 8):
+                sample(folder, f'weight_{n}_double_{mode}', cells=n, force=.004,
+                       gravity=True, sub=2*n, probe=probe)
+        return
+    if series in ('mesh', 'reversal'):
+        for mode, probe in [('stock', 1), ('reverse', 3)]:
+            if series == 'mesh':
+                for n in range(4, 9):
+                    for sub in (['auto', 4] if n in (6, 8) else ['auto']):
+                        for load in ('pull', 'weight'):
+                            sample(folder, f'{load}_{n}_{sub}_{mode}', cells=n, force=.004,
+                                   gravity=load == 'weight', sub=sub, probe=probe)
+            else:
+                for mm in (326, 329, 332):
+                    for sub in (2, 'auto'):
+                        sample(folder, f'free_{mm}_{sub}_{mode}', ring=30, allowance=(mm-300)/10,
+                               cap=.1, sub=sub, probe=probe)
+                for mm, sub in [(326, 2), (326, 'auto'), (329, 'auto')]:
+                    for turn in (None, 'smooth', 'sharp'):
+                        label = turn or 'still'
+                        sample(folder, f'{label}_{mm}_{sub}_{mode}', ring=30, allowance=(mm-300)/10,
+                               cap=.1, grip=True, gravity=True, turn=turn, sub=sub, probe=probe)
+        return
     if series == 'direction':
         try:
             sample(folder, 'impossible', ring=30, cap=.1, grip=True, gravity=True, probe=4)

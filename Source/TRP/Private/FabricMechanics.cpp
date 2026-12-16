@@ -102,10 +102,15 @@ static bool Trial(const FString& Path)
     Read(*File,Drive,Steps);
     // Optional trailer: 1 distributes loads, 2 also projects before contact.
     // 3 projects after contact, 4 also preserves the contact half-space.
+    // 5 defers the allotted passes to the last iteration of each substep.
     int32 ProbeMode=0;
     if (!File->AtEnd()) *File<<ProbeMode;
-    if (File->IsError() || !File->AtEnd() || ProbeMode<0 || ProbeMode>4) return false;
-    if (ProbeMode && ((Sub!=2 && Sub!=4 && Sub!=8) || Iter!=4 || (ProbeMode>=2 && Passes))) return false;
+    // Optional kinematic surface track, one row of B positions per frame.
+    TArray<V> BodyTrack;
+    if (!File->AtEnd() && B>0) Read(*File,BodyTrack,B*Steps);
+    if (File->IsError() || !File->AtEnd() || ProbeMode<0 || ProbeMode>5) return false;
+    if (ProbeMode==5 && Sub>12) return false;
+    if (ProbeMode && ((Sub<2 || Sub>16) || Iter!=4 || (ProbeMode>=2 && Passes))) return false;
     for (uint32 J:In.BodyFaces) if (J>=uint32(B)) return false;
     for (uint32 J:L.Indices) if (J>=uint32(N)) return false;
     const double Start=FPlatformTime::Seconds();
@@ -144,8 +149,12 @@ static bool Trial(const FString& Path)
     {
         const double Init=FPlatformTime::Seconds();
         FMemory::Memcpy(L.Positions.GetData(),In.Cloth.GetData(),N*sizeof(V));
+        if (BodyTrack.Num()) FMemory::Memcpy(L.Positions.GetData()+N,In.Body.GetData(),B*sizeof(V));
         Chaos::FClothingSimulationConfig Config;
         TRPGarment::Setup(Config,Mesh,Mode,1,float(Flat/Spatial),Material);
+        // Use the requested step count also between and beyond the garment presets.
+        if (Sub!=2 && Sub!=4 && Sub!=8 &&
+            Config.GetProperties(0).SetValue(FName(TEXT("NumSubsteps")),Sub)==INDEX_NONE) return false;
         Chaos::FClothingSimulationCloth Cloth(&Config,&Mesh,TArray<Chaos::FClothingSimulationCollider*>(),0);
         FSubstepProbe Probe;
         Chaos::FClothingSimulationSolver Solver(&Config,false);
@@ -173,6 +182,7 @@ static bool Trial(const FString& Path)
         TArray<V> Before;
         Before.SetNumUninitialized(N);
         constexpr float Dt=1.f/60;
+        int32 FrameIndex=0;
         for (auto Input:Drive)
         {
             const double Tick=FPlatformTime::Seconds();
@@ -186,6 +196,9 @@ static bool Trial(const FString& Path)
                 }
                 else L.Positions[J].Z=In.Cloth[J].Z+Input.Y*Weights[J];
             }
+            if (BodyTrack.Num())
+                FMemory::Memcpy(L.Positions.GetData()+N,BodyTrack.GetData()+B*FrameIndex,B*sizeof(V));
+            ++FrameIndex;
             Solver.Update(Dt);
             const double Solved=FPlatformTime::Seconds();
             if (Solver.GetNumUsedIterations()!=Iter || Solver.GetNumUsedSubsteps()!=Sub) return false;
@@ -201,6 +214,9 @@ static bool Trial(const FString& Path)
             for (int32 J=0;J<N;++J)
                 if (X[J].ContainsNaN() || Speed[J].ContainsNaN() ||
                     (!Inv[J] && (X[J]-L.Positions[J]).Size()>.001f)) return false;
+            if (BodyTrack.Num())
+                for (int32 J=N;J<N+B;++J)
+                    if (X[J].ContainsNaN() || (X[J]-L.Positions[J]).Size()>.001f) return false;
             if (Stages && !Probe.Save(*Stages,Dt,Before.GetData())) return false;
             *Out<<SolveMs<<ExtraMs;
             Out->Serialize(Before.GetData(),N*sizeof(V));
