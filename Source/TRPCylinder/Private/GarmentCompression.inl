@@ -83,7 +83,7 @@ struct FResponse
             Head=I;
         }
     }
-    void Gather(const V* Body,const TArray<V>& X,bool Cheap)
+    void Gather(const V* Body,const TArray<V>& X,bool Cheap,bool WeftOnly=false)
     {
         for (int32 I:Active) Contact[I]=FSample();
         FMemory::Memzero(Outward.GetData(),D.N*sizeof(V));
@@ -96,7 +96,8 @@ struct FResponse
             const FUV R=In.Inverse[K];
             const V Weft=U*R.A+W*R.B,Warp=U*R.C+W*R.D;
             const float L=Weft|Weft,M=Warp|Warp,H=Warp|Weft;
-            Strain[K]=FMath::Clamp((FMath::Sqrt(.5f*(L+M+FMath::Sqrt((L-M)*(L-M)+4*H*H)))-1.f)*6,0.f,1.f);
+            const float Stretch2=WeftOnly ? L : .5f*(L+M+FMath::Sqrt((L-M)*(L-M)+4*H*H));
+            Strain[K]=FMath::Clamp((FMath::Sqrt(Stretch2)-1.f)*6,0.f,1.f);
             const V Low=A.ComponentMin(B).ComponentMin(C)-V(.85f), High=A.ComponentMax(B).ComponentMax(C)+V(.85f);
             const float Inv=1/FMath::Max(1.e-12f,N.SizeSquared());
             for (int32 Z=Cell(Low.Z);Z<=Cell(High.Z);++Z)

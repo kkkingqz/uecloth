@@ -1,0 +1,13 @@
+case,start,test,rep,fold,local,area_cm2,hand,forearm,arm,neck,torso,other
+teagan30_L,compressed,equal,1,84,64,111.28049030078247,37,47,0,0,0,0
+teagan30_L,compressed,equal,2,77,66,110.60495872149114,46,31,0,0,0,0
+teagan30_L,compressed,equal,3,66,56,91.63155703506101,34,32,0,0,0,0
+teagan30_L,compressed,four,1,111,100,155.35117819800462,10,41,0,0,60,0
+teagan30_L,compressed,four,2,136,118,183.0070166583689,23,49,0,0,64,0
+teagan30_L,compressed,four,3,135,120,196.81577169328656,18,49,0,0,68,0
+teagan30_L,compressed,eight,1,124,103,183.43103963132071,16,45,0,0,63,0
+teagan30_L,compressed,eight,2,148,122,220.4843925824125,20,37,10,0,81,0
+teagan30_L,compressed,eight,3,108,102,184.9794152530833,26,34,0,0,48,0
+teagan30_L,compressed,cross8,1,111,99,162.14919141445495,21,45,0,0,45,0
+teagan30_L,compressed,cross8,2,170,133,229.26142333651035,27,53,0,0,90,0
+teagan30_L,compressed,cross8,3,133,104,169.67911499543266,22,35,10,0,66,0

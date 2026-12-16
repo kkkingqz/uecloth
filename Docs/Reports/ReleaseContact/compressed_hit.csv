@@ -1,0 +1,13 @@
+label,state,frame,pairs,vertices,inside,hand,forearm,arm,neck,torso,other
+teagan30_L_compressed_equal_1,raw,1,142,42,9,65,52,2,0,0,0
+teagan30_L_compressed_equal_1,held,4,2,3,0,2,2,0,0,0,0
+teagan30_L_compressed_equal_1,end,330,81,17,0,9,20,0,0,48,0
+teagan30_L_compressed_four_1,raw,1,104,24,4,58,32,2,0,0,0
+teagan30_L_compressed_four_1,held,4,2,3,0,2,2,0,0,0,0
+teagan30_L_compressed_four_1,end,330,15,9,0,13,2,0,0,0,0
+teagan30_L_compressed_eight_1,raw,1,70,24,2,46,21,2,0,0,0
+teagan30_L_compressed_eight_1,held,6,4,4,0,0,0,2,0,0,0
+teagan30_L_compressed_eight_1,end,330,3,3,0,3,3,0,0,0,0
+teagan30_L_compressed_cross8_1,raw,1,70,24,2,46,21,2,0,0,0
+teagan30_L_compressed_cross8_1,held,3,4,4,0,0,0,2,0,0,0
+teagan30_L_compressed_cross8_1,end,330,4,4,0,2,0,0,0,0,0

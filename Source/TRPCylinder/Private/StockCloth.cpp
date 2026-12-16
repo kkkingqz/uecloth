@@ -303,10 +303,10 @@ void Pose(FMesh& M,const FInput& In,int32 Frame)
     }
 }
 
-void Setup(Chaos::FClothingSimulationConfig& Config,FMesh& Mesh,const FString& Mode)
+void Setup(Chaos::FClothingSimulationConfig& Config,FMesh& Mesh,const FString& Mode,float StiffnessScale=1.f,float DensityScale=1.f)
 {
     auto* C=NewObject<UChaosClothConfig>();
-    C->Density=.17f;
+    C->Density=.17f*DensityScale;
     C->MinPerParticleMass=.000001f;
     C->EdgeStiffnessWeighted={0,0};
     C->AreaStiffnessWeighted={0,0};
@@ -325,7 +325,7 @@ void Setup(Chaos::FClothingSimulationConfig& Config,FMesh& Mesh,const FString& M
     auto* Shared=NewObject<UChaosClothSharedSimConfig>();
     Shared->IterationCount=Mode==TEXT("iterations")?8:4;
     Shared->MaxIterationCount=Shared->IterationCount;
-    Shared->SubdivisionCount=(Mode==TEXT("one") || Mode==TEXT("initial"))?1:(Mode==TEXT("substeps")?4:2);
+    Shared->SubdivisionCount=Mode==TEXT("eight")?8:(Mode==TEXT("one") || Mode==TEXT("initial"))?1:(Mode==TEXT("substeps")?4:2);
     Config.Initialize(C,Shared,false);
     auto Collection=MakeShared<FManagedArrayCollection>(*Config.GetPropertyCollection());
     Chaos::Softs::FCollectionPropertyMutableFacade Props(Collection);
@@ -333,9 +333,9 @@ void Setup(Chaos::FClothingSimulationConfig& Config,FMesh& Mesh,const FString& M
     Props.AddValue(FName(TEXT("SelfCollisionKinematicColliderThickness")),Mode==TEXT("initial")?0.f:.2f);
     Props.AddValue(FName(TEXT("SelfCollisionKinematicColliderFriction")),.3f);
     Props.AddValue(FName(TEXT("XPBDAnisoSpringUse3dRestLengths")),Mode==TEXT("rest3d"));
-    Props.AddValue(FName(TEXT("XPBDAnisoSpringStiffnessWarp")),Mode==TEXT("warp")?400.f:100.f);
-    Props.AddValue(FName(TEXT("XPBDAnisoSpringStiffnessWeft")),100.f);
-    Props.AddValue(FName(TEXT("XPBDAnisoSpringStiffnessBias")),40.f);
+    Props.AddValue(FName(TEXT("XPBDAnisoSpringStiffnessWarp")),(Mode==TEXT("warp")?400.f:100.f)*StiffnessScale);
+    Props.AddValue(FName(TEXT("XPBDAnisoSpringStiffnessWeft")),(100.f)*StiffnessScale);
+    Props.AddValue(FName(TEXT("XPBDAnisoSpringStiffnessBias")),(40.f)*StiffnessScale);
     Props.AddValue(FName(TEXT("XPBDAnisoSpringDamping")),.1f);
     Props.AddValue(FName(TEXT("XPBDAnisoSpringWarpScale")),1.f);
     Props.AddValue(FName(TEXT("XPBDAnisoSpringWeftScale")),1.f);

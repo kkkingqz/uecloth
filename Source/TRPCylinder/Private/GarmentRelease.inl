@@ -13,16 +13,31 @@ struct FRelease
     FString Output;
     double Prep=0;
     int32 Mode=0;
+    FString Test;
+    TArray<FVector3f> Guide;
+    TArray<float> InitialDepth,WristWeights;
 
     bool Prepare(const FString& Dir,const FString& Line)
     {
         const double Start=FPlatformTime::Seconds();
         TArray<FString> Fields;
-        if (Line.ParseIntoArray(Fields,TEXT("|"))!=3) return false;
+        Line.ParseIntoArray(Fields,TEXT("|"));
+        if (Fields.Num()!=3 && Fields.Num()!=4) return false;
+        if (Fields.Num()==4) Test=Fields[3];
         for (const FString& S:Fields)
             for (TCHAR C:S) if (!FChar::IsAlnum(C) && C!='_') return false;
         Mode=FCString::Atoi(*Fields[1]);
         if (Mode<0 || Mode>3) return false;
+        if (!Test.IsEmpty())
+        {
+            static const TArray<FString> Tests={
+                TEXT("base"),TEXT("free"),TEXT("weightless"),TEXT("stiff"),TEXT("steps"),TEXT("wrist"),
+                TEXT("cross"),TEXT("crossdeep"),TEXT("combined"),TEXT("equal"),TEXT("four"),TEXT("iter"),
+                TEXT("eight"),TEXT("rigid8"),TEXT("cross8"),TEXT("wrist8")};
+            if (!Tests.Contains(Test)) return false;
+            const int32 Expected=Test==TEXT("rigid8") ? 0 : Test==TEXT("crossdeep") ? 3 : 1;
+            if (Mode!=Expected) return false;
+        }
         Output=Dir/Fields[2];
         FReader File(Dir/(Fields[0]+TEXT(".bin")));
         if (File.Bytes.Num()<16) return false;
@@ -48,11 +63,22 @@ struct FRelease
             Bone.BoneIndices[0]=0;
             Bone.BoneWeights[0]=1;
         }
+        // Match total cloth mass to the pattern. Local mass shares still follow 3D area.
+        const bool Eight=Test==TEXT("wrist8") || Test==TEXT("eight") || Test==TEXT("rigid8") || Test==TEXT("cross8");
+        const bool Equal=Eight || Test==TEXT("equal") || Test==TEXT("four") || Test==TEXT("iter");
+        double PatternArea=0,SpatialArea=0;
         for (int32 I=0;I<Mesh.L.Indices.Num();I+=3)
         {
             const uint32* T=Mesh.L.Indices.GetData()+I;
             for (int32 J=0;J<3;++J) if (T[J]>=uint32(N)) return false;
             const auto Normal=(In.Cloth[T[2]]-In.Cloth[T[0]])^(In.Cloth[T[1]]-In.Cloth[T[0]]);
+            if (Equal)
+            {
+                const FVector2f* P=Mesh.L.PatternPositions.GetData()+I;
+                const auto U=P[1]-P[0],V=P[2]-P[0];
+                PatternArea+=FMath::Abs(U.X*V.Y-U.Y*V.X);
+                SpatialArea+=Normal.Size();
+            }
             for (int32 J=0;J<3;++J)
             {
                 Mesh.L.Normals[T[J]]+=Normal;
@@ -60,12 +86,36 @@ struct FRelease
             }
         }
         for (auto& Normal:Mesh.L.Normals) Normal.Normalize();
-        AttachBody(Mesh,In);
-        Setup(Config,Mesh,TEXT("base"));
+        const bool Stiff=Test==TEXT("stiff") || Test==TEXT("combined");
+        const bool Cross=Test==TEXT("cross8") || Test==TEXT("cross") || Test==TEXT("crossdeep") || Test==TEXT("combined");
         if (Mode)
         {
-            Skin=MakeReleaseSkin(Dir/(Fields[0]+TEXT(".skin")),Mode,N,In.Body);
+            const FString Path=Dir/(Fields[0]+TEXT(".depth"));
+            if (!Test.IsEmpty() && IFileManager::Get().FileExists(*Path))
+            {
+                FReader Z(Path);
+                if (Z.Bytes.Num()!=In.Body.Num()*sizeof(float)) return false;
+                InitialDepth=Z.Take<float>(In.Body.Num());
+            }
+            Skin=MakeReleaseSkin(Dir/(Fields[0]+TEXT(".skin")),Mode,N,In.Body,Cross,InitialDepth);
             if (!Skin) return false;
+        }
+        AttachBody(Mesh,In);
+        if (Equal && !(PatternArea>0 && SpatialArea>0)) return false;
+        const FString Setting=Eight ? TEXT("eight") : Test==TEXT("iter") ? TEXT("iterations") :
+            (Test==TEXT("steps") || Test==TEXT("four")) ? TEXT("substeps") : TEXT("base");
+        Setup(Config,Mesh,Setting,Stiff ? 40.f : 1.f,Equal ? float(PatternArea/SpatialArea) : 1.f);
+        if (Test==TEXT("wrist") || Test==TEXT("wrist8"))
+        {
+            FReader G(Dir/(Fields[0]+TEXT(".guide")));
+            if (G.Bytes.Num()!=N*sizeof(FVector3f)) return false;
+            Guide=G.Take<FVector3f>(N);
+            if (Test==TEXT("wrist8"))
+            {
+                FReader W(Dir/(Fields[0]+TEXT(".weights")));
+                if (W.Bytes.Num()!=N*sizeof(float)) return false;
+                WristWeights=W.Take<float>(N);
+            }
         }
         Prep=1000*(FPlatformTime::Seconds()-Start);
         return true;
@@ -77,7 +127,7 @@ struct FRelease
         const double Start=FPlatformTime::Seconds();
         Chaos::FClothingSimulationCloth Cloth(&Config,&Mesh,{},0);
         Chaos::FClothingSimulationSolver Solver(&Config,false);
-        Solver.SetGravity(Chaos::TVec3<float>(0,0,-981));
+        Solver.SetGravity(Chaos::TVec3<float>(0,0,Test==TEXT("weightless") ? 0.f : -981.f));
         Solver.AddCloth(&Cloth);
         Solver.Update(0);
         const int32 Id=Cloth.GetParticleRangeId(&Solver);
@@ -87,9 +137,25 @@ struct FRelease
         const double Init=1000*(FPlatformTime::Seconds()-Start);
         TUniquePtr<FArchive> File(IFileManager::Get().CreateFileWriter(*(Output+TEXT(".bin"))));
         if (!File) return false;
+        TUniquePtr<FArchive> Before;
+        if (!Test.IsEmpty())
+        {
+            Before.Reset(IFileManager::Get().CreateFileWriter(*(Output+TEXT(".before"))));
+            if (!Before) return false;
+            const auto Inv=Solver.GetParticleInvMassesView(Id);
+            double Mass=0;
+            for (int32 J=0;J<N;++J)
+            {
+                if (Inv[J]<=0) return false;
+                Mass+=1./Inv[J];
+            }
+            UE_LOG(LogTemp,Display,TEXT("TRP_RELEASE_SETUP %s mass_kg=%.7f gravity=%.2f"),
+                   *FPaths::GetCleanFilename(Output),Mass,double(Solver.GetGravity().Z));
+        }
         TArray<FVector3f> Frame=In.Cloth;
         TArray<float> Depth;
-        Depth.Init(0,B);
+        if (InitialDepth.IsEmpty()) Depth.Init(0,B);
+        else Depth=InitialDepth;
         FString Log=TEXT("frame,prep_ms,init_ms,skin_ms,chaos_ms,record_ms,substeps,max_skin_error_cm,hold\n");
         for (int32 I=0;I<=Steps;++I)
         {
@@ -97,20 +163,27 @@ struct FRelease
             if (I && Skin) Skin(Frame,Mesh.L.Positions.GetData()+N,Depth.GetData());
             const double T1=FPlatformTime::Seconds();
             if (I) Solver.Update(1.f/60);
+            if (I==1 && !Test.IsEmpty())
+                UE_LOG(LogTemp,Display,TEXT("TRP_RELEASE_RESOLUTION %s iterations=%d substeps=%d"),
+                       *FPaths::GetCleanFilename(Output),Solver.GetNumUsedIterations(),Solver.GetNumUsedSubsteps());
             const double T2=FPlatformTime::Seconds();
             auto X=Solver.GetParticleXsView(Id);
             auto V=Solver.GetParticleVsView(Id);
             if (X.Num()!=N+B) return false;
             // Gradually release the external positional hold. Rest lengths never change.
             const float U=FMath::Min(1.f,I/30.f);
-            const float Hold=1.f-U*U*(3.f-2.f*U);
+            const float Hold=Test==TEXT("free") ? 0.f : 1.f-U*U*(3.f-2.f*U);
+            if (Before && I<=30) Before->Serialize(X.GetData(),N*sizeof(FVector3f));
             for (int32 J=0;J<N;++J)
             {
                 if (X[J].ContainsNaN() || (X[J]-In.Cloth[J]).Size()>(I ? 200.f : .0001f)) return false;
                 if (I>0 && Hold>0)
                 {
-                    X[J]=FMath::Lerp(X[J],In.Cloth[J],Hold);
-                    V[J]*=1.f-Hold;
+                    FVector3f Goal=In.Cloth[J];
+                    if (Guide.Num()) Goal+=FMath::Min(1.f,U*2.f)*Guide[J];
+                    const float Blend=WristWeights.IsEmpty() ? Hold : FMath::Max(Hold,WristWeights[J]);
+                    X[J]=FMath::Lerp(X[J],Goal,Blend);
+                    V[J]*=1.f-Blend;
                 }
                 Frame[J]=X[J];
             }
@@ -127,7 +200,7 @@ struct FRelease
                 I,Prep,Init,1000*(T1-T0),1000*(T2-T1),1000*(T3-T2),I ? Solver.GetNumUsedSubsteps() : 0,FMath::Sqrt(Err),Hold);
         }
         Solver.RemoveCloth(&Cloth);
-        return File->Close() && FFileHelper::SaveStringToFile(Log,*(Output+TEXT(".csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+        return (!Before || Before->Close()) && File->Close() && FFileHelper::SaveStringToFile(Log,*(Output+TEXT(".csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }
 };
 

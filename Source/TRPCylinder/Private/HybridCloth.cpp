@@ -291,18 +291,33 @@ struct FReleaseSkin
 };
 }
 
-FReleaseStep MakeReleaseSkin(const FString& Path, int32 Mode, int32 Count, const TArray<FVector3f>& Body)
+FReleaseStep MakeReleaseSkin(const FString& Path, int32 Mode, int32 Count, TArray<FVector3f>& Body, bool WeftOnly, const TArray<float>& InitialDepth)
 {
     auto Skin=MakeShared<HybridCloth::FReleaseSkin>();
     if (!Skin->Load(Path,Mode,Count,Body.Num())) return {};
-    return [Skin,Body](const TArray<FVector3f>& Cloth,FVector3f* Output,float* Depth)
+    // Capture the reference surface before applying a compressed initial state.
+    FReleaseStep Step=[Skin,Body,WeftOnly](const TArray<FVector3f>& Cloth,FVector3f* Output,float* Depth)
     {
         auto& R=*Skin->T1;
         R.Prepare(Body.GetData(),false);
-        R.Gather(Body.GetData(),Cloth,false);
+        R.Gather(Body.GetData(),Cloth,false,WeftOnly);
         R.Compress(false,Skin->PressureCap.GetData());
         for (int32 I:R.Active) R.Skin[I]-=R.Depth[I]*R.Normal[I];
         FMemory::Memcpy(Output,R.Skin.GetData(),Body.Num()*sizeof(FVector3f));
         FMemory::Memcpy(Depth,R.Depth.GetData(),Body.Num()*sizeof(float));
     };
+    if (!InitialDepth.IsEmpty())
+    {
+        auto& R=*Skin->T1;
+        if (InitialDepth.Num()!=Body.Num()) return {};
+        R.Prepare(Body.GetData(),true);
+        for (int32 I=0;I<Body.Num();++I)
+        {
+            const float D=InitialDepth[I];
+            if (!FMath::IsFinite(D) || D<0 || D>R.In.Cap[I]+1.e-5f) return {};
+            R.Depth[I]=D;
+            Body[I]-=D*R.Normal[I];
+        }
+    }
+    return Step;
 }
