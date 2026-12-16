@@ -147,6 +147,17 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
 
 def prepare(folder, series):
     check()
+    if series == 'audit':
+        cases = dict(zero=dict(force=0), base={}, limit10=dict(cap=.10),
+                     stiff=dict(multiplier=4), warp=dict(warp=400),
+                     sub4=dict(sub=4), sub8=dict(sub=8), iter8=dict(iterations=8),
+                     distributed2=dict(probe=1), distributed4=dict(probe=1,sub=4),
+                     seam=dict(seam=True), weight=dict(gravity=True),
+                     project=dict(passes=12),
+                     cuff=dict(ring=30,allowance=2.6,cap=.10,probe=5,sub=4))
+        for name, options in cases.items():
+            sample(folder,name,**{'force':.004,**options})
+        return
     if series in ('sleeve','fold','placement','relaxed','neighbors','refresh'):
         from sleeve_inputs import prepare as sleeve
         sleeve(folder, Path('Artifacts/GarmentMotion/2026-12-15_19-37-06-333654Z_Anny_A_sleeve_length_pose_cache/sources.txt'), series)

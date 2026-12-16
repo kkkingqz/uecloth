@@ -6,7 +6,7 @@ struct FSubstepProbe
     FFoldTrace Fold;
     FContactTiming Timing;
     int32 N=0,Sub=0,Iter=0,Budget=0;
-    int32 Calls=0,Forces=0;
+    int32 Calls=0,Forces=0,LimitPasses=0;
     float Force=0,Stretch=1,Elapsed=0;
     bool ContactFirst=false,Guard=false,AtEnd=false;
     TArray<V> Work,Stages,Reaction;
@@ -91,6 +91,7 @@ struct FSubstepProbe
             {
                 for (int32 J=0;J<N;++J) Work[J]=Particles.P(J);
                 const float* Inv=Particles.GetInvM().GetData();
+                LimitPasses+=End-Begin;
                 for (int32 P=Begin;P<End;++P)
                 {
                     for (int32 J=0;J<Rules.Num();++J)
@@ -120,7 +121,7 @@ struct FSubstepProbe
     void BeginFrame(float Load)
     {
         ++Timing.Frame;
-        Calls=Forces=0;
+        Calls=Forces=LimitPasses=0;
         Elapsed=0;
         Force=Load;
     }
