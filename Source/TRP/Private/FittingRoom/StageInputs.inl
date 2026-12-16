@@ -51,11 +51,12 @@ bool PrepareStage(const FCatalog& Catalog,const FString& Path,const FString& Ava
         return true;
     }
 
+    const FString Track=Options.Track.IsEmpty()?Catalog.Mode:Options.Track;
     const FString Rig=Options.Straight?Catalog.Root/TEXT("straightL"):
-        Catalog.Upper()?Catalog.Root/(Catalog.Mode+FPaths::GetCleanFilename(Avatar)):Avatar;
+        Track==TEXT("catalog")?Avatar:Catalog.Root/(Track+FPaths::GetCleanFilename(Avatar));
     const int32 BandMode=Kind==TEXT("slide")?2:0;
     if (!Tissue.Load(Path,N,In.Body,BandMode,Rig+TEXT(".input"))) return false;
-    if (Catalog.Upper())
+    if (Catalog.Upper() || Kind==TEXT("bare"))
     {
         if (Kind==TEXT("bare") || BandMode || Options.Fresh)
         {
@@ -71,9 +72,11 @@ bool PrepareStage(const FCatalog& Catalog,const FString& Path,const FString& Ava
             Rest.Take(Cloth,N) && Rest.Take(Velocity,N) && Rest.Take(Body,B) &&
             Rest.Take(Depth,B) && Rest.Read(Signals,28) && Rest.Offset==Rest.Data.Num();
     }
-    return Rest.Load(Path+TEXT(".start")) && Rest.Read(&Pins,1) && Pins>0 && Pins<N &&
+    if (!(Rest.Load(Path+TEXT(".start")) && Rest.Read(&Pins,1) && Pins>0 && Pins<N &&
         Rest.Take(Ids,Pins) && Rest.Take(Targets,Pins*Tissue.Data.Steps) &&
-        Rest.Take(Cloth,N) && Rest.Take(Depth,B) && Rest.Take(Body,B) && Rest.Offset==Rest.Data.Num();
+        Rest.Take(Cloth,N) && Rest.Take(Depth,B) && Rest.Take(Body,B) && Rest.Offset==Rest.Data.Num())) return false;
+    if (Track!=TEXT("catalog") && !BindWaist()) return false;
+    return true;
 }
 
 void StaticStep(int32 Sample,FVector3f* Out)
@@ -83,6 +86,11 @@ void StaticStep(int32 Sample,FVector3f* Out)
     const bool Band=Kind==TEXT("band");
     const auto* Region=Options.Response==3?&C.Zones:nullptr;
     Removed=Sample>330;
+    if (Options.Response==0)
+    {
+        FMemory::Memcpy(Out,In.Body.GetData(),In.Body.Num()*sizeof(FVector3f));
+        return;
+    }
     R.Prepare(In.Body.GetData(),Band || Removed);
     if (Removed)
     {

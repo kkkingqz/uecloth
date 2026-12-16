@@ -110,6 +110,7 @@ bool FRoom::CheckStage8()
         }
         UE_LOG(LogTemp,Display,TEXT("TRP_STAGE_OK %s"),*Lab.Key);
     }
+    STAGE_CHECK(CheckWardrobe());
     UE_LOG(LogTemp,Display,TEXT("TRP_STAGE_COMPLETE"));
     return true;
 }

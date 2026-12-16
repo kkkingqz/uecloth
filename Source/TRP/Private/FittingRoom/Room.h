@@ -10,18 +10,23 @@ namespace TRPRoom
 struct FChoice { FString Key, Title, Sizes; };
 struct FPair { int32 Body, Garment; FString File; };
 struct FClip { FString Key, Title; int32 Start, End; };
+struct FMove { FString Track; int32 Index; FString Title; };
 struct FOptions
 {
     int32 Response=2, Material=1;
     bool Deep=false, Coupled=true, Fresh=false, Straight=false;
     int32 Kinematics=0;
+    FString Track;
 };
 struct FCatalog
 {
     FString Root, Mode;
     bool Static() const {return Mode==TEXT("search") || Mode==TEXT("bounded") || Mode==TEXT("volume");}
     bool Grid() const {return Mode==TEXT("map");}
-    bool Upper() const {return Mode==TEXT("motion") || Mode==TEXT("combo");}
+    bool Still() const {return Grid() || Mode==TEXT("pose");}
+    bool Animated() const {return !Still() && !Static();}
+    bool FreshOnly() const {return Mode==TEXT("drape");}
+    bool Upper() const {return FreshOnly() || Mode==TEXT("motion") || Mode==TEXT("combo");}
     TArray<FChoice> Bodies, Garments;
     TArray<FPair> Pairs;
     TArray<FClip> Clips;
@@ -75,14 +80,27 @@ struct FRoom
 {
     FCatalog Data;
     FOptions Options;
-    TArray<FChoice> Labs;
+    TArray<FChoice> Labs, Figures, Wardrobe;
+    TArray<FCatalog> Library;
+    FString PreferredMethod;
+    FString BodyKey() const {return Data.Bodies[Current().Body].Key;}
+    FString GarmentKey() const {return Data.Garments[Current().Garment].Key;}
+    FString Track() const {return Options.Track.IsEmpty()?Data.Mode:Options.Track;}
+    bool IndexResources();
+    const FCatalog* Source(const FString& Mode) const;
+    int32 Lookup(const FString& Mode,const FString& Body,const FString& Garment) const;
+    FString Resolve(const FString& Body,const FString& Garment,const FString& Mode={}) const;
+    bool Choose(FString Body,FString Garment,FString Mode={});
+    TArray<FMove> Moves() const;
+    void PlayFrom(const FMove& Move);
+    bool CheckWardrobe();
+    bool CheckDrape();
     bool Refresh=false, Ended=false;
     int32 Warmup=0;
     FString Adapter;
     double GpuMs=0;
     bool Hardware=false;
     bool Switch(const FString& Mode);
-    void Select(int32 Index);
     void Configure(FOptions New);
     void Aim(int32 Part);
     bool CheckStage8();

@@ -17,10 +17,10 @@ publishRoom=false
 if [[ ${1:-} == --room-local || ${1:-} == --room ]]; then
     room=true
     root=FittingRoom
-    label=TRP_Linux_x64_Anny_Interactive_Skirts_Local
+    label=TRP_Linux_x64_Anny_Wardrobe_Local
     if [[ $1 == --room ]]; then
         publishRoom=true
-        label=TRP_Linux_x64_Anny_Stages_8_9_Interactive
+        label=TRP_Linux_x64_Anny_Wardrobe_and_Motion
     fi
     data=$(realpath "${2:?Specify the exported Room directory}")
     test -f "$data/labs.txt"

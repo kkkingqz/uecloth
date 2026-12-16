@@ -31,23 +31,22 @@ bool FRoom::Switch(const FString& Mode)
         Options=Prior;
         return false;
     }
+    PreferredMethod.Reset();
     Loop=HideCloth=false;
     ShowCloth();
     Camera(false);
     Refresh=true;
     return true;
 }
-void FRoom::Select(int32 Index)
-{
-    if (Index==INDEX_NONE) {Message=TEXT("Для пары нет проверенного старта");return;}
-    if (Load(Index,Active)) Refresh=true;
-}
 void FRoom::Configure(FOptions New)
 {
     const auto Old=Options;
+    const int32 Running=Clip>=0 && !Paused && !Ended && !Failed ? Clip : INDEX_NONE;
     Options=New;
-    if (!Load(Pair,Active)) Options=Old;
-    else Refresh=true;
+    if (!Load(Pair,Active)) { Options=Old; return; }
+    if (New.Track!=Old.Track) Data.Clips=Source(Track())->Clips;
+    if (Running>=0) Play(Running);
+    Refresh=true;
 }
 void FRoom::Aim(int32 Part)
 {

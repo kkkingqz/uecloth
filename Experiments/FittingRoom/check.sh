@@ -12,6 +12,20 @@ else
         -NoZenAutoLaunch "-ddc=(Local)" -LocalDataCachePath="$PWD/DerivedDataCache")
     kind=editor
 fi
+if [[ ${2:-} == --wardrobe || ${2:-} == --drape ]]; then
+    flag=-TRPWardrobeCheck
+    tag=TRP_WARDROBE
+    if [[ $2 == --drape ]]; then flag=-TRPDrapeCheck; tag=TRP_DRAPE; fi
+    log="$root/$kind-${2#--}-$(date -u +%H%M%S%N).log"
+    echo "$log"
+    timeout --kill-after=15s 1200s "${command[@]}" "$flag" "${@:3}" -nullrhi -nosound -unattended -nosplash -nop4 \
+        -NoCrashDialog -stdout -FullStdOutLogOutput -NoLogTimes >"$log" 2>&1
+    grep "$tag" "$log"
+    grep -q "${tag}_COMPLETE" "$log"
+    grep -q 'LogExit: Exiting.' "$log"
+    if grep -m5 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' "$log"; then exit 1; fi
+    exit 0
+fi
 if [[ ${2:-} == --stage8 ]]; then
     log="$root/$kind-stage8-$(date -u +%H%M%S%N).log"
     echo "$log"

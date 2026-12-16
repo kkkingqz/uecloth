@@ -64,10 +64,26 @@ struct FChaosFit final : FSimulation
         }
         return S.Offset==S.Data.Num();
     }
+#include "WaistBinding.inl"
 #include "StageInputs.inl"
     bool Init(const FCatalog& Catalog,const FString& Path,const FString& Avatar,const FParameters& P)
     {
         if (Catalog.Grid()) return Map(Path,Avatar);
+        if (Catalog.Mode==TEXT("pose"))
+        {
+            HybridCloth::FStream Pose;
+            int32 H[3];
+            if (!Pose.Load(Path+TEXT(".map")) || !Pose.Read(H,3) || H[1]<=0 || H[1]>60000 ||
+                !Pose.Take(In.Body,H[1]) || !ReadDisplay(Avatar+TEXT(".surface"))) return false;
+            Body=In.Body;
+            for (auto Point:Body)
+            {
+                if (Point.ContainsNaN()) return false;
+                Ground=FMath::Max(Ground,-Point.Z);
+            }
+            Substeps=0;
+            return true;
+        }
         HybridCloth::FStream S;
         int32 H[4];
         if (!S.Load(Path+TEXT(".bin")) || !S.Read(H,4)) return false;
@@ -85,6 +101,19 @@ struct FChaosFit final : FSimulation
         for (auto X:Body) if (X.ContainsNaN()) return false;
         for (float X:Depth) if (!FMath::IsFinite(X)) return false;
         for (auto X:In.Body) Ground=FMath::Max(Ground,-X.Z);
+        if (Options.Response==0)
+        {
+            Body=In.Body;
+            Depth.Init(0,B);
+            Tissue.BandMode=0;
+        }
+        else if (Options.Response==1 && !IsStatic)
+        {
+            // A cached T2 pose can contain outward displacement. Remove it for compression alone.
+            auto& R=*Tissue.Contact.T1;
+            R.Prepare(In.Body.GetData(),true);
+            for (int32 I:R.Active) if (Depth[I]<0) { Depth[I]=0; Body[I]=In.Body[I]; }
+        }
         Tissue.Contact.T1->Depth=Depth;
         Caps=Tissue.Contact.In.Cap;
         if (!IsStatic) for (int32 J=0;J<TissueKinematics::Count;++J) Zones[J]=Tissue.Data.Zones[J];
@@ -181,14 +210,14 @@ struct FChaosFit final : FSimulation
         R.PressureScale=P.V[Pressure];
         R.Attack=P.V[Attack];
         R.Recovery=P.V[Recovery];
-        R.ReturnFraction=P.V[Volume];
+        R.ReturnFraction=Options.Response>=2?P.V[Volume]:0;
         for (int32 I:R.Active) Tissue.Contact.In.Cap[I]=Caps[I]*P.V[Cap];
         if (IsStatic) return;
         for (int32 I=0;I<TissueKinematics::Count;++I)
         {
             auto& Z=Tissue.Data.Zones[I];
             Z=Zones[I];
-            Z.Gain*=P.V[Gain];
+            Z.Gain*=Options.Kinematics==3?0.f:P.V[Gain];
             Z.Hz*=P.V[Frequency];
             Z.Damping*=P.V[Drag];
             Z.Limit*=P.V[Travel];
@@ -206,9 +235,10 @@ struct FChaosFit final : FSimulation
         else
         {
             using E=TissueKinematics::EMode;
-            const E Modes[]={E::Full,E::Gravity,E::Inertia};
-            Tissue.Step(Sample,Cloth,Target,Depth.GetData(),Signals,Options.Coupled,
-                        Kind==TEXT("bare")?Modes[Options.Kinematics]:E::Full);
+            const E Modes[]={E::Full,E::Gravity,E::Inertia,E::Full};
+            const TArray<FVector3f> Unloaded;
+            Tissue.Step(Sample,Options.Response?Cloth:Unloaded,Target,Depth.GetData(),Signals,
+                        Options.Coupled,Modes[Options.Kinematics]);
             TravelMm=0;
             for (auto D:Tissue.Delta) TravelMm=FMath::Max(TravelMm,D.Size()*10);
         }
@@ -220,7 +250,8 @@ struct FChaosFit final : FSimulation
             StepMs=1000*(FPlatformTime::Seconds()-Start);
             return true;
         }
-        for (int32 J=0;J<Pins;++J) Y[Ids[J]]=Targets[Pins*Sample+J];
+        for (int32 J=0;J<Pins;++J)
+            Y[Ids[J]]=Waist.Num()?WaistTarget(J):Targets[Pins*Sample+J];
         for (int32 I=N;I<Y.Num();++I) if (Y[I].ContainsNaN()) return false;
         Solver->Update(1.f/60);
         if (Solver->GetNumUsedIterations()!=4 || Solver->GetNumUsedSubsteps()!=Substeps) return false;
@@ -251,6 +282,7 @@ TUniquePtr<FSimulation> FSimulation::Create(const FCatalog& Data,int32 Index,con
     auto Sim=MakeUnique<FChaosFit>();
     const auto& Pair=Data.Pairs[Index];
     Sim->Options=Settings;
+    if (Data.FreshOnly()) Sim->Options.Fresh=true;
     Sim->Kind=Data.Garments[Pair.Garment].Key;
     if (!Sim->Init(Data,Data.Root/Pair.File,Data.Root/Data.Bodies[Pair.Body].Key,P)) return {};
     for (auto X:Sim->In.Body) Sim->Height=FMath::Max(Sim->Height,Sim->Ground+X.Z);

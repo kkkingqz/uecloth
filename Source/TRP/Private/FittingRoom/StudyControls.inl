@@ -1,19 +1,118 @@
-// Inside SControls. All controls below select verified inputs or change the active calculation.
-TSharedRef<SWidget> Studies()
+// UI selects independent resources. Fixture names never appear as research stages.
+TSharedRef<SWidget> WardrobePanel()
 {
     auto Box=SNew(SVerticalBox);
     auto Line=SNew(SHorizontalBox);
-    for (int32 I=0;I<R->Labs.Num();++I)
+    auto Ready=[this]{return !R->Pending();};
+    for (int32 I=0;I<R->Wardrobe.Num();++I)
     {
-        if (I%2==0)
+        auto G=R->Wardrobe[I];
+        if (I==0)
+        {
+            Box->AddSlot().AutoHeight().Padding(2)[Button(G.Title,
+                [this,G]{R->Choose(R->BodyKey(),G.Key);},[this]{return R->GarmentKey()==TEXT("bare");},Ready)];
+            continue;
+        }
+        if (I%2==1)
         {
             Line=SNew(SHorizontalBox);
             Box->AddSlot().AutoHeight()[Line];
         }
-        const auto& Lab=R->Labs[I];
-        Line->AddSlot().FillWidth(1).Padding(2)[Button(Lab.Title,
-            [this,Lab]{if (!R->Switch(Lab.Key)) R->Message=TEXT("Проверьте файлы раздела");},
-            [this,Lab]{return R->Data.Mode==Lab.Key;},[this]{return !R->Pending();})];
+        if (G.Key==TEXT("narrow70")) G.Title=TEXT("Юбка узкая 70");
+        if (G.Key==TEXT("flare70")) G.Title=TEXT("Юбка клёш 70");
+        Line->AddSlot().FillWidth(1).Padding(2)[Button(G.Title,
+            [this,G]{R->Choose(R->BodyKey(),G.Key);},[this,G]{return R->GarmentKey()==G.Key;},
+            [this,G]{return !R->Pending() && !R->Resolve(R->BodyKey(),G.Key).IsEmpty();})];
+    }
+    Box->AddSlot().AutoHeight().Padding(0,7,0,3)[Text(TEXT("Посадка и нагрузка"),Accent,11)];
+    auto Method=[this](FString Mode,FString Title)
+    {
+        return Button(Title,[this,Mode]{R->Choose(R->BodyKey(),R->GarmentKey(),Mode);},
+            [this,Mode]{return R->Data.Mode==Mode;},
+            [this,Mode]{return !R->Pending() && R->Lookup(Mode,R->BodyKey(),R->GarmentKey())>=0;});
+    };
+    const auto Key=R->GarmentKey();
+    if (Key==TEXT("bare") || Key==TEXT("band") || Key==TEXT("slide"))
+    {
+        auto Load=[this](FString Kind,FString Title)
+        {
+            return Button(Title,[this,Kind]{R->Choose(R->BodyKey(),Kind);},
+                [this,Kind]{return R->GarmentKey()==Kind;},
+                [this,Kind]{return !R->Pending() && !R->Resolve(R->BodyKey(),Kind).IsEmpty();});
+        };
+        Box->AddSlot().AutoHeight()[Row({Load(TEXT("bare"),TEXT("Нет")),Load(TEXT("band"),TEXT("Полосы")),
+            Load(TEXT("slide"),TEXT("Сдвиг"))})];
+        if (Key==TEXT("band")) Box->AddSlot().AutoHeight()[Text(TEXT("Прижим на плече и талии.\nСнятие после шага 330."),Hint)];
+        if (Key==TEXT("slide")) Box->AddSlot().AutoHeight()[Text(TEXT("Включите «Сдвиг и стоп»."),Hint)];
+    }
+    else if (R->Data.Mode==TEXT("catalog"))
+    {
+        Box->AddSlot().AutoHeight()[Text(TEXT("Пояс следует за талией"),Hint)];
+    }
+    else
+    {
+        const bool CanAnimate=!R->Resolve(R->BodyKey(),Key,TEXT("animated")).IsEmpty();
+        Box->AddSlot().AutoHeight()[Button(TEXT("В движении"),
+            [this]{R->Choose(R->BodyKey(),R->GarmentKey(),TEXT("animated"));},
+            [this]{return R->Data.Animated();},
+            [this,CanAnimate]{return !R->Pending() && CanAnimate;})];
+        Box->AddSlot().AutoHeight()[Row({Method(TEXT("search"),TEXT("Поиск")),Method(TEXT("bounded"),TEXT("Раскрытие"))})];
+        Box->AddSlot().AutoHeight()[Row({Method(TEXT("volume"),TEXT("Прижим и снятие")),Method(TEXT("map"),TEXT("Карта размеров"))})];
+    }
+    if (R->Data.FreshOnly())
+        Box->AddSlot().AutoHeight().Padding(0,4)[Text(TEXT("Без кэша   ·   300 шагов усадки"),Hint)];
+    else if (R->Data.Upper() && R->Sim->Cloth.Num())
+    {
+        Box->AddSlot().AutoHeight().Padding(0,4)[Row({
+            Button(TEXT("Из кэша"),[this]{auto O=R->Options;O.Fresh=false;R->Configure(O);},
+                [this]{return !R->Options.Fresh;},Ready),
+            Button(TEXT("С начала"),[this]{auto O=R->Options;O.Fresh=true;R->Configure(O);},
+                [this]{return R->Options.Fresh;},Ready)
+        })];
+    }
+    return Box;
+}
+
+TSharedRef<SWidget> TissuePanel()
+{
+    auto Box=SNew(SVerticalBox);
+    auto Ready=[this]{return !R->Pending();};
+    if (R->Data.Animated())
+    {
+        Box->AddSlot().AutoHeight().Padding(0,7,0,3)[Text(TEXT("Кинематика мягких тканей"),Accent,11)];
+        auto Move=[this,Ready](int32 Kind,FString Title)
+        {
+            return Button(Title,[this,Kind]{auto O=R->Options; O.Kinematics=Kind; R->Configure(O);},
+                [this,Kind]{return R->Options.Kinematics==Kind;},Ready);
+        };
+        Box->AddSlot().AutoHeight()[Row({Move(3,TEXT("Выкл.")),Move(0,TEXT("Полная"))})];
+        Box->AddSlot().AutoHeight()[Row({Move(1,TEXT("Гравитация")),Move(2,TEXT("Инерция"))})];
+        if (R->Current().File.EndsWith(TEXT("_teagan32_L")))
+            Box->AddSlot().AutoHeight()[Button(TEXT("Прямой локоть"),[this]{
+                auto O=R->Options; O.Straight=!O.Straight;
+                if (O.Straight) O.Track=TEXT("combo");
+                R->Configure(O);
+            },[this]{return R->Options.Straight;},Ready)];
+    }
+    if (R->GarmentKey()!=TEXT("bare"))
+    {
+        Box->AddSlot().AutoHeight().Padding(0,7,0,3)[Text(TEXT("Сдавливание тела"),Accent,11)];
+        auto Response=[this,Ready](int32 Kind,FString Title)
+        {
+            return Button(Title,[this,Kind]{auto O=R->Options; O.Response=Kind; R->Configure(O);},
+                [this,Kind]{return R->Options.Response==Kind;},Ready);
+        };
+        Box->AddSlot().AutoHeight()[Row({Response(0,TEXT("Выкл.")),Response(1,TEXT("Сжатие")),Response(2,TEXT("+ объём"))})];
+        if (R->Data.Mode==TEXT("volume"))
+            Box->AddSlot().AutoHeight()[Response(3,TEXT("Возврат объёма по зонам"))];
+        if (R->Data.Static() && R->Options.Response)
+            Box->AddSlot().AutoHeight().Padding(0,3)[Button(TEXT("Глубокая карта тела"),[this]{
+                auto O=R->Options; O.Deep=!O.Deep; R->Configure(O);
+            },[this]{return R->Options.Deep;},Ready)];
+        if (R->Data.Animated() && R->Options.Response && R->Options.Kinematics!=3)
+            Box->AddSlot().AutoHeight().Padding(0,3)[Button(TEXT("Связь прижима с движением"),[this]{
+                auto O=R->Options; O.Coupled=!O.Coupled; R->Configure(O);
+            },[this]{return R->Options.Coupled;},Ready)];
     }
     return Box;
 }
@@ -34,74 +133,19 @@ TSharedRef<SWidget> MapDetails()
     return Box;
 }
 
-TSharedRef<SWidget> OptionsPanel()
-{
-    auto Box=SNew(SVerticalBox);
-    auto CanChange=[this]{return !R->Pending();};
-    if (R->Data.Static())
-    {
-        auto Line=SNew(SHorizontalBox);
-        const TCHAR* Titles[]={TEXT("T1 · сжатие"),TEXT("T2 · рядом"),TEXT("По зоне")};
-        for (int32 J=1;J<=(R->Data.Mode==TEXT("volume")?3:1);++J)
-        {
-            Line->AddSlot().FillWidth(1).Padding(2)[Button(Titles[J-1],
-                [this,J]{auto O=R->Options;O.Response=J;R->Configure(O);},
-                [this,J]{return R->Options.Response==J;},CanChange)];
-        }
-        Box->AddSlot().AutoHeight().Padding(0,4)[Line];
-        Box->AddSlot().AutoHeight()[Button(TEXT("Глубокая карта тела"),[this]{
-            auto O=R->Options; O.Deep=!O.Deep; R->Configure(O);
-        },[this]{return R->Options.Deep;},CanChange)];
-        if (R->Sim->Kind==TEXT("band"))
-            Box->AddSlot().AutoHeight().Padding(0,5)[Text(TEXT("Заданный прижим на плече и талии.\nПосле 330-го шага нагрузка снята."),Hint)];
-    }
-    else if (R->Data.Upper())
-    {
-        if (R->Sim->Cloth.Num())
-        {
-            if (R->Current().File==TEXT("combo_teagan32_L"))
-                Box->AddSlot().AutoHeight().Padding(0,3)[Button(TEXT("Контроль · прямой локоть"),[this]{
-                    auto O=R->Options; O.Straight=!O.Straight; R->Configure(O);
-                },[this]{return R->Options.Straight;},CanChange)];
-            Box->AddSlot().AutoHeight()[Button(TEXT("Связь прижима с движением"),[this]{
-                auto O=R->Options; O.Coupled=!O.Coupled; R->Configure(O);
-            },[this]{return R->Options.Coupled;},CanChange)];
-            Box->AddSlot().AutoHeight().Padding(0,4)[Row({
-                Button(TEXT("Из кэша"),[this]{auto O=R->Options;O.Fresh=false;R->Configure(O);},
-                    [this]{return !R->Options.Fresh;},CanChange),
-                Button(TEXT("С начала"),[this]{auto O=R->Options;O.Fresh=true;R->Configure(O);},
-                    [this]{return R->Options.Fresh;},CanChange)
-            })];
-        }
-        else if (R->Sim->Kind==TEXT("slide"))
-            Box->AddSlot().AutoHeight()[Text(TEXT("Заданный прижим. Для смещения\nвыберите «Сдвиг и стоп»."),Hint)];
-        else
-        {
-            const TCHAR* Modes[]={TEXT("Полное движение"),TEXT("Только гравитация"),TEXT("Только инерция")};
-            for (int32 I=0;I<3;++I)
-                Box->AddSlot().AutoHeight().Padding(0,2)[Button(Modes[I],[this,I]{
-                    auto O=R->Options; O.Kinematics=I; R->Configure(O);
-                },[this,I]{return R->Options.Kinematics==I;},CanChange)];
-            Box->AddSlot().AutoHeight()[Text(TEXT("Свободное движение мягких тканей.\nНулевая величина отклика даёт\nконтроль по скелету."),Hint)];
-        }
-    }
-    return Box;
-}
-
 TSharedRef<SWidget> Views()
 {
     auto Full=Button(TEXT("В полный рост"),[this]{R->Camera(false);});
     auto Hide=Button(TEXT("Скрыть ткань"),[this]{R->HideCloth=!R->HideCloth; R->ShowCloth();},
         [this]{return R->HideCloth;},[this]{return R->Sim->Cloth.Num()>0;});
-    if (R->Data.Mode==TEXT("catalog"))
-        return Row({Full,Button(TEXT("Пояс и низ"),[this]{R->Camera(true);}),Hide});
     return Row({Full,Button(TEXT("Торс"),[this]{R->Aim(0);}),Button(TEXT("Локоть"),[this]{R->Aim(1);}),
-        Button(TEXT("Талия"),[this]{R->Aim(2);}),Hide});
+        Button(TEXT("Талия"),[this]{R->Aim(2);}),Button(TEXT("Пояс и низ"),[this]{R->Camera(true);}),Hide});
 }
 
 FString Measurement() const
 {
     auto& S=*R->Sim;
+    if (R->Data.Mode==TEXT("pose")) return TEXT("Стойка   /   Нет записи движения для этой фигуры");
     if (R->Data.Grid())
         return FString::Printf(TEXT("%s   /   Пик %.1f%% лимита   /   Пересечений %d   /   Контуров %d из 4"),
             S.Placed?TEXT("Старт найден"):TEXT("Нет старта"),S.Ratio*100,S.Hits,S.Rings);

@@ -13,7 +13,7 @@ namespace TRPRoom
 void FRoom::Camera(bool Close)
 {
     Display.View(Close);
-    Display.StudioHeight=Close ? 104 : Sim->Height*1.56;
+    Display.StudioHeight=Close ? 104 : Sim->Height*1.68;
     Model.Center=FVector(0,0,Close ? Sim->Ground-6 : Sim->Height*.5);
 }
 
@@ -69,7 +69,7 @@ bool FRoom::Load(int32 Index,const FParameters& P)
 {
     if (!Data.Pairs.IsValidIndex(Index)) return false;
     auto Use=Options;
-    if (Data.Pairs[Index].File!=TEXT("combo_teagan32_L")) Use.Straight=false;
+    if (!Data.Pairs[Index].File.EndsWith(TEXT("_teagan32_L")) || Track()!=TEXT("combo")) Use.Straight=false;
     auto New=FSimulation::Create(Data,Index,P,Use);
     if (!New)
     {
@@ -77,7 +77,7 @@ bool FRoom::Load(int32 Index,const FParameters& P)
         return false;
     }
     Options=Use;
-    const bool Reframe=!Sim || Sim->Height!=New->Height;
+    const bool Reframe=!Sim || !FMath::IsNearlyEqual(Sim->Height,New->Height,.01f);
     Sim=MoveTemp(New);
     Pair=Index;
     Active=Edit=P;
@@ -87,8 +87,8 @@ bool FRoom::Load(int32 Index,const FParameters& P)
     Clip=INDEX_NONE;
     Settle=Active.SameCloth(FParameters()) ? 0 : 60;
     for (int32 I=Pressure;I<FieldCount;++I) if (P.V[I]!=Fields[I].Default) Settle=60;
-    if (Data.Static() || Data.Grid() || Sim->Kind==TEXT("slide")) Settle=0;
-    Warmup=Options.Fresh && Data.Upper() && Sim->Cloth.Num()?300:0;
+    if (Data.Static() || Data.Still() || Sim->Kind==TEXT("slide")) Settle=0;
+    Warmup=(Data.FreshOnly() || Options.Fresh) && Data.Upper() && Sim->Cloth.Num()?300:0;
     if (Warmup) Settle=0;
     Message.Reset();
     if (Reframe) Camera(false);
@@ -100,7 +100,7 @@ bool FRoom::Load(int32 Index,const FParameters& P)
 
 void FRoom::Adjust(int32 I,float Value)
 {
-    if (Data.Grid() || !FMath::IsFinite(Value)) return;
+    if (Data.Still() || !FMath::IsFinite(Value)) return;
     Edit.V[I]=FMath::Clamp(Value,Fields[I].Min,Fields[I].Max);
     Message.Reset();
     if (I>=Pressure)
@@ -132,7 +132,7 @@ void FRoom::Pause()
 
 void FRoom::Step()
 {
-    if (Failed || Ended || Data.Grid()) return;
+    if (Failed || Ended || Data.Still()) return;
     if (Data.Static() && Clip==INDEX_NONE) Clip=0;
     const bool Warming=Warmup>0;
     const int32 Sample=Warming?301-Warmup:Clip<0?300:Data.Clips[Clip].Start+Frame+1;
@@ -155,6 +155,7 @@ void FRoom::Step()
                 {
                     const int32 Repeat=Clip;
                     if (!Load(Pair,Active)) { Failed=true; return; }
+                    if (Sim->Kind==TEXT("slide")) Warmup=300;
                     Clip=Repeat;
                     Settle=0;
                     return;
@@ -186,8 +187,13 @@ void FRoom::Profile(const FString& Slot,bool Save)
     const FString Path=ProfileDir/(Slot+TEXT(".txt"));
     if (Save)
     {
-        const FString Context=FString::Printf(TEXT("# %s clip=%s frame=%d UE=%s 60Hz 4x4"),
-            *Current().File,Clip<0?TEXT("idle"):*Data.Clips[Clip].Key,Frame,*FEngineVersion::Current().ToString());
+        const FString Context=FString::Printf(
+            TEXT("# %s body=%s garment=%s mode=%s track=%s clip=%s frame=%d UE=%s 60Hz substeps=%d ")
+            TEXT("kinematics=%d response=%d coupled=%d deep=%d fresh=%d straight=%d"),
+            *Current().File,*BodyKey(),*GarmentKey(),*Data.Mode,*Track(),
+            Clip<0?TEXT("idle"):*Data.Clips[Clip].Key,Frame,*FEngineVersion::Current().ToString(),Sim->Substeps,
+            Options.Kinematics,Options.Response,int(Options.Coupled),int(Options.Deep),
+            int(Options.Fresh || Data.FreshOnly()),int(Options.Straight));
         Message=IFileManager::Get().MakeDirectory(*ProfileDir,true) && Active.Write(Path,Context)
             ? TEXT("Параметры сохранены в ")+Slot : TEXT("Ошибка сохранения ")+Slot;
     }
@@ -225,11 +231,27 @@ bool Start(UWorld* World,const FString& Path)
         Room->Labs.Add({Key,Title,{}});
         Found|=Key==Mode;
     }
-    if (!Found || !Room->Switch(Mode)) return false;
+    if (!Found || !Room->IndexResources() || !Room->Switch(Mode)) return false;
     if (FParse::Value(FCommandLine::Get(),TEXT("TRPPair="),Requested))
     {
         const int32 I=Room->Data.Pairs.IndexOfByPredicate([&](const FPair& P){return P.File==Requested;});
         if (!Room->Load(I,Room->Active)) return false;
+    }
+    FString Figure=Room->BodyKey(),Item=Room->GarmentKey(),Motion;
+    const bool HasFigure=FParse::Value(FCommandLine::Get(),TEXT("TRPBody="),Figure);
+    const bool HasItem=FParse::Value(FCommandLine::Get(),TEXT("TRPGarment="),Item);
+    if ((HasFigure || HasItem) && !Room->Choose(Figure,Item)) return false;
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPAnimation="),Motion))
+    {
+        bool Started=false;
+        for (const auto& Move:Room->Moves())
+        {
+            if (Move.Track+TEXT(".")+Room->Source(Move.Track)->Clips[Move.Index].Key!=Motion) continue;
+            Room->PlayFrom(Move);
+            Started=Room->Track()==Move.Track && Room->Clip==Move.Index;
+            break;
+        }
+        if (!Started) return false;
     }
     Room->Refresh=false;
     Widget=Panel(*Room);
@@ -254,6 +276,18 @@ void Tick(UWorld* World,float Seconds)
     }
     Room->Display.UpdateCamera(World,Room->Model);
     UpdateTiming(*Room);
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPDrapeCheck")))
+    {
+        const bool Ok=Room->CheckDrape();
+        FPlatformMisc::RequestExitWithStatus(false,Ok?0:1);
+        return;
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPWardrobeCheck")))
+    {
+        const bool Ok=Room->CheckWardrobe();
+        FPlatformMisc::RequestExitWithStatus(false,Ok?0:1);
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("TRPStageCheck")))
     {
         const bool Ok=Room->CheckStage8();
@@ -272,10 +306,24 @@ void Tick(UWorld* World,float Seconds)
     if (FParse::Value(FCommandLine::Get(),TEXT("TRPRoomPreview="),Preview))
     {
         static int32 Index=0;
+        int32 ToFrame=0;
+        if (FParse::Value(FCommandLine::Get(),TEXT("TRPPreviewFrame="),ToFrame))
+        {
+            if (!Room->Data.Clips.IsValidIndex(Room->Clip) || ToFrame<0 ||
+                ToFrame>=Room->Data.Clips[Room->Clip].End-Room->Data.Clips[Room->Clip].Start || Room->Failed)
+            {
+                UE_LOG(LogTemp,Error,TEXT("TRP_PREVIEW_BAD_FRAME"));
+                FPlatformMisc::RequestExitWithStatus(false,1);
+                return;
+            }
+            if (Room->Warmup || Room->Frame<ToFrame) {Room->Step(); return;}
+            Room->Paused=true;
+        }
         ++Index;
         if (Index==12 || Index==23)
             FScreenshotRequest::RequestScreenshot(Preview/(Index==12?TEXT("full.png"):TEXT("detail.png")),true,false);
-        if (Index==16 && Room->Data.Mode==TEXT("catalog"))
+        if (Index==16 && ToFrame>0) Room->Aim(0);
+        else if (Index==16 && Room->Data.Mode==TEXT("catalog"))
         {
             Room->Camera(true);
             Room->Adjust(Weft,250.f);
