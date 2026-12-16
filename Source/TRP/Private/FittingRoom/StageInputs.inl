@@ -75,7 +75,7 @@ bool PrepareStage(const FCatalog& Catalog,const FString& Path,const FString& Ava
     if (!(Rest.Load(Path+TEXT(".start")) && Rest.Read(&Pins,1) && Pins>0 && Pins<N &&
         Rest.Take(Ids,Pins) && Rest.Take(Targets,Pins*Tissue.Data.Steps) &&
         Rest.Take(Cloth,N) && Rest.Take(Depth,B) && Rest.Take(Body,B) && Rest.Offset==Rest.Data.Num())) return false;
-    if (Track!=TEXT("catalog") && !BindWaist()) return false;
+    if ((Track!=TEXT("catalog") || FPaths::GetCleanFilename(Path).StartsWith(TEXT("basic_"))) && !BindWaist()) return false;
     return true;
 }
 

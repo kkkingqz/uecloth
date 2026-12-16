@@ -115,16 +115,20 @@ class Oscillation:
 
     @classmethod
     def launch(cls, directory, params, env, log):
-        inputs = cls.inputs()
         if set(params) != set(cls.axes) or any(params[k] not in v for k, v in cls.axes.items()):
             raise ValueError("invalid oscillation parameters")
+        return cls.editor(directory, env, log, [
+                "-TRPOscillationCheck", f"-TRPOscillationTrial={params['profile']}",
+                f"-TRPOscillationFigure={params['figure']}", f"-TRPOscillationCsv={directory}/motion.csv"])
+
+    @classmethod
+    def editor(cls, directory, env, log, flags):
+        inputs = cls.inputs()
         args = [str(inputs["editor"]), str(inputs["project"]), "-game", "-nullrhi", "-nosound",
                 "-unattended", "-nosplash", "-nop4", "-NoCrashDialog", "-stdout", "-FullStdOutLogOutput",
                 "-NoLogTimes", "-NoZenAutoLaunch", "-ddc=(Local)", f"-abslog={directory}/editor.log",
                 "-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False",
-                f"-LocalDataCachePath={ROOT}/DerivedDataCache", f"-TRPFittingRoom={cls.room}",
-                "-TRPOscillationCheck", f"-TRPOscillationTrial={params['profile']}",
-                f"-TRPOscillationFigure={params['figure']}", f"-TRPOscillationCsv={directory}/motion.csv"]
+                f"-LocalDataCachePath={ROOT}/DerivedDataCache", f"-TRPFittingRoom={cls.room}"] + flags
         env["UE_ROOT"] = str(inputs["editor"].parents[3])
         (directory / "argv.txt").write_text("\n".join(args) + "\n")
         return subprocess.Popen(["bash", "-c", 'source Automation/ue-env.sh && exec "$@"', "ue", *args],
@@ -165,4 +169,58 @@ class Oscillation:
         return metrics
 
 
-BENCHES = {bench.name: bench for bench in (Waist, Oscillation)}
+class HemTransfer(Oscillation):
+    name = "teagan_hem"
+    axes = {"shirt": ("teagan32", "teagan34"), "k": (20, 100, 1000), "mu100": (5, 80), "support": (0, 2)}
+    description = (
+        "UE Chaos, неподвижная Anny A. Кофта из сохранённой позы. K — основа и уток, косая 0,4 K. "
+        "Трение mu100/100. Опора 0 жёсткая, 2 сжатие и возврат объёма. Каждый ID — две записи с весом, "
+        "контроль с неподвижным захватом и подъём полосы спинки под плечами по Z ступенями 50/100/200/300 мм "
+        "последовательно за 60 кадров с удержанием 30, шаг 1/60 с. r50..r300 — сдвиг центра заднего края "
+        "в мм за вычетом контроля, m — середины спинки, f — переднего края, средние последних 15 кадров. "
+        "p — средний p95 удлинения рёбер всей вещи относительно выкройки в процентах при тяге, "
+        "x — максимум удлинения на ступени в процентах. 2/10/30/60% только ориентиры, жёсткого предела нет. "
+        "drift — смещение заднего края в конце контроля, мм. Это принудительная тяга, наклон и проколы не измеряются."
+    )
+
+    @classmethod
+    def inputs(cls):
+        return Oscillation.inputs()
+
+    @classmethod
+    def launch(cls, directory, params, env, log):
+        if set(params) != set(cls.axes) or any(params[k] not in v for k, v in cls.axes.items()):
+            raise ValueError("invalid hem parameters")
+        return cls.editor(directory, env, log, [
+            "-TRPHemCheck", f"-TRPHemCsv={directory}/hem.csv", f"-TRPHemShirt={params['shirt']}",
+            f"-TRPHemK={params['k']}", f"-TRPHemMu={params['mu100']}", f"-TRPHemSupport={params['support']}"])
+
+    @staticmethod
+    def collect(directory, params):
+        text = (directory / "run.log").read_text(errors="replace")
+        marker = "TRP_HEM_COMPLETE {shirt} {k} {mu100} {support}".format(**params)
+        if (marker not in text or "LogExit: Exiting." not in text or
+                any(x in text for x in (": Error:", "Fatal error:", "Critical error:", "Ensure condition failed:"))):
+            raise ValueError("editor_log")
+        with (directory / "hem.csv").open() as f:
+            rows = [{k: float(v) for k, v in r.items()} for r in csv.DictReader(f)]
+        if len(rows) != 840:
+            raise ValueError("step_count")
+        for i, row in enumerate(rows):
+            if (row["pull"] != i//420 or row["frame"] != i%420 or not all(map(math.isfinite, row.values()))
+                    or (i < 480 and row["input_mm"] != 0)):
+                raise ValueError("bad_measurement")
+        result = {"drift": statistics.fmean(r["rear_mm"] for r in rows[405:420])}
+        for n, lift in enumerate((50, 100, 200, 300)):
+            end = 150 + 90*n
+            fixed, moving = rows[end-15:end], rows[end+405:end+420]
+            if any(r["input_mm"] != lift for r in moving):
+                raise ValueError("wrong_lift")
+            for k in ("rear_mm", "mid_mm", "front_mm"):
+                result[k[0]+str(lift)] = statistics.fmean(a[k]-b[k] for a,b in zip(moving, fixed))
+            result["p"+str(lift)] = statistics.fmean(r["p95_pct"] for r in moving)
+            result["x"+str(lift)] = max(r["max_pct"] for r in rows[end+330:end+420])
+        return {k: round(v, 3) for k, v in result.items()}
+
+
+BENCHES = {bench.name: bench for bench in (Waist, Oscillation, HemTransfer)}

@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 import sessions as s
-from session_benches import Oscillation, Waist
+from session_benches import HemTransfer, Oscillation, Waist
 
 SECRET = "offline-only-test-token"
 
@@ -42,6 +42,24 @@ def reply(ids, cost=0.01):
 
 
 class Checks(unittest.TestCase):
+    def test_controlled_pull(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            params = dict(shirt="teagan32", k=100, mu100=5, support=2)
+            (folder/"run.log").write_text("TRP_HEM_COMPLETE teagan32 100 5 2\nLogExit: Exiting.")
+            csv = folder/"hem.csv"
+            with csv.open("w") as f:
+                print("pull,frame,input_mm,rear_mm,mid_mm,front_mm,p95_pct,max_pct,depth_mm", file=f)
+                for arm in (0, 1):
+                    for t in range(420):
+                        x = arm * [0, 50, 100, 200, 300][(t+30)//90]
+                        print(arm, t, x, x-10, x, 0, 6, 23, 4, sep=",", file=f)
+            result = HemTransfer.collect(folder, params)
+            self.assertEqual((result["drift"], result["r300"], result["p50"]), (-10, 300, 6))
+            csv.write_text(csv.read_text().replace("1,419,300", "1,419,200"))
+            with self.assertRaisesRegex(ValueError, "wrong_lift"):
+                HemTransfer.collect(folder, params)
+
     def setUp(self):
         stack = contextlib.ExitStack()
         self.addCleanup(stack.close)

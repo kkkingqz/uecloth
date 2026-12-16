@@ -16,6 +16,7 @@ struct FOptions
     int32 Response=2, Material=1;
     bool Deep=false, Coupled=true, Fresh=false, Straight=false;
     int32 Kinematics=0;
+    bool PullBack=false;
     FString Track;
 };
 struct FCatalog
@@ -124,6 +125,8 @@ struct FRoom
     static constexpr float Levels[]={.035f,1.f,2.5f,5.f};
     void Strength(int32 Level);
     bool CheckOscillation();
+    bool CheckHem();
+    bool CheckBasics();
     void Play(int32 Index);
     void Pause();
     void Step();

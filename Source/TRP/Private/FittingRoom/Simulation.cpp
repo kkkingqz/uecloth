@@ -1,3 +1,4 @@
+#include "Misc/FileHelper.h"
 #include "Room.h"
 #include "TissueOscillator.h"
 #include "Garment/PatternCloth.h"
@@ -97,6 +98,18 @@ struct FChaosFit final : FSimulation
         for (uint32 I:In.BodyFaces) if (I>=uint32(B)) return false;
         for (uint32 I:L.Indices) if (I>=uint32(N)) return false;
         if (!PrepareStage(Catalog,Path,Avatar,N,B)) return false;
+        if (Options.PullBack)
+        {
+            if (Pins || Cloth.Num()!=N) return false;
+            for (int32 I=0;I<N;++I)
+            {
+                const auto X=In.Cloth[I];
+                if (X.Y>2 && FMath::Abs(X.X)<11 && FMath::Abs(X.Z-52)<1.2f) Ids.Add(I);
+            }
+            Pins=Ids.Num();
+            if (Pins<4) return false;
+            for (int32 I:Ids) Targets.Add(In.Cloth[I]);
+        }
         for (auto X:Velocity) if (X.ContainsNaN()) return false;
         for (auto X:Targets) if (X.ContainsNaN()) return false;
         for (auto X:Cloth) if (X.ContainsNaN()) return false;
@@ -255,7 +268,7 @@ struct FChaosFit final : FSimulation
             return true;
         }
         for (int32 J=0;J<Pins;++J)
-            Y[Ids[J]]=Waist.Num()?WaistTarget(J):Targets[Pins*Sample+J];
+            Y[Ids[J]]=Waist.Num()?WaistTarget(J):Targets[Options.PullBack?J:Pins*Sample+J];
         for (int32 I=N;I<Y.Num();++I) if (Y[I].ContainsNaN()) return false;
         Solver->Update(1.f/60);
         if (Solver->GetNumUsedIterations()!=4 || Solver->GetNumUsedSubsteps()!=Substeps) return false;
@@ -282,6 +295,7 @@ struct FChaosFit final : FSimulation
 };
 
 #include "OscillationCheck.inl"
+#include "GarmentChecks.inl"
 
 TUniquePtr<FSimulation> FSimulation::Create(const FCatalog& Data,int32 Index,const FParameters& P,FOptions Settings)
 {

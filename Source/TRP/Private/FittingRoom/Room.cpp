@@ -295,6 +295,12 @@ void Tick(UWorld* World,float Seconds)
     }
     Room->Display.UpdateCamera(World,Room->Model);
     UpdateTiming(*Room);
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPHemCheck")) || FParse::Param(FCommandLine::Get(),TEXT("TRPBasicsCheck")))
+    {
+        const bool Ok=FParse::Param(FCommandLine::Get(),TEXT("TRPHemCheck"))?Room->CheckHem():Room->CheckBasics();
+        FPlatformMisc::RequestExitWithStatus(false,Ok?0:1);
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("TRPOscillationCheck")))
     {
         const bool Ok=Room->CheckOscillation();
