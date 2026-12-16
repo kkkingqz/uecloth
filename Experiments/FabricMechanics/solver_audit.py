@@ -24,13 +24,14 @@ def vector_length(x):
 
 def check_schedule(steps, cfg):
     sub, it = cfg['sub'], cfg['iterations']
-    np.testing.assert_array_equal(steps['frame'], np.arange(1,361))
+    hz = cfg.get('clock', {}).get('hz', 60)
+    np.testing.assert_array_equal(steps['frame'], np.arange(1,6*hz+1))
     for key, expected in [('substeps',sub),('iterations',sub*it),('post_calls',sub*it),
                           ('refresh',sub),('inside_passes',12 if cfg.get('probe')==5 else 0),
                           ('post_passes',cfg['passes'])]:
         np.testing.assert_equal(steps[key], expected, err_msg=key)
     for field in ('dt_min','dt_max','elapsed'):
-        np.testing.assert_allclose(steps[field],1/(60 if field=='elapsed' else 60*sub),rtol=1e-6)
+        np.testing.assert_allclose(steps[field],1/(hz if field=='elapsed' else hz*sub),rtol=1e-6)
     np.testing.assert_equal(steps['body_max'].max()>0, bool(cfg['ring']))
 
 
@@ -45,10 +46,10 @@ def check_steps(steps, cfg, drive, free_mass):
     np.testing.assert_allclose(steps['force_Ns'],weight+(impulse if distributed else 0),atol=1e-10,rtol=1e-5)
 
 
-def snapshot(table):
+def snapshot(table, last=360):
     start = table[table['frame']==1]
     assert len(start)>0 and len(table)==3*len(start)
-    for f in (75,360):
+    for f in (75,last):
         other = table[table['frame']==f]
         for key in table.dtype.names[1:]:
             np.testing.assert_array_equal(start[key],other[key],err_msg=key)
@@ -81,8 +82,8 @@ def read_constraints(file, rep, rest3d=False):
     per_node = np.bincount(tri.ravel(),weights=np.repeat(area3*density/30000,3))
     np.testing.assert_allclose(mass['mass_kg'],np.maximum(per_node,state['MinPerParticleMass']),rtol=4e-6)
     springs = snapshot(np.genfromtxt(prefix+'.springs.csv',delimiter=',',names=True,
-                                     dtype=None,encoding='utf8'))
-    bend = snapshot(numeric(prefix+'.bending.csv'))
+                                     dtype=None,encoding='utf8'), len(steps))
+    bend = snapshot(numeric(prefix+'.bending.csv'), len(steps))
     np.testing.assert_equal(springs['mapped'],0)
     axes = ['warp','weft','bias']
     k = np.array([cfg['warp'],100,40])*cfg['multiplier']
@@ -95,8 +96,11 @@ def read_constraints(file, rep, rest3d=False):
     np.testing.assert_allclose(springs['damping'],.1,rtol=1e-6)
     edges = np.count_nonzero(springs['kind']=='edge')
     # Constraints joining two pinned points are omitted.
-    strip_edges = 212 if cfg.get('metric',{}).get('corner') else 208
-    assert (edges,len(springs)-edges,len(bend)) == ((608,384,544) if cfg['ring'] else (strip_edges,128,172))
+    nx = cfg.get('cells', 4)
+    ny = nx*4
+    strip_edges = 3*nx*ny + ny + (nx if cfg.get('metric',{}).get('corner') else 0)
+    expected = (608,384,544) if cfg['ring'] else (strip_edges,2*nx*ny,3*nx*ny-nx-ny)
+    assert (edges,len(springs)-edges,len(bend)) == expected
     fit = (1000**cfg['bend']-1)/999
     exponent = 120*steps['dt_min'][0]/cfg['iterations']
     for key in ('stiffness','buckling'):

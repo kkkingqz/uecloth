@@ -92,8 +92,15 @@ static bool Trial(const FString& Path)
     TRPGarment::FMaterial Material;
     *File<<N<<T<<B<<F<<Steps<<Sub<<Iter<<Passes<<Repeat;
     *File<<Gravity<<Cap<<Material.Warp<<Material.Weft<<Material.Bias<<Material.Bend;
+    const bool bConvergence=FParse::Param(FCommandLine::Get(),TEXT("TRPFabricConvergence"));
+    if (bConvergence)
+    {
+        if ((Steps!=180 && Steps!=360 && Steps!=720) || (Repeat!=1 && Repeat!=3) ||
+            B || F || Passes || Iter<1 || Iter>32 || Sub<2 || Sub>64) return false;
+    }
+    else if (Steps!=360 || Repeat!=3) return false;
     if (File->IsError() || N<=0 || N>1024 || T<=0 || T>2048 || B<0 || B>1024 || F<0 || F>2048 ||
-        Steps!=360 || Repeat!=3 || (Passes!=0 && Passes!=12)) return false;
+        (Passes!=0 && Passes!=12)) return false;
     FGeometry In;
     TRPGarment::TMesh<FPattern> Mesh;
     auto& L=Mesh.L;
@@ -117,7 +124,8 @@ static bool Trial(const FString& Path)
     if (!File->AtEnd() && B>0) Read(*File,BodyTrack,B*Steps);
     if (File->IsError() || !File->AtEnd() || ProbeMode<0 || ProbeMode>5) return false;
     if (ProbeMode==5 && Sub>12) return false;
-    if (ProbeMode && ((Sub<2 || Sub>16) || Iter!=4 || (ProbeMode>=2 && Passes))) return false;
+    if (bConvergence && ProbeMode!=1) return false;
+    if (!bConvergence && ProbeMode && ((Sub<2 || Sub>16) || Iter!=4 || (ProbeMode>=2 && Passes))) return false;
     for (uint32 J:In.BodyFaces) if (J>=uint32(B)) return false;
     for (uint32 J:L.Indices) if (J>=uint32(N)) return false;
     const double Start=FPlatformTime::Seconds();
@@ -179,9 +187,21 @@ static bool Trial(const FString& Path)
         // Use the requested step count also between and beyond the garment presets.
         if (Sub!=2 && Sub!=4 && Sub!=8 &&
             Config.GetProperties(0).SetValue(FName(TEXT("NumSubsteps")),Sub)==INDEX_NONE) return false;
+        if (bConvergence)
+        {
+            // In this editor process only, use the same iteration count for
+            // FEvolution and for mapping PBD bending stiffness at all frame rates.
+            auto* Fixed=IConsoleManager::Get().FindConsoleVariable(TEXT("p.ChaosCloth.Solver.DisableTimeDependentNumIterations"));
+            auto& Props=Config.GetProperties(0);
+            if (!Fixed || !Fixed->GetInt() ||
+                Props.SetValue(FName(TEXT("NumIterations")),Iter)==INDEX_NONE ||
+                Props.SetValue(FName(TEXT("MaxNumIterations")),Iter)==INDEX_NONE) return false;
+        }
         FSubstepProbe Probe;
         FSolverAudit Audit;
         const bool bAudit=FParse::Param(FCommandLine::Get(),TEXT("TRPFabricAudit"));
+        if (bConvergence && !bAudit) return false;
+        Audit.TotalFrames=Steps;
         if (!Probe.Timing.Configure(Path,Config,ProbeMode)) return false;
         Chaos::FClothingSimulationCloth Cloth(&Config,&Mesh,TArray<Chaos::FClothingSimulationCollider*>(),0);
         Chaos::FClothingSimulationSolver Solver(&Config,false);
@@ -218,7 +238,7 @@ static bool Trial(const FString& Path)
         Out->Serialize(Inv.GetData(),N*sizeof(float));
         TArray<V> Before;
         Before.SetNumUninitialized(N);
-        constexpr float Dt=1.f/60;
+        const float Dt=6.f/Steps;
         int32 FrameIndex=0;
         for (auto Input:Drive)
         {
@@ -261,7 +281,7 @@ static bool Trial(const FString& Path)
                 for (int32 J=N;J<N+B;++J)
                     if (X[J].ContainsNaN() || (X[J]-L.Positions[J]).Size()>.001f) return false;
             if (bAudit) Audit.End(Probe.LimitPasses,Passes);
-            if (Stages && !Probe.Save(*Stages,Dt,Before.GetData())) return false;
+            if (Stages && !Probe.Save(*Stages,Dt,Before.GetData(),bConvergence)) return false;
             *Out<<SolveMs<<ExtraMs;
             Out->Serialize(Before.GetData(),N*sizeof(V));
             Out->Serialize(X.GetData(),N*sizeof(V));

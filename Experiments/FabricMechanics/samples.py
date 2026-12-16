@@ -68,9 +68,14 @@ def check_grip(x, tri, uv, limits, weights, drive, cap):
 def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100, seam=False,
            fine=False, ramp=45, sub=2, iterations=4, bend=.25, gravity=False, lift=False,
            cantilever=False, conflict=False, ring=0, grip=False, passes=0, probe=0, allowance=3.2,
-           reproduce_invalid_grip=False, cells=None, turn=None, metric=None):
+           reproduce_invalid_grip=False, cells=None, turn=None, metric=None, clock=None):
     config = {k: v for k, v in locals().items() if k != 'folder'}
     del config['reproduce_invalid_grip']
+    steps, repeats = 360, 3
+    if clock is None:
+        del config['clock']
+    else:
+        steps, repeats = 6*clock['hz'], clock['repeats']
     if metric is None:
         del config['metric']
     if cells is None:
@@ -93,6 +98,8 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
     if cells is not None:
         # Keep the plane and its 10 mm grid off spatial hash boundaries.
         config['translation_cm'] = [.171875, .3125, .21875]
+        if clock and clock.get('control') in ('center', 'center_stiff'):
+            config['translation_cm'][2] += 12
         x += config['translation_cm']
     if sub == 'auto':
         # Shortest pattern edge in the regular right-triangle grids, in cm.
@@ -111,8 +118,13 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
     if not ring or grip:
         limits[:columns*(2 if cantilever else 1)] = 0
     phase = np.arange(360) % 180 + 1
+    if clock:
+        # Sample the same force envelope at native or shared 30 Hz, then hold it.
+        hz, rate = clock['hz'], clock['drive_hz']
+        assert hz % rate == 0 and cells and not turn
+        phase = (np.arange(steps)//(hz//rate) % (3*rate) + 1)*(60/rate)
     envelope = np.clip(np.minimum(phase/ramp, (120-phase)/45), 0, 1)
-    drive = np.zeros((360, 2))
+    drive = np.zeros((steps, 2))
     if turn:
         assert grip and gravity and not lift and turn in ('smooth', 'sharp')
         weights[:columns] = 1
@@ -140,8 +152,8 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
         check_grip(x, tri, uv, limits, weights, drive, cap)
     file = folder / (name+'.sample')
     with file.open('xb') as stream:
-        stream.write(struct.pack('<9i6f', len(x), len(tri), len(body), len(faces), 360, sub,
-                                 iterations, passes, 3, -981 if gravity else 0, cap,
+        stream.write(struct.pack('<9i6f', len(x), len(tri), len(body), len(faces), steps, sub,
+                                 iterations, passes, repeats, -981 if gravity else 0, cap,
                                  warp*multiplier, 100*multiplier, 40*multiplier, bend))
         for array in [x, tri, uv, limits, weights, body, faces, drive]:
             np.asarray(array, dtype='<u4' if array is tri or array is faces else '<f4').tofile(stream)
@@ -152,6 +164,10 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
 
 def prepare(folder, series):
     check()
+    if series == 'convergence':
+        from convergence_inputs import prepare as convergence
+        convergence(folder, sample)
+        return
     if series == 'rest':
         from rest_inputs import prepare as rest
         rest(folder, sample)

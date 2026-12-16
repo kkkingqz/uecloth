@@ -126,11 +126,15 @@ struct FSubstepProbe
         Force=Load;
     }
 
-    bool Save(FArchive& File,float Dt,const V* Result)
+    bool Save(FArchive& File,float Dt,const V* Result,bool EndOnly)
     {
         if (Forces!=Sub || Calls!=Sub*Iter || !FMath::IsNearlyEqual(Elapsed,Dt,1.e-7f)) return false;
         if (FMemory::Memcmp(Result,Stages.GetData()+Stages.Num()-N,N*sizeof(V))!=0) return false;
-        File.Serialize(Stages.GetData(),Stages.Num()*sizeof(V));
+        if (EndOnly)
+        {
+            for (int32 K=0;K<Sub;++K) File.Serialize(Stages.GetData()+(3*K+2)*N,N*sizeof(V));
+        }
+        else File.Serialize(Stages.GetData(),Stages.Num()*sizeof(V));
         return !File.IsError();
     }
 };

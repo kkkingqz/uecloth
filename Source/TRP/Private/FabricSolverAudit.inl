@@ -26,7 +26,7 @@ struct FSolverAudit
 {
     using FParticles=Chaos::Softs::FSolverParticlesRange;
     const Chaos::FClothConstraints* C=nullptr;
-    int32 N=0,Frame=0,Forces=0,Iterations=0,PostCalls=0,Refresh=0,DynamicMax=0,BodyMax=0;
+    int32 TotalFrames=360,N=0,Frame=0,Forces=0,Iterations=0,PostCalls=0,Refresh=0,DynamicMax=0,BodyMax=0;
     float MinDt=0,MaxDt=0;
     double Time=0,DeltaMomentum=0,ForceImpulse=0;
     FString Info,Steps,Mass,Springs,Bends;
@@ -114,9 +114,12 @@ struct FSolverAudit
              TEXT("XPBDAnisoSpringStiffnessBias"),TEXT("XPBDAnisoSpringWarpScale"),TEXT("XPBDAnisoSpringWeftScale"),
              TEXT("BendingElementStiffness"),TEXT("FlatnessRatio"),TEXT("DampingCoefficient"),TEXT("MassValue"),TEXT("MinPerParticleMass")})
             Value(Key,Props.GetWeightedFloatValue(FName(Key),-1.f).X);
+        for (const TCHAR* Key:{TEXT("NumIterations"),TEXT("MaxNumIterations"),TEXT("NumSubsteps")})
+            Value(Key,Props.GetValue<int32>(FName(Key),-1));
         Value(TEXT("MassMode"),Props.GetValue<int32>(FName(TEXT("MassMode")),-1));
         Value(TEXT("RestAngleType"),Props.GetValue<int32>(FName(TEXT("RestAngleType")),0));
-        for (const TCHAR* Key:{TEXT("p.Chaos.XPBDSpring.SplitDamping"),TEXT("p.Chaos.XPBDSpring.ISPC"),
+        for (const TCHAR* Key:{TEXT("p.ChaosCloth.Solver.DisableTimeDependentNumIterations"),
+                               TEXT("p.Chaos.XPBDSpring.SplitDamping"),TEXT("p.Chaos.XPBDSpring.ISPC"),
                                TEXT("p.Chaos.XPBDSpring.ParallelConstraintCount")})
             if (const auto* Var=IConsoleManager::Get().FindConsoleVariable(Key)) Value(Key,Var->GetInt());
         Value(TEXT("rest3d"),Props.GetValue<bool>(FName(TEXT("XPBDAnisoSpringUse3dRestLengths")),true));
@@ -154,7 +157,7 @@ struct FSolverAudit
         };
         Rules[0]=[this,Fn=MoveTemp(Rules[0])](FParticles& P,float Dt)
         {
-            if (!Iterations && (Frame==1 || Frame==75 || Frame==360)) Sample(P);
+            if (!Iterations && (Frame==1 || Frame==75 || Frame==TotalFrames)) Sample(P);
             ++Iterations;
             Fn(P,Dt);
         };
@@ -193,7 +196,7 @@ struct FSolverAudit
         {
             return FFileHelper::SaveStringToFile(Rows,*(Prefix+Ext),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
         };
-        return Frame==360 && Write(TEXT(".config.csv"),Info) && Write(TEXT(".steps.csv"),Steps) &&
+        return Frame==TotalFrames && Write(TEXT(".config.csv"),Info) && Write(TEXT(".steps.csv"),Steps) &&
                Write(TEXT(".mass.csv"),Mass) && Write(TEXT(".springs.csv"),Springs) && Write(TEXT(".bending.csv"),Bends);
     }
 };

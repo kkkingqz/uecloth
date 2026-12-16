@@ -25,7 +25,9 @@ def read(file, repeat):
         if cfg.get('track'):
             assert len(f.read(12*b*steps)) == 12*b*steps
         assert not f.read(1)
-    assert (steps, sub, it, passes, reps) == (360, cfg['sub'], cfg['iterations'], cfg['passes'], 3)
+    clock = cfg.get('clock', dict(hz=60, repeats=3))
+    assert (steps, reps) == (6*clock['hz'], clock['repeats'])
+    assert (sub, it, passes) == (cfg['sub'], cfg['iterations'], cfg['passes'])
     assert abs(cfg['cap'] - cap) < 1e-7
     raw = np.fromfile(str(file)+f'.{repeat}.raw', '<f4')
     assert np.isfinite(raw).all()
