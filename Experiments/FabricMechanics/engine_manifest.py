@@ -20,6 +20,9 @@ def describe(root):
              chaos/'Private/Chaos/XPBDAnisotropicSpringConstraints.cpp',
              chaos/'Private/Chaos/PBDAxialSpringConstraintsBase.cpp',
              chaos/'Private/Chaos/PBDCollisionSpringConstraintsBase.cpp',
+             chaos/'Public/Chaos/PBDBendingConstraintsBase.h',
+             chaos/'Private/Chaos/PBDBendingConstraintsBase.cpp',
+             chaos/'Private/Chaos/PBDBendingConstraints.cpp',
              chaos/'Public/Chaos/SoftsSpring.h', chaos/'Public/Chaos/PBDStiffness.h',
              chaos/'Public/Chaos/XPBDAnisotropicSpringConstraints.h']
     commit = None

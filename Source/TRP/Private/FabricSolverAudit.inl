@@ -27,6 +27,7 @@ struct FSolverAudit
     using FParticles=Chaos::Softs::FSolverParticlesRange;
     const Chaos::FClothConstraints* C=nullptr;
     bool bRail=false,bPlanar=false;
+    int32 Fixture=-1;
     int32 TotalFrames=360,N=0,Frame=0,Forces=0,Iterations=0,PostCalls=0,Refresh=0,DynamicMax=0,BodyMax=0;
     float MinDt=0,MaxDt=0;
     double Time=0,DeltaMomentum=0,ForceImpulse=0;
@@ -107,6 +108,13 @@ struct FSolverAudit
         if (Force.IsEmpty() || Rules.IsEmpty() || Post.IsEmpty()) return false;
         Info=TEXT("key,value\n");
         Steps=TEXT("frame,substeps,iterations,post_calls,refresh,dt_min,dt_max,elapsed,delta_Ns,force_Ns,dynamic_max,body_max,inside_passes,post_passes\n");
+        if (Fixture>=0)
+        {
+            Steps.RemoveFromEnd(TEXT("\n"));
+            Steps+=TEXT(",buckled\n");
+            Value(TEXT("Fixture"),Fixture);
+            Value(TEXT("BucklingRatio"),Config.GetProperties(0).GetWeightedFloatValue(FName(TEXT("BucklingRatio")),-1.f).X);
+        }
         Mass=TEXT("particle,mass_kg,inv_mass\n");
         Springs=TEXT("frame,kind,i,j,k,bary,rest_cm,warp,weft,bias,damping,warp_mix,weft_mix,bias_mix,stiffness,mapped\n");
         Bends=TEXT("frame,i,j,k,l,rest_rad,stiffness,buckling\n");
@@ -160,6 +168,7 @@ struct FSolverAudit
                 const auto& A=P.GetAcceleration()[J];
                 ForceImpulse+=double(bRail ? A.X : -A.Z)*Dt*P.GetM()[J]/100.;
             }
+            if (Fixture>=0 && Frame==1 && Forces==1) Value(TEXT("FirstForceN"),ForceImpulse/Dt);
         };
         Rules[0]=[this,Fn=MoveTemp(Rules[0])](FParticles& P,float Dt)
         {
@@ -195,6 +204,13 @@ struct FSolverAudit
     {
         Steps+=FString::Printf(TEXT("%d,%d,%d,%d,%d,%.12g,%.12g,%.12g,%.12g,%.12g,%d,%d,%d,%d\n"),
             Frame,Forces,Iterations,PostCalls,Refresh,MinDt,MaxDt,Time,DeltaMomentum,ForceImpulse,DynamicMax,BodyMax,Inside,Outside);
+        if (Fixture>=0)
+        {
+            int32 Count=0;
+            for (bool Flag:C->GetBendingElementConstraints()->GetIsBuckled()) Count+=int32(Flag);
+            Steps.RemoveFromEnd(TEXT("\n"));
+            Steps+=FString::Printf(TEXT(",%d\n"),Count);
+        }
     }
     bool Save(const FString& Prefix) const
     {

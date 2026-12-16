@@ -18,6 +18,25 @@ struct FSubstepProbe
     // of the panel and all non-fixture experiments use stock constraints.
     TConstArrayView<V> Rail;
     bool bPlanar=false;
+    // 01.5 only. Ideal frictionless boundaries, projected on vertices.
+    // Mode 1 twists the pinned edge in Trial. 2 and 3 use these bounds.
+    int32 Fixture=0;
+    V Origin=V::ZeroVector;
+    void Confine(FParticles& P) const
+    {
+        for (int32 J=0;J<N;++J) if (P.InvM(J)>0)
+        {
+            auto& X=P.P(J);
+            if (Fixture==2) X.Y=FMath::Clamp(X.Y,Origin.Y-2.5f,Origin.Y+2.5f);
+            else
+            {
+                const V Center(X.X,Origin.Y+12.f,Origin.Z-4.f);
+                V R=X-Center;
+                if (R.SizeSquared()<16.f)
+                    X=Center+4.f*(R.Normalize()?R:V(0,0,1));
+            }
+        }
+    }
 
     bool SetRail(TConstArrayView<V> Start,TConstArrayView<float> Inv)
     {
@@ -151,6 +170,7 @@ struct FSubstepProbe
                 ApplyContact();
             }
             if (!Rail.IsEmpty()) Slide(Particles);
+            if (Fixture>=2) Confine(Particles);
             if (Record) for (int32 J=0;J<N;++J) Frame[2*N+J]=Particles.P(J);
         };
         return true;

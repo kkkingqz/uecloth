@@ -174,6 +174,17 @@ static bool Trial(const FString& Path)
         *Selection<<Metric3D<<Flatten;
         if (Selection->IsError() || (Metric3D!=0 && Metric3D!=1) || (Flatten!=0 && Flatten!=1)) return false;
     }
+    const bool bBending=FParse::Param(FCommandLine::Get(),TEXT("TRPFabricBending"));
+    int32 Fixture=0;
+    float Ratio=0,High=0;
+    if (bBending)
+    {
+        TUniquePtr<FArchive> Options(IFileManager::Get().CreateFileReader(*(Path+TEXT(".fixture"))));
+        if (!bConvergence || !Options || Options->TotalSize()!=12) return false;
+        *Options<<Fixture<<Ratio<<High;
+        if (Options->IsError() || Fixture<0 || Fixture>3 || (bRail && Fixture) ||
+            !(Ratio>=0 && Ratio<=1 && High>=0 && High<=1)) return false;
+    }
     const double Prep=FPlatformTime::Seconds()-Start;
     for (int32 R=0;R<Repeat;++R)
     {
@@ -203,6 +214,14 @@ static bool Trial(const FString& Path)
         }
         FSubstepProbe Probe;
         FSolverAudit Audit;
+        if (bBending)
+        {
+            auto& Props=Config.GetProperties(0);
+            if (Ratio>0 && (Props.SetWeightedValue(FName(TEXT("BucklingRatio")),Ratio,Ratio)==INDEX_NONE ||
+                Props.SetWeightedValue(FName(TEXT("BucklingStiffness")),High,High)==INDEX_NONE)) return false;
+            Probe.Origin=In.Cloth[0];
+            Audit.Fixture=Probe.Fixture=Fixture;
+        }
         const bool bAudit=FParse::Param(FCommandLine::Get(),TEXT("TRPFabricAudit"));
         if (bConvergence && !bAudit) return false;
         Audit.TotalFrames=Steps;
@@ -263,6 +282,13 @@ static bool Trial(const FString& Path)
                         Vel[J].Z-=Input.X*100*Dt*Weights[J]*Inv[J];
                         if (bAudit) Audit.DeltaMomentum+=double(Old-Vel[J].Z)/(100.*Inv[J]);
                     }
+                }
+                else if (Fixture==1 && Weights[J]>0)
+                {
+                    // Rotate the 6 cm wide lower edge around its midpoint.
+                    const V Center(In.Cloth[0].X+3.f,In.Cloth[0].Y,In.Cloth[J].Z);
+                    const float Arm=In.Cloth[J].X-Center.X;
+                    L.Positions[J]=Center+V(Arm*FMath::Cos(Input.Y),Arm*FMath::Sin(Input.Y),0);
                 }
                 else L.Positions[J].Z=In.Cloth[J].Z+Input.Y*Weights[J];
             }

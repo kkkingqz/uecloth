@@ -100,10 +100,18 @@ def read_constraints(file, rep, rest3d=False):
     ny = nx if cfg.get('probe') in (6, 7) else nx*4
     strip_edges = 3*nx*ny + ny + (nx if cfg.get('metric',{}).get('corner') else 0)
     expected = (608,384,544) if cfg['ring'] else (strip_edges,2*nx*ny,3*nx*ny-nx-ny)
+    layout = cfg.get('layout', {})
+    if layout.get('fixture') == 'sag':
+        # Two triangles along the clamp border still form a hinge.
+        free_rows = ny - ny//8
+        expected = ((3*nx+1)*free_rows, 2*nx*free_rows, (3*nx-1)*free_rows)
+    if layout.get('fixture') in ('crush','plates','twist'):
+        expected = (strip_edges-nx,2*nx*ny,3*nx*ny-nx-ny)
     assert (edges,len(springs)-edges,len(bend)) == expected
-    fit = (1000**cfg['bend']-1)/999
     exponent = 120*steps['dt_min'][0]/cfg['iterations']
     for key in ('stiffness','buckling'):
+        stiffness = cfg['bend'] if key=='stiffness' else layout.get('high', cfg['bend'])
+        fit = (1000**stiffness-1)/999
         np.testing.assert_allclose(bend[key],1-(1-fit)**exponent,atol=1e-7)
     return state, steps, mass, springs, bend
 

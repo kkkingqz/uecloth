@@ -163,6 +163,9 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
         weights[-columns:] = 1/nx
         weights[[-columns, -1]] *= .5
         drive[:, 0] = force*envelope
+    if layout and 'fixture' in layout:
+        from bending_inputs import configure
+        configure(folder, name, layout, x, limits, weights, drive, columns, envelope)
     if metric is not None:
         from rest_inputs import place
         x = place(folder, name, x, limits, metric)
@@ -182,6 +185,10 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
 
 def prepare(folder, series):
     check()
+    if series == 'bending':
+        from bending_inputs import prepare as bending
+        bending(folder, sample)
+        return
     if series == 'shear':
         from shear_inputs import prepare as shear
         shear(folder, sample)
