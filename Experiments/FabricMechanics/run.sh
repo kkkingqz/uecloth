@@ -4,8 +4,8 @@ cd "$(dirname "$0")/../.."
 source Automation/ue-env.sh
 source Automation/result-directory.sh
 case "${1:-}" in
-    stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh|audit|rest|convergence) ;;
-    *) echo 'run.sh stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh|audit|rest|convergence' >&2; exit 2;;
+    stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh|audit|rest|convergence|tensile) ;;
+    *) echo 'run.sh stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh|audit|rest|convergence|tensile' >&2; exit 2;;
 esac
 label="Chaos_Strip240mm_Band300mm_$1"
 if [[ $1 == sleeve ]]; then label=Chaos_Teagan34_AnnyA_Elbow55; fi
@@ -13,6 +13,7 @@ if [[ $1 == fold || $1 == placement || $1 == relaxed || $1 == neighbors || $1 ==
 if [[ $1 == audit ]]; then label=Fabric01_0_Chaos_Strip_Cuff_Audit; fi
 if [[ $1 == rest ]]; then label=Fabric01_1_PatternRest_Strip_Cuff; fi
 if [[ $1 == convergence ]]; then label=Fabric01_2_Convergence_5to15mm_30to120Hz; fi
+if [[ $1 == tensile ]]; then label=Fabric01_3_WarpWeft_LoadRelease_1to16mN; fi
 out=$(trp_result_directory "$PWD/Artifacts/FabricMechanics" "$label")
 echo "$out"
 cp Experiments/FabricMechanics/README.md "$out/protocol.md"
@@ -21,9 +22,10 @@ cp Experiments/FabricMechanics/MeshAndReversal.md "$out/mesh-plan.md"
 cp Experiments/FabricMechanics/FirstFold.md "$out/fold-plan.md"
 cp Experiments/FabricMechanics/ContactTiming.md "$out/timing-plan.md"
 audit_args=()
-if [[ $1 == audit || $1 == rest || $1 == convergence ]]; then
+if [[ $1 == audit || $1 == rest || $1 == convergence || $1 == tensile ]]; then
     audit_args=(-TRPFabricAudit)
-    if [[ $1 == convergence ]]; then
+    if [[ $1 == convergence || $1 == tensile ]]; then
+        if [[ $1 == tensile ]]; then cp Experiments/FabricMechanics/Tensile.md "$out/tensile-plan.md"; fi
         audit_args+=(-TRPFabricConvergence -ForceDPCVars=p.ChaosCloth.Solver.DisableTimeDependentNumIterations=1)
         cp Experiments/FabricMechanics/Convergence.md "$out/convergence-plan.md"
     fi
@@ -57,4 +59,8 @@ fi
 if [[ $1 == convergence ]]; then
     .venv-anny/bin/python Experiments/FabricMechanics/convergence.py "$out" 2>&1 | tee "$out/validation.log"
     (cd "$out" && sha256sum convergence.csv manifest.json ./*.uv.npz ./*.curve.csv >analysis.sha256)
+fi
+if [[ $1 == tensile ]]; then
+    .venv-anny/bin/python Experiments/FabricMechanics/tensile.py "$out" 2>&1 | tee "$out/validation.log"
+    (cd "$out" && sha256sum tensile.csv manifest.json ./*.curve.csv >analysis.sha256)
 fi

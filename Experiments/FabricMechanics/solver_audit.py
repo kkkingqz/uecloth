@@ -86,7 +86,7 @@ def read_constraints(file, rep, rest3d=False):
     bend = snapshot(numeric(prefix+'.bending.csv'), len(steps))
     np.testing.assert_equal(springs['mapped'],0)
     axes = ['warp','weft','bias']
-    k = np.array([cfg['warp'],100,40])*cfg['multiplier']
+    k = np.array([cfg['warp'],cfg.get('weft',100),cfg.get('bias',40)])*cfg['multiplier']
     for key,value in zip(axes,k):
         assert state['XPBDAnisoSpringStiffness'+key.title()]==value
         np.testing.assert_equal(springs[key],value)
@@ -112,7 +112,7 @@ def audit_sample(file, rep):
     cfg,x,tri,uv,drive,_,free_g,_,_ = read(file,rep)
     state, steps, mass, springs, bend = read_constraints(file,rep)
     check_steps(steps,cfg,drive,free_g/1000)
-    k = np.array([cfg['warp'],100,40])*cfg['multiplier']
+    k = np.array([cfg['warp'],cfg.get('weft',100),cfg.get('bias',40)])*cfg['multiplier']
     edges = np.count_nonzero(springs['kind']=='edge')
     # Independent lengths for the actual attachment points selected by Chaos.
     # This does not test invariance of those attachments under re-placement (01.1).

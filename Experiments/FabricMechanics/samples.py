@@ -68,9 +68,12 @@ def check_grip(x, tri, uv, limits, weights, drive, cap):
 def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100, seam=False,
            fine=False, ramp=45, sub=2, iterations=4, bend=.25, gravity=False, lift=False,
            cantilever=False, conflict=False, ring=0, grip=False, passes=0, probe=0, allowance=3.2,
-           reproduce_invalid_grip=False, cells=None, turn=None, metric=None, clock=None):
+           reproduce_invalid_grip=False, cells=None, turn=None, metric=None, clock=None,
+           weft=100, bias=40):
     config = {k: v for k, v in locals().items() if k != 'folder'}
     del config['reproduce_invalid_grip']
+    if weft == 100 and bias == 40:
+        del config['weft'], config['bias']
     steps, repeats = 360, 3
     if clock is None:
         del config['clock']
@@ -124,6 +127,13 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
         assert hz % rate == 0 and cells and not turn
         phase = (np.arange(steps)//(hz//rate) % (3*rate) + 1)*(60/rate)
     envelope = np.clip(np.minimum(phase/ramp, (120-phase)/45), 0, 1)
+    if clock and 'profile' in clock:
+        # Hold the ramp midpoints fixed, preserving the integrated impulse.
+        assert ramp in (9, 45) and angle in (0, 90)
+        offset = (45-ramp)//2
+        envelope = np.clip((np.minimum(phase, 120-phase)-offset)/ramp, 0, 1)
+        if clock.get('recovery'):
+            envelope[steps//2:] = 0
     drive = np.zeros((steps, 2))
     if turn:
         assert grip and gravity and not lift and turn in ('smooth', 'sharp')
@@ -154,7 +164,7 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
     with file.open('xb') as stream:
         stream.write(struct.pack('<9i6f', len(x), len(tri), len(body), len(faces), steps, sub,
                                  iterations, passes, repeats, -981 if gravity else 0, cap,
-                                 warp*multiplier, 100*multiplier, 40*multiplier, bend))
+                                 warp*multiplier, weft*multiplier, bias*multiplier, bend))
         for array in [x, tri, uv, limits, weights, body, faces, drive]:
             np.asarray(array, dtype='<u4' if array is tri or array is faces else '<f4').tofile(stream)
         if probe:
@@ -164,6 +174,10 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
 
 def prepare(folder, series):
     check()
+    if series == 'tensile':
+        from tensile_inputs import prepare as tensile
+        tensile(folder, sample)
+        return
     if series == 'convergence':
         from convergence_inputs import prepare as convergence
         convergence(folder, sample)
