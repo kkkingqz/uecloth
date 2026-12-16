@@ -1,5 +1,6 @@
 // Static, fully dynamic garment on a kinematic Anny surface. Local fixtures only.
 #include "ReleaseSkin.h"
+#include "GarmentMotion.h"
 #include "Async/Async.h"
 
 namespace StockCloth
@@ -10,6 +11,8 @@ struct FRelease
     FInput In;
     Chaos::FClothingSimulationConfig Config;
     FReleaseStep Skin;
+    FMotionStep Motion;
+    int32 MotionBand=0;
     FString Output;
     double Prep=0;
     int32 Mode=0,Variant=0;
@@ -29,6 +32,12 @@ struct FRelease
             for (TCHAR C:S) if (!FChar::IsAlnum(C) && C!='_') return false;
         Mode=FCString::Atoi(*Fields[1]);
         if (Mode<0 || Mode>3) return false;
+        const bool Moving=Test==TEXT("moving") || Test==TEXT("sliding") || Test==TEXT("openband");
+        if (Moving)
+        {
+            MotionBand=Test==TEXT("moving") ? 0 : Test==TEXT("openband") ? 1 : 2;
+            Test=TEXT("four");
+        }
         Band=Test.StartsWith(TEXT("band"));
         if (Band || Test.StartsWith(TEXT("volume")))
         {
@@ -96,7 +105,12 @@ struct FRelease
         for (auto& Normal:Mesh.L.Normals) Normal.Normalize();
         const bool Stiff=Test==TEXT("stiff") || Test==TEXT("combined");
         const bool Cross=Test==TEXT("cross8") || Test==TEXT("cross") || Test==TEXT("crossdeep") || Test==TEXT("combined");
-        if (Mode)
+        if (Moving)
+        {
+            Motion=MakeGarmentMotion(Dir/Fields[0],N,In.Body,MotionBand);
+            if (!Motion) return false;
+        }
+        else if (Mode)
         {
             const FString Path=Dir/(Fields[0]+TEXT(".depth"));
             if (!Test.IsEmpty() && IFileManager::Get().FileExists(*Path))
@@ -150,8 +164,32 @@ struct FRelease
         return File->Close() && FFileHelper::SaveStringToFile(Timings,*(Output+TEXT(".response.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }
 
+    bool RecordMotion(int32 Begin,int32 End)
+    {
+        TUniquePtr<FArchive> File(IFileManager::Get().CreateFileWriter(*(Output+TEXT(".response"))));
+        if (!File || !Motion) return false;
+        TArray<float> Depth;
+        Depth.SetNumUninitialized(In.Body.Num());
+        FVector3f* Body=Mesh.L.Positions.GetData()+In.Cloth.Num();
+        FString Timings=TEXT("frame,prep_ms,skin_ms\n");
+        for (int32 I=Begin;I<=End;++I)
+        {
+            float Signals[28];
+            const double T=FPlatformTime::Seconds();
+            Motion(I,In.Cloth,Body,Depth.GetData(),Signals);
+            const double Ms=1.e3*(FPlatformTime::Seconds()-T);
+            File->Serialize(Signals,sizeof(Signals));
+            File->Serialize(Depth.GetData(),Depth.Num()*sizeof(float));
+            File->Serialize(Body,Depth.Num()*sizeof(FVector3f));
+            Timings+=FString::Printf(TEXT("%d,%.5f,%.6f\n"),I,Prep,Ms);
+        }
+        return File->Close() && FFileHelper::SaveStringToFile(Timings,*(Output+TEXT(".response.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    }
+
     bool Trial(int32 Steps)
     {
+        if (MotionBand) return RecordMotion(0,1260);
+        if (Motion) Steps=1260;
         if (Band) return RecordVolume(Steps);
         const int32 N=In.Cloth.Num(),B=In.Body.Num();
         const double Start=FPlatformTime::Seconds();
@@ -190,6 +228,8 @@ struct FRelease
         for (int32 I=0;I<=Steps;++I)
         {
             const double T0=FPlatformTime::Seconds();
+            float Signals[28];
+            if (Motion) Motion(I,Frame,Mesh.L.Positions.GetData()+N,Depth.GetData(),Signals);
             if (I && Skin) Skin(Frame,Mesh.L.Positions.GetData()+N,Depth.GetData());
             const double T1=FPlatformTime::Seconds();
             if (I) Solver.Update(1.f/60);
@@ -225,11 +265,17 @@ struct FRelease
             }
             File->Serialize(Frame.GetData(),N*sizeof(FVector3f));
             if (Mode) File->Serialize(Depth.GetData(),B*sizeof(float));
+            if (Motion)
+            {
+                File->Serialize(Signals,sizeof(Signals));
+                File->Serialize(Mesh.L.Positions.GetData()+N,B*sizeof(FVector3f));
+            }
             const double T3=FPlatformTime::Seconds();
             Log+=FString::Printf(TEXT("%d,%.5f,%.5f,%.6f,%.6f,%.6f,%d,%.8f,%.8f\n"),
                 I,Prep,Init,1000*(T1-T0),1000*(T2-T1),1000*(T3-T2),I ? Solver.GetNumUsedSubsteps() : 0,FMath::Sqrt(Err),Hold);
         }
         Solver.RemoveCloth(&Cloth);
+        if (Motion && !RecordMotion(1261,1380)) return false;
         if (Variant && !RecordVolume(Steps)) return false;
         return (!Before || Before->Close()) && File->Close() && FFileHelper::SaveStringToFile(Log,*(Output+TEXT(".csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }

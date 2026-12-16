@@ -343,3 +343,4 @@ FReleaseStep MakeReleaseSkin(const FString& Path, int32 Mode, int32 Count, TArra
     }
     return Step;
 }
+#include "GarmentMotion.inl"

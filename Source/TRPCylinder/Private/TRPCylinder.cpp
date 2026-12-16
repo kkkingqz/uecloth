@@ -209,6 +209,7 @@ namespace HybridCloth { bool CheckCompression(const FString& Dir); bool CheckWar
 namespace HybridCloth::Motion { bool CheckShirts(const FString& Dir); }
 namespace HybridCloth::Motion { bool Run(const FString& Dir); }
 namespace TissueKinematics { bool Run(const FString& Dir); }
+namespace HybridCloth { bool MotionReplay(const FString& Dir); }
 namespace StockCloth { bool Release(const FString& Dir); }
 namespace StockCloth { bool ProbeSignal(const FString& Dir); }
 namespace StockCloth { bool Run(const FString& Dir); }
@@ -235,6 +236,7 @@ public:
             {TEXT("TRPShirts="), TEXT("SHIRTS"), HybridCloth::Motion::CheckShirts},
             {TEXT("TRPSleeveMotion="), TEXT("SLEEVE_MOTION"), HybridCloth::Motion::Run},
             {TEXT("TRPKinematics="), TEXT("KINEMATICS"), TissueKinematics::Run},
+            {TEXT("TRPMotionReplay="), TEXT("MOTION_REPLAY"), HybridCloth::MotionReplay},
             {TEXT("TRPRelease="), TEXT("RELEASE"), StockCloth::Release},
             {TEXT("TRPClothSignal="), TEXT("CLOTH_SIGNAL"), StockCloth::ProbeSignal},
             {TEXT("TRPStock="), TEXT("STOCK"), StockCloth::Run},

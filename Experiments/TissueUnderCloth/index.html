@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRP 8.6 · Прижим и движение</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:12px;max-width:1320px;font:15px system-ui;background:#0d2134;color:#e6f2fd;font-variant-numeric:tabular-nums}
+header,nav,section{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0}
+header{font-size:21px;font-weight:600}small,output{color:#7de8ce}output{font-size:14px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+article{background:#203b56;border-radius:9px;overflow:hidden;min-width:0}
+section{margin:8px 10px;justify-content:space-between}
+canvas{display:block;width:100%;height:clamp(310px,61vh,760px);touch-action:none;cursor:grab}
+button,select{border:1px solid #51728b;background:#193650;border-radius:6px;color:inherit;font:inherit;padding:5px;cursor:pointer}
+button:hover,select:hover{background:#31536e}
+#bar{flex:1}input{accent-color:#73e3cc}#frame{min-width:245px}
+footer{font-size:14px;line-height:1.7;color:#bcd3e6}
+#info{color:#ffcf87;font-size:15px}
+</style>
+<header><small>TRP 08.6</small> Прижим и движение <span id="info"></span></header>
+<nav><label>Фигура <select id="body"></select></label><label>Камера <select id="focus"></select></label>
+<button id="reset">Общий вид</button><label><input type="checkbox" id="dress" checked>Футболка</label>
+<label><input type="checkbox" id="grid" checked>Сетка 3 см</label>
+<label><input type="checkbox" id="map" checked>Карта глубины</label></nav>
+<main>
+<article><section><select id="left" aria-label="Слева"></select><output id="a"></output></section><canvas id="A"></canvas></article>
+<article><section><select id="right" aria-label="Справа"></select><output id="b"></output></section><canvas id="B"></canvas></article>
+</main>
+<nav><button id="prev">←</button><button id="next">→</button>
+<input id="bar" type="range" min="0" max="18" value="3" aria-label="Выбранный кадр"><output id="frame"></output></nav>
+<footer>Первый повтор · отдельные кадры с шагом расчёта 1/60 с. Стрелки листают запись. ЛКМ вращает, зажатое колесо сдвигает, прокрутка меняет масштаб.<br>
+Красный цвет показывает вдавливание до 5 мм, зелёный — подъём до 1,67 мм. Более сильный отклик показан тем же насыщенным цветом. Отключите футболку для просмотра поверхности.<br>
+Числа над видом относятся к пересечениям ткани с телом. Площадь учитывает затронутые треугольники целиком. Глубина измерена в выборочных точках.</footer>
+<script src="view.js"></script><script src="player.js"></script>
+</html>
