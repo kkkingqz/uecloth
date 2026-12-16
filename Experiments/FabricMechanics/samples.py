@@ -121,6 +121,9 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
         config.update(sub=sub, automatic=True, pitch_mm=10*h)
     if cantilever:
         x[:, 1], x[:, 2] = -x[:, 2], 0
+    if layout and 'join' in layout:
+        from seam_inputs import chart
+        chart(folder,name,layout,uv,nx)
     if seam:
         uv[uv[:, :, 1].mean(axis=1) > 12] += [9, -12]
     a = np.radians(angle)
@@ -186,6 +189,10 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
 
 def prepare(folder, series):
     check()
+    if series == 'seams':
+        from seam_inputs import prepare as seams
+        seams(folder, sample)
+        return
     if series == 'limit':
         from limit_inputs import prepare as limits
         limits(folder, sample)

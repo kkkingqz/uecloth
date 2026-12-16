@@ -1,0 +1,31 @@
+{
+  "version": {
+    "MajorVersion": 5,
+    "MinorVersion": 9,
+    "PatchVersion": 0,
+    "Changelist": 0,
+    "CompatibleChangelist": 0,
+    "IsLicenseeVersion": 0,
+    "IsPromotedBuild": 0,
+    "BranchName": "UE5"
+  },
+  "build_id": "a313169f-e39a-4f8c-88b1-33c5cab99358",
+  "engine_commit": null,
+  "sha256": {
+    "UnrealEditor": "89e33a61b55dc095b24fcdf351af400ecb3c0f1a2cf52e56daaf8876ffaed4c2",
+    "libUnrealEditor-Chaos.so": "4a0621b7819b5eaed06bcb0f284a1cb06862defa8c85041cc44f2345efbf7c2f",
+    "libUnrealEditor-ChaosCloth.so": "9985b13e1a6aff638ccbc9b36501c70f9a35e7643728dbe501ecf3e9e0f3ba19",
+    "libUnrealEditor-TRP.so": "5bd5d272ac4d59dc1edb22582f5af6f60debd3fa82113844046d182b2d646ca7",
+    "ChaosClothConstraints.cpp": "a61fe8393d5d7c36f3fb25a96af07d8928e026e80e397fb2257460a7e5d9824c",
+    "ChaosClothingSimulationSolver.cpp": "1a55c645bcbfae51cbaa4a61198fe0ae2e521a5ae7980e41795644a6e9d3b880",
+    "XPBDAnisotropicSpringConstraints.cpp": "b643f9ffae865dd55e89a4c6d8bac7803a4d3efd1f768cdf7efb9ef79dde3081",
+    "PBDAxialSpringConstraintsBase.cpp": "a8d2ac836512e132d54037115ca3d2e0fb391215d9da1aa65dd1a2269d7a0763",
+    "PBDCollisionSpringConstraintsBase.cpp": "4224cc333162abf4d06ca3b3ebab8b25ef189367ddccc986c8669f3a5929f1a4",
+    "PBDBendingConstraintsBase.h": "77e6dd242dd8ae4d2e2c6743e3b08ad453f3d6f6869f7bb06ece6a7f60ffa6d2",
+    "PBDBendingConstraintsBase.cpp": "9b1ef67b6d61a537c02a87a446d46eac4db1d504ad0fbaedfdfd536c5c0569de",
+    "PBDBendingConstraints.cpp": "99e6ff42db584c81c5d1c8da9b8180db8c53846074e1e34f1f71e05a5c4ca737",
+    "SoftsSpring.h": "74e6c162452a5212a6da7fe4801a7a07b6e02a53b40804f20fcd7390d49c0f6a",
+    "PBDStiffness.h": "e701a0745040f5222012329baee211e04f905eb9d17580e5d04d7675661730e9",
+    "XPBDAnisotropicSpringConstraints.h": "167902dbcabe7140f8a338bee45b80854af9362786a5bab4338e88a9ef4ec074"
+  }
+}

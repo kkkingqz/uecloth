@@ -54,8 +54,11 @@ def validate(file, rep, cfg, x, tri, uv, drive, pos):
     np.testing.assert_allclose(live['BendingElementStiffness'],cfg['bend'],atol=1e-7)
     np.testing.assert_allclose(live['BucklingRatio'],lay['ratio'],atol=1e-7)
     np.testing.assert_allclose(bends['rest_rad'],0)
-    np.testing.assert_allclose(pattern_lengths(tri,uv,springs),springs['rest_cm'],atol=3e-6)
-    np.testing.assert_allclose(distances(x.astype(float),springs),springs['rest_cm'],atol=3e-6)
+    unequal = lay.get('ratio_b',1)!=1
+    lengths = pattern_lengths(tri,uv,springs,average_shared=unequal)
+    np.testing.assert_allclose(lengths,springs['rest_cm'],atol=3e-6)
+    if not unequal:
+        np.testing.assert_allclose(distances(x.astype(float),springs),springs['rest_cm'],atol=3e-6)
     if lay.get('recover'):
         np.testing.assert_array_equal(drive[119:],0)
     else:
@@ -69,7 +72,9 @@ def validate(file, rep, cfg, x, tri, uv, drive, pos):
     if panel:
         check_grip(pos,x,n-1,kind=='plane')
     elif kind == 'pull':
-        pass
+        if lay.get('load'):
+            col = np.arange(len(x))%n
+            pins &= (col>n//2 if lay['load']=='left' else col<n//2)
     elif kind == 'biax':
         pins = np.arange(len(x))==len(x)//2
     elif kind == 'sag':

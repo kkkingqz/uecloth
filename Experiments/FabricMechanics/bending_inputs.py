@@ -10,6 +10,15 @@ def configure(folder, name, layout, x, limits, weights, drive, columns, envelope
     (folder/(name+'.sample.fixture')).write_bytes(
         struct.pack('<iff', mode, layout['ratio'], layout['high']))
     row = np.arange(len(x))//columns
+    if layout.get('load'):
+        # Disjoint end grips. Do not use seam vertices in either grip.
+        sign = -1 if layout['load']=='left' else 1
+        side = sign*(np.arange(len(x))%columns-columns//2)
+        limits[:] = 150
+        limits[(row==0) & (side<0)] = 0
+        weights[:] = 0
+        loaded = (row==row.max()) & (side>0)
+        weights[loaded] = 1/loaded.sum()
     if kind == 'biax':
         limits[:] = 150
         limits[len(x)//2] = 0

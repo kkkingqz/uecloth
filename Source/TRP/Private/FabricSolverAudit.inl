@@ -32,6 +32,8 @@ struct FSolverAudit
     float MinDt=0,MaxDt=0;
     double Time=0,DeltaMomentum=0,ForceImpulse=0;
     FString Info,Steps,Mass,Springs,Bends;
+    // Optional 01.7 trace. P before the first iteration of every substep.
+    TArray<FVector3f> Predicted;
 
     void Value(const TCHAR* Key,double Number)
     {
@@ -173,6 +175,8 @@ struct FSolverAudit
         Rules[0]=[this,Fn=MoveTemp(Rules[0])](FParticles& P,float Dt)
         {
             if (!Iterations && (Frame==1 || Frame==75 || Frame==TotalFrames)) Sample(P);
+            if (Predicted.Max() && Iterations==PostCalls && LastSub!=Forces)
+                for (int32 J=0;J<N;++J) Predicted.Add(P.P(J));
             ++Iterations;
             Fn(P,Dt);
         };
@@ -218,6 +222,12 @@ struct FSolverAudit
         {
             return FFileHelper::SaveStringToFile(Rows,*(Prefix+Ext),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
         };
+        if (Predicted.Max())
+        {
+            if (Predicted.Num()!=N*Forces*Frame) return false;
+            const auto Bytes=MakeArrayView(reinterpret_cast<const uint8*>(Predicted.GetData()),Predicted.Num()*int32(sizeof(FVector3f)));
+            if (!FFileHelper::SaveArrayToFile(Bytes,*(Prefix+TEXT(".predicted")))) return false;
+        }
         return Frame==TotalFrames && Write(TEXT(".config.csv"),Info) && Write(TEXT(".steps.csv"),Steps) &&
                Write(TEXT(".mass.csv"),Mass) && Write(TEXT(".springs.csv"),Springs) && Write(TEXT(".bending.csv"),Bends);
     }

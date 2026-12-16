@@ -20,19 +20,23 @@ def distances(x, springs):
     return norm(x[..., i, :] - x[..., h, :] - b[:, None]*(x[..., j, :] - x[..., h, :]))
 
 
-def pattern_lengths(tri, uv, springs):
+def pattern_lengths(tri, uv, springs, average_shared=False):
     # Per corner UV also works at the cuff's shared seam.
     points = {}
+    incident = {}
     for face, xy in zip(tri, uv):
         for ids in (face, face[:2], face[1:], face[::2]):
-            points[tuple(sorted(ids))] = dict(zip(face, xy))
+            key = tuple(sorted(ids))
+            points[key] = dict(zip(face, xy))
+            if average_shared and len(key)==2:
+                incident.setdefault(key,[]).append(norm(points[key][key[0]]-points[key][key[1]]))
     lengths = []
     for s in springs:
         i, j, k = (s[key] for key in ('i', 'j', 'k'))
         if s['kind'] == 'edge':
             assert k == -1
             p = points[tuple(sorted((i, j)))]
-            lengths.append(norm(p[i]-p[j]))
+            lengths.append(np.mean(incident[tuple(sorted((i,j)))]) if average_shared else norm(p[i]-p[j]))
         else:
             assert s['kind'] == 'axial' and 0 <= s['bary'] <= 1
             p = points[tuple(sorted((i, j, k)))]

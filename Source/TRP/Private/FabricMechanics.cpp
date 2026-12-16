@@ -28,6 +28,30 @@ struct FPattern
     TArray<FVector2f> PatternPositions;
     TArray<FClothVertBoneData> BoneData;
 };
+// 01.7 only. The welded mesh carries a single nodal mixture. The two
+// incident panels may have independent UV coordinates at each shared edge.
+struct FSampleMesh final : TRPGarment::TMesh<FPattern>
+{
+    TArray<float> Mix;
+    TArray<FName> GetWeightMapNames(int32 LOD) const override
+    {
+        auto Names=TMesh::GetWeightMapNames(LOD);
+        if (!Mix.IsEmpty()) Names.Add(FName(TEXT("PanelMix")));
+        return Names;
+    }
+    TMap<FString,int32> GetWeightMapIndices(int32 LOD) const override
+    {
+        auto Indices=TMesh::GetWeightMapIndices(LOD);
+        if (!Mix.IsEmpty()) Indices.Add(TEXT("PanelMix"),1);
+        return Indices;
+    }
+    TArray<TConstArrayView<float>> GetWeightMaps(int32 LOD) const override
+    {
+        auto Maps=TMesh::GetWeightMaps(LOD);
+        if (!Mix.IsEmpty()) Maps.Add(TConstArrayView<float>(Mix));
+        return Maps;
+    }
+};
 struct FGeometry
 {
     TArray<V> Body,Cloth;
@@ -65,6 +89,7 @@ struct FLimit
 {
     uint32 I[3];
     FVector2f A,B;
+    float PanelLimit=0;
 
     bool Init(const uint32* Face,const FVector2f* UV)
     {
@@ -83,11 +108,14 @@ struct FLimit
         const V P=A.X*U+B.X*W,Q=A.Y*U+B.Y*W;
         const float L=P|P,M=Q|Q,H=P|Q;
         const float S2=.5f*(L+M+FMath::Sqrt((L-M)*(L-M)+4*H*H));
+        if (PanelLimit>0) MaxStretch=1+PanelLimit;
         if (Law && Law->Model>=2)
         {
-            const float Start=1+Law->Onset;
+            FStrainLaw Local=*Law;
+            if (PanelLimit>0) Local.Onset=PanelLimit*.5f;
+            const float Start=1+Local.Onset;
             if (S2<=Start*Start) return;
-            MaxStretch=Law->Target(FMath::Sqrt(S2),MaxStretch);
+            MaxStretch=Local.Target(FMath::Sqrt(S2),MaxStretch);
         }
         else if (S2<=MaxStretch*MaxStretch) return;
         float S,C;
@@ -131,7 +159,7 @@ static bool Trial(const FString& Path)
     if (File->IsError() || N<=0 || N>1024 || T<=0 || T>2048 || B<0 || B>1024 || F<0 || F>2048 ||
         (Passes!=0 && Passes!=12)) return false;
     FGeometry In;
-    TRPGarment::TMesh<FPattern> Mesh;
+    FSampleMesh Mesh;
     auto& L=Mesh.L;
     TArray<float> Weights;
     Read(*File,In.Cloth,N);
@@ -225,6 +253,31 @@ static bool Trial(const FString& Path)
             !(Law.Onset>=0 && Law.Onset<Cap && Cap<1 && Law.Gain>0 && Law.Gain<=1) ||
             (Law.Side && (Law.Side<3 || Law.Side>32 || Law.Side*Law.Side!=N || bRail || Fixture))) return false;
     }
+    const bool bSeam=FParse::Param(FCommandLine::Get(),TEXT("TRPFabricSeam"));
+    if (bSeam)
+    {
+        if (!bStrain || bRail || Fixture || Law.Side) return false;
+        const FString LimitsFile=Path+TEXT(".caps");
+        if (IFileManager::Get().FileExists(*LimitsFile))
+        {
+            TUniquePtr<FArchive> Caps(IFileManager::Get().CreateFileReader(*LimitsFile));
+            if (!Caps || Caps->TotalSize()!=T*int64(sizeof(float))) return false;
+            for (FLimit& Rule:Rules)
+            {
+                *Caps<<Rule.PanelLimit;
+                if (Caps->IsError() || !(Rule.PanelLimit>0 && Rule.PanelLimit<1)) return false;
+            }
+        }
+        const FString PanelFile=Path+TEXT(".mix");
+        if (IFileManager::Get().FileExists(*PanelFile))
+        {
+            TUniquePtr<FArchive> Options(IFileManager::Get().CreateFileReader(*PanelFile));
+            if (!Options || Options->TotalSize()!=N*int64(sizeof(float))) return false;
+            Read(*Options,Mesh.Mix,N);
+            if (Options->IsError()) return false;
+            for (float W:Mesh.Mix) if (!(W>=0 && W<=1)) return false;
+        }
+    }
     const double Prep=FPlatformTime::Seconds()-Start;
     for (int32 R=0;R<Repeat;++R)
     {
@@ -251,6 +304,17 @@ static bool Trial(const FString& Path)
             if (!Fixed || !Fixed->GetInt() ||
                 Props.SetValue(FName(TEXT("NumIterations")),Iter)==INDEX_NONE ||
                 Props.SetValue(FName(TEXT("MaxNumIterations")),Iter)==INDEX_NONE) return false;
+        }
+        if (!Mesh.Mix.IsEmpty())
+        {
+            auto& Props=Config.GetProperties(0);
+            auto MapPanel=[&](FName Key,float Low,float HighValue)
+            {
+                return Props.SetWeightedValue(Key,Low,HighValue)!=INDEX_NONE &&
+                       Props.SetStringValue(Key,FString(TEXT("PanelMix")))!=INDEX_NONE;
+            };
+            if (!MapPanel(FName(TEXT("XPBDAnisoSpringStiffnessWeft")),Material.Weft,100.f) ||
+                !MapPanel(FName(TEXT("XPBDAnisoSpringStiffnessBias")),Material.Bias,40.f)) return false;
         }
         FSubstepProbe Probe;
         FSolverAudit Audit;
@@ -297,9 +361,16 @@ static bool Trial(const FString& Path)
             State->Serialize(Solver.GetParticleVsView(Id).GetData(),N*sizeof(V));
             if (!State->Close()) return false;
         }
+        if (bSeam) Audit.Predicted.Reserve(N*Sub*Steps);
         if (bAudit && !Audit.Install(Solver,Id,N,Config)) return false;
         if (bStrain)
         {
+            if (bSeam)
+            {
+                Audit.Value(TEXT("MixNodes"),Mesh.Mix.Num());
+                for (int32 J=0;J<T;++J)
+                    Audit.Value(*FString::Printf(TEXT("FaceCap%d"),J),Rules[J].PanelLimit>0?Rules[J].PanelLimit:Cap);
+            }
             Audit.Value(TEXT("StrainLaw"),Probe.Law.Model);
             Audit.Value(TEXT("BiaxialSide"),Probe.Law.Side);
             Audit.Value(TEXT("StrainOnset"),Probe.Law.Onset);

@@ -84,15 +84,29 @@ def read_constraints(file, rep, rest3d=False):
     springs = snapshot(np.genfromtxt(prefix+'.springs.csv',delimiter=',',names=True,
                                      dtype=None,encoding='utf8'), len(steps))
     bend = snapshot(numeric(prefix+'.bending.csv'), len(steps))
-    np.testing.assert_equal(springs['mapped'],0)
+    mapped = cfg.get('layout',{}).get('mapped',False)
+    np.testing.assert_equal(springs['mapped'],int(mapped))
     axes = ['warp','weft','bias']
     k = np.array([cfg['warp'],cfg.get('weft',100),cfg.get('bias',40)])*cfg['multiplier']
-    for key,value in zip(axes,k):
+    effective = np.broadcast_to(k,(len(springs),3))
+    if mapped:
+        # Chaos averages the per-particle multipliers over two or three
+        # spring endpoints, independent of the barycentric attachment.
+        weights = np.fromfile(str(file)+'.mix','<f4').astype(float)
+        assert weights.shape==(len(x),)
+        ids = np.stack([springs[key] for key in ('i','j','k')],axis=1)
+        count = (ids>=0).sum(axis=1)
+        mix = np.where(ids>=0,weights[ids],0).sum(axis=1)/count
+        effective = k+mix[:,None]*([100,100,40]-k)
+    for j,(key,value) in enumerate(zip(axes,k)):
         assert state['XPBDAnisoSpringStiffness'+key.title()]==value
-        np.testing.assert_equal(springs[key],value)
+        if mapped:
+            np.testing.assert_allclose(springs[key],effective[:,j],rtol=1e-7)
+        else:
+            np.testing.assert_equal(springs[key],value)
     mix = np.column_stack([springs[key+'_mix'] for key in axes])
     np.testing.assert_allclose(mix.sum(axis=1),1,atol=2e-6)
-    np.testing.assert_allclose(mix@k,springs['stiffness'],rtol=2e-6)
+    np.testing.assert_allclose((mix*effective).sum(axis=1),springs['stiffness'],rtol=2e-6)
     np.testing.assert_allclose(springs['damping'],.1,rtol=1e-6)
     edges = np.count_nonzero(springs['kind']=='edge')
     # Constraints joining two pinned points are omitted.
@@ -101,6 +115,8 @@ def read_constraints(file, rep, rest3d=False):
     strip_edges = 3*nx*ny + ny + (nx if cfg.get('metric',{}).get('corner') else 0)
     expected = (608,384,544) if cfg['ring'] else (strip_edges,2*nx*ny,3*nx*ny-nx-ny)
     layout = cfg.get('layout', {})
+    if layout.get('load'):
+        expected = (strip_edges+nx//2+1,2*nx*ny,3*nx*ny-nx-ny)
     if layout.get('fixture') == 'biax':
         expected = (3*nx*nx+2*nx,2*nx*nx,3*nx*nx-2*nx)
     if layout.get('fixture') == 'sag':
