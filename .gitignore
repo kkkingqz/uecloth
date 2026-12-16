@@ -1,8 +1,8 @@
-Binaries/
-DerivedDataCache/
-Intermediate/
-Saved/
-Artifacts/
+Binaries
+DerivedDataCache
+Intermediate
+Saved
+Artifacts
 .vscode/
 .idea/
 *.code-workspace
@@ -11,6 +11,10 @@ Artifacts/
 *.log
 __pycache__/
 
-.venv-anny/
+.venv-anny
 
-.venv-newton/
+.venv-newton
+/Build/Linux/FileOpenOrder
+.env
+.env.*
+!.env.example
