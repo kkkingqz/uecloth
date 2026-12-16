@@ -158,6 +158,69 @@ class Checks(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             s.collect([first, self.folder])
 
+    def analysis_plan(self):
+        self.spec = dict(mode="analysis", label="Offline_analysis", prompt="Проверь гипотезу",
+                         max_tokens=512, wall_seconds=20)
+        self.folder, self.plan = s.prepare(self.spec)
+        self.id = s.fingerprint(self.plan)
+
+    def test_analysis(self):
+        self.analysis_plan()
+        with self.assertRaises(ValueError):
+            s.build_plan(dict(self.spec, bench="fixture"))
+        response = reply([])
+        response["choices"][0]["message"]["content"] = "Вывод по измерениям"
+        results = self.start(response)
+        self.assertEqual(results["status"]["reason"], "analysis_received")
+        self.assertEqual(results["runs"], [])
+        self.assertEqual(self.ask.call_count, 1)
+        self.assertEqual(self.ask.call_args.args[0]["messages"][1]["content"], self.spec["prompt"])
+        self.assertEqual(s.collect([self.folder])[0]["analysis"], "Вывод по измерениям")
+        self.assertIn(results["analysis"], (self.folder / "HANDOFF.md").read_text())
+        (self.folder / "answer.txt").write_text("edited")
+        with self.assertRaises(subprocess.CalledProcessError):
+            s.verify(self.folder)
+
+    def test_partial_analysis(self):
+        for finish, cost, text in [("length", 0.01, "Начало"), ("stop", None, "Ответ"), ("stop", 0.01, "")]:
+            self.analysis_plan()
+            response = reply([], cost)
+            response["choices"][0] = {"finish_reason": finish, "message": {"content": text}}
+            results = self.start(response)
+            self.assertEqual(results["status"]["state"], "error")
+            self.assertEqual(s.collect([self.folder])[0]["analysis"], text or None)
+            self.assertEqual(results["status"]["calls"], 1)
+
+    def test_detached_analysis(self):
+        self.analysis_plan()
+        code = """
+import json, sys, time
+from pathlib import Path
+from test_sessions import reply
+import sessions as s
+directory = Path(sys.argv[1])
+s.BASE = directory.parent
+def delayed(*args):
+    for _ in range(100):
+        if (directory / 'parent_exited').exists():
+            response = reply([])
+            response['choices'][0]['message']['content'] = 'Получено после выхода'
+            return response
+        time.sleep(0.05)
+    raise TimeoutError()
+s.ask = delayed
+plan = json.loads((directory / 'plan.json').read_text())
+sys.exit(s.start(directory, plan, s.fingerprint(plan), True))
+"""
+        subprocess.run([sys.executable, "-c", code, str(self.folder)], check=True,
+                       cwd=Path(__file__).parent, capture_output=True, timeout=10)
+        (self.folder / "parent_exited").touch()
+        for _ in range(100):
+            if not s.progress(self.folder).get("worker_active"):
+                break
+            time.sleep(0.05)
+        self.assertEqual(s.collect([self.folder])[0]["analysis"], "Получено после выхода")
+
     def test_background_stop(self):
         # Separate interpreter to exercise the Linux CLI worker and its file lock.
         code = """

@@ -28,6 +28,8 @@ SYSTEM = """Ты оператор стенда TRP. Выбирай серии и
 Только целые ID из available, без дублей, не более limit. Для завершения верни пустой ids и причину.
 Измерения возвращает стенд. Не придумывай их, не присваивай PASS/FAIL и не меняй методику.
 Не запрашивай инструменты, команды, файлы или выполнение кода."""
+ANALYST = """Ты анализируешь измерения TRP. Ответь по-русски простым текстом.
+Отделяй наблюдения от гипотез. Не выдумывай измерения, не запрашивай инструменты и не выполняй команды."""
 BOUNDS = {"max_calls": 64, "max_runs": 512, "batch": 64, "max_tokens": 8192,
           "wall_seconds": 86400, "run_seconds": 7200, "repeats": 100}
 
@@ -68,11 +70,20 @@ def input_hashes(bench):
 
 
 def build_plan(spec):
-    check(set(spec) == set(BOUNDS) | {"label", "bench", "prompt", "grid", "stop_after_usd"}, "fields")
+    analysis = spec.get("mode") == "analysis"
+    limits = ("max_tokens", "wall_seconds") if analysis else BOUNDS
+    fields = {"mode"} if analysis else {"bench", "grid", "stop_after_usd"}
+    check(set(spec) == set(limits) | {"label", "prompt"} | fields, "fields")
     check(re.fullmatch("[A-Za-z][A-Za-z0-9_-]{2,79}", spec["label"]), "label")
     check(isinstance(spec["prompt"], str) and 0 < len(spec["prompt"].strip()) <= 5000, "prompt")
-    for k, maximum in BOUNDS.items():
-        check(type(spec[k]) is int and 1 <= spec[k] <= maximum, k)
+    for k in limits:
+        check(type(spec[k]) is int and 1 <= spec[k] <= BOUNDS[k], k)
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    common = {"spec": spec, "preset": PRESET, "revision": revision,
+              "scripts": {p.name: digest(p) for p in (Path(__file__), Path(__file__).with_name("session_benches.py"))}}
+    if analysis:
+        return {**common, "cases": [], "system": ANALYST, "inputs": {}, "estimated_bytes": 2**20,
+                "description": "Разовый разбор переданных данных. Один запрос, без запуска UE."}
     cost = spec["stop_after_usd"]
     check(type(cost) in (float, int) and 0 < cost <= 100, "stop_after_usd")
     bench = BENCHES[spec["bench"]]
@@ -88,11 +99,8 @@ def build_plan(spec):
     for params in itertools.product(*(grid[k] for k in bench.axes)):
         for repeat in range(1, spec["repeats"] + 1):
             cases.append({"id": len(cases) + 1, "params": dict(zip(bench.axes, params)), "repeat": repeat})
-    inputs = input_hashes(bench)
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    return {"spec": spec, "cases": cases, "preset": PRESET, "system": SYSTEM, "inputs": inputs,
-            "description": bench.description, "revision": revision,
-            "scripts": {p.name: digest(p) for p in (Path(__file__), Path(__file__).with_name("session_benches.py"))},
+    return {**common, "cases": cases, "system": SYSTEM, "inputs": input_hashes(bench),
+            "description": bench.description,
             "estimated_bytes": bench.bytes_per_run * spec["max_runs"]}
 
 
@@ -193,7 +201,9 @@ def trial(bench, case, folder, deadline, timeout):
 
 
 def write_report(directory, plan, status, records):
-    fields = ["id", "repeat", *plan["cases"][0]["params"], "status", "seconds", "folder"]
+    analysis = plan["spec"].get("mode") == "analysis"
+    params = () if analysis else plan["cases"][0]["params"]
+    fields = ["id", "repeat", *params, "status", "seconds", "folder"]
     fields += sorted({k for r in records for k in r.get("metrics", {})})
     with (directory / "results.csv").open("w", newline="") as f:
         writer = csv.DictWriter(f, fields)
@@ -204,24 +214,36 @@ def write_report(directory, plan, status, records):
     summary = {"session": plan["session"], "plan_id": fingerprint(plan), "spec": plan["spec"],
                "revision": plan["revision"], "preset": plan["preset"], "status": status, "runs": records,
                "untried": [c["id"] for c in plan["cases"] if c["id"] not in {r["id"] for r in records}]}
-    save(directory / "results.json", summary)
     text = f"""# Передача результатов · {plan['session']}
 
 Состояние {status['state']}. Причина завершения `{status['reason']}`.
 Запросов {status['calls']}, учтено USD {status['cost_usd']:.6f}. Неизвестная стоимость запроса — {status['unpriced']}.
-Попыток {len(records)}, получено измерений {status['measured']}. Остальные комбинации перечислены в results.json.
 
 {plan['description']}
-
+"""
+    if analysis:
+        summary["analysis"] = None
+        text += "\n## Задание\n\n" + plan["spec"]["prompt"] + "\n"
+        if status.get("answer_saved"):
+            summary["analysis"] = (directory / "answer.txt").read_text()
+            title = "Ответ" if status["state"] == "finished" else "Непроверенный или неполный ответ"
+            text += f"\n## {title} внешней сессии\n\n" + summary["analysis"] + "\n"
+        else:
+            text += "\nТекст ответа не получен. Проверьте status.json и events.jsonl.\n"
+    else:
+        text += f"""
+Попыток {len(records)}, получено измерений {status['measured']}. Остальные комбинации перечислены в results.json.
 Смотрите results.csv, results.json, plan.json, events.jsonl и каталоги отдельных запусков.
 Статус measured означает, что данные прочитаны. Решение по гипотезе принимает основная сессия вместе с владельцем.
 """
+    save(directory / "results.json", summary)
     (directory / "HANDOFF.md").write_text(text)
 
 
 def run(directory, plan, token):
     spec = plan["spec"]
-    bench = BENCHES[spec["bench"]]
+    analysis = spec.get("mode") == "analysis"
+    bench = None if analysis else BENCHES[spec["bench"]]
     deadline = time.monotonic() + spec["wall_seconds"]
     remaining = {case["id"]: case for case in plan["cases"]}
     records, notes = [], []
@@ -237,18 +259,22 @@ def run(directory, plan, token):
         emit("start")
         while True:
             guard(directory, deadline)
-            if len(records) >= spec["max_runs"]:
-                raise Stop("max_runs")
-            if status["calls"] >= spec["max_calls"]:
-                raise Stop("max_calls")
-            if status["cost_usd"] >= spec["stop_after_usd"]:
-                raise Stop("stop_after_usd")
-            limit = min(spec["batch"], spec["max_runs"] - len(records), len(remaining))
-            context = {"prompt": spec["prompt"], "bench": plan["description"], "available": list(remaining.values()),
-                       "limit": limit, "observations": [{k: v for k, v in r.items() if k not in ("folder", "seconds")}
-                                                        for r in records], "last_notes": notes[-2:]}
+            if analysis:
+                content = spec["prompt"]
+            else:
+                if len(records) >= spec["max_runs"]:
+                    raise Stop("max_runs")
+                if status["calls"] >= spec["max_calls"]:
+                    raise Stop("max_calls")
+                if status["cost_usd"] >= spec["stop_after_usd"]:
+                    raise Stop("stop_after_usd")
+                limit = min(spec["batch"], spec["max_runs"] - len(records), len(remaining))
+                context = {"prompt": spec["prompt"], "bench": plan["description"], "available": list(remaining.values()),
+                           "limit": limit, "observations": [{k: v for k, v in r.items() if k not in ("folder", "seconds")}
+                                                            for r in records], "last_notes": notes[-2:]}
+                content = encode(context)
             request = {"model": PRESET, "stream": False, "max_tokens": spec["max_tokens"],
-                       "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": encode(context)}]}
+                       "messages": [{"role": "system", "content": plan["system"]}, {"role": "user", "content": content}]}
             status["calls"] += 1
             status["unpriced"] = True
             emit("request", payload=request)
@@ -260,6 +286,14 @@ def run(directory, plan, token):
                 response = ask(request, token, seconds)
             finally:
                 signal.setitimer(signal.ITIMER_REAL, 0)
+            if analysis and response.get("choices"):
+                content = response["choices"][0].get("message", {}).get("content")
+                if isinstance(content, str) and content.strip():
+                    # Preserve even a truncated answer or a response missing billing data.
+                    tmp = directory / ".answer.tmp"
+                    tmp.write_text(content)
+                    tmp.replace(directory / "answer.txt")
+                    status["answer_saved"] = True
             usage = response.get("usage", {})
             cost = usage.get("cost")
             check(type(cost) in (int, float) and math.isfinite(cost) and cost >= 0, "missing cost")
@@ -270,7 +304,10 @@ def run(directory, plan, token):
                 status["models"].append(response["model"])
             emit("usage", model=response.get("model"), request_id=response.get("id"), usage=usage)
             answer = response["choices"][0]
-            check(answer["finish_reason"] == "stop", "incomplete decision")
+            check(answer["finish_reason"] == "stop", "incomplete analysis" if analysis else "incomplete decision")
+            if analysis:
+                check(status.get("answer_saved"), "empty analysis")
+                raise Stop("analysis_received")
             choice = selection(answer["message"]["content"], remaining, limit)
             emit("decision", **choice)
             notes.append(choice["note"])
