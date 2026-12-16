@@ -33,6 +33,27 @@ def candidates(pairs, tri, dist):
     return [sum(np.count_nonzero(hops.min(axis=k)>level) for k in (1,2)) for level in (1,2,5)]
 
 
+def target_distances(pairs, tri, dist, x, predicted):
+    from mathutils import Vector
+    from mathutils.geometry import closest_point_on_tri, barycentric_transform
+
+    def mm(pos, p, face):
+        v = Vector(pos[p].tolist())
+        return 10*(v-closest_point_on_tri(v,*(Vector(pos[j].tolist()) for j in tri[face]))).length
+
+    def reference(p, face):
+        vs = [Vector(pos[j].tolist()) for pos in (predicted,x) for j in tri[face]]
+        q = closest_point_on_tri(Vector(predicted[p].tolist()),*vs[:3])
+        return 10*(Vector(x[p].tolist())-barycentric_transform(q,*vs)).length
+
+    targets = sorted({(p,b) for pair in pairs for a,b in (pair,pair[::-1]) for p in tri[a]})
+    with (root/'target-distances.csv').open('w') as f:
+        w = csv.writer(f,lineterminator='\n')
+        w.writerow(['point','face','min_hops','initial_mm','predicted_mm','reference_at_predicted_mm'])
+        for p,b in targets:
+            w.writerow([p,b,dist[p,tri[b]].min(),mm(x,p,b),mm(predicted,p,b),reference(p,b)])
+
+
 with (root/'operations.csv').open('w') as out:
     writer = csv.writer(out, lineterminator='\n')
     writer.writerow(['case','rep','iteration','op','body_pairs','self_pairs','local_pairs',
@@ -61,6 +82,10 @@ with (root/'operations.csv').open('w') as out:
                 tree = BVHTree.FromPolygons(x.tolist(),tri,all_triangles=True)
                 pairs = sorted((a,b) for a,b in tree.overlap(tree)
                                if a<b and cloth_set[a].isdisjoint(cloth_set[b]))
+                if file.stem=='N5_native_stock' and iteration==2 and label=='aniso_edge':
+                    if i==0:
+                        target_distances(pairs,tri,dist,start,seq[ops.index('contact')-1])
+                    np.savetxt(root/f'target-pairs-{i}.csv',pairs,fmt='%d',delimiter=',')
                 local = sum((292 in tri[a] and 322 in tri[b]) or (322 in tri[a] and 292 in tri[b])
                             for a,b in pairs)
                 delta = x[292]-x[322]

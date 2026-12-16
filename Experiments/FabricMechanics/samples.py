@@ -147,7 +147,7 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
 
 def prepare(folder, series):
     check()
-    if series in ('sleeve','fold','placement','relaxed'):
+    if series in ('sleeve','fold','placement','relaxed','neighbors','refresh'):
         from sleeve_inputs import prepare as sleeve
         sleeve(folder, Path('Artifacts/GarmentMotion/2026-12-15_19-37-06-333654Z_Anny_A_sleeve_length_pose_cache/sources.txt'), series)
         return

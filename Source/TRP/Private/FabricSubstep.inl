@@ -4,6 +4,7 @@ struct FSubstepProbe
 {
     using FParticles=Chaos::Softs::FSolverParticlesRange;
     FFoldTrace Fold;
+    FContactTiming Timing;
     int32 N=0,Sub=0,Iter=0,Budget=0;
     int32 Calls=0,Forces=0;
     float Force=0,Stretch=1,Elapsed=0;
@@ -30,6 +31,8 @@ struct FSubstepProbe
             UE_LOG(LogTemp,Error,TEXT("TRP_FABRIC_RULES forces=%d post=%d"),ForcesList.Num(),Post.Num());
             return false;
         }
+        if (Timing.Rings && !C.GetSelfCollisionInit()) return false;
+        Timing.Cloth=&C;
         N=InWeights.Num();
         Sub=InSub;
         Iter=InIter;
@@ -69,6 +72,7 @@ struct FSubstepProbe
             if (Record) for (int32 J=0;J<N;++J) Frame[J]=Particles.P(J);
             auto ApplyContact=[&]()
             {
+                Timing.BeforeContact(Particles,K);
                 if (!Fold.Active || !(Fold.Mask&FFoldTrace::Contact)) Contact(Particles,Dt);
                 Fold.Capture(Particles,TEXT("contact"));
             };
@@ -115,6 +119,7 @@ struct FSubstepProbe
 
     void BeginFrame(float Load)
     {
+        ++Timing.Frame;
         Calls=Forces=0;
         Elapsed=0;
         Force=Load;

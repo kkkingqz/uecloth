@@ -4,20 +4,21 @@ cd "$(dirname "$0")/../.."
 source Automation/ue-env.sh
 source Automation/result-directory.sh
 case "${1:-}" in
-    stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed) ;;
-    *) echo 'run.sh stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed' >&2; exit 2;;
+    stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh) ;;
+    *) echo 'run.sh stock|projection|small|substep|grip|direction|mesh|reversal|weight|schedule|sleeve|fold|placement|relaxed|neighbors|refresh' >&2; exit 2;;
 esac
 label="Chaos_Strip240mm_Band300mm_$1"
 if [[ $1 == sleeve ]]; then label=Chaos_Teagan34_AnnyA_Elbow55; fi
-if [[ $1 == fold || $1 == placement || $1 == relaxed ]]; then label="Chaos_Teagan34_AnnyA_Elbow55_$1"; fi
+if [[ $1 == fold || $1 == placement || $1 == relaxed || $1 == neighbors || $1 == refresh ]]; then label="Chaos_Teagan34_AnnyA_Elbow55_$1"; fi
 out=$(trp_result_directory "$PWD/Artifacts/FabricMechanics" "$label")
 echo "$out"
 cp Experiments/FabricMechanics/README.md "$out/protocol.md"
 cp Experiments/FabricMechanics/SubstepContact.md "$out/substep-plan.md"
 cp Experiments/FabricMechanics/MeshAndReversal.md "$out/mesh-plan.md"
 cp Experiments/FabricMechanics/FirstFold.md "$out/fold-plan.md"
+cp Experiments/FabricMechanics/ContactTiming.md "$out/timing-plan.md"
 git rev-parse HEAD >"$out/head"
-sha256sum Experiments/FabricMechanics/{*.py,run.sh} Source/TRP/{TRP.cpp,Private/FabricMechanics.cpp,Private/FabricSubstep.inl,Private/FabricFold.inl,Public/Garment/PatternCloth.h} >"$out/sources.sha256"
+sha256sum Experiments/FabricMechanics/{*.py,run.sh} Source/TRP/{TRP.cpp,Private/FabricMechanics.cpp,Private/FabricSubstep.inl,Private/FabricFold.inl,Private/FabricContactTiming.inl,Public/Garment/PatternCloth.h} >"$out/sources.sha256"
 .venv-anny/bin/python Experiments/FabricMechanics/samples.py "$out" "$1" | tee "$out/analytic.log"
 timeout -k 15s 600s "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/TRP.uproject" \
     -game "-TRPFabricMechanics=$out" -nullrhi -nosound -unattended -nosplash -nop4 -NoCrashDialog \
@@ -27,4 +28,4 @@ timeout -k 15s 600s "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/TRP.upro
 grep -Fq 'TRP_FABRIC_COMPLETE' "$out/editor.log"
 grep -Fq 'LogExit: Exiting.' "$out/editor.log"
 if grep -m 1 -E '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' "$out/editor.log"; then exit 1; fi
-(cd "$out" && shopt -s nullglob && sha256sum ./*.sample ./*.raw ./*.json ./*.stages ./*.npz ./*.fold ./*.names ./*.ops >data.sha256)
+(cd "$out" && shopt -s nullglob && sha256sum ./*.sample ./*.raw ./*.json ./*.stages ./*.npz ./*.fold ./*.names ./*.ops ./*.contacts ./*.timing >data.sha256)

@@ -6,6 +6,7 @@
 #include "ChaosCloth/ChaosClothingSimulationSolver.h"
 
 #include "Chaos/SoftsEvolution.h"
+#include "Chaos/PBDCollisionSpringConstraints.h"
 #include "Misc/DefinePrivateMemberPtr.h"
 
 // FClothingSimulationSolver exposes frame events only. Keep this unsupported
@@ -68,6 +69,7 @@ struct FLimit
     }
 };
 
+#include "FabricContactTiming.inl"
 #include "FabricFold.inl"
 #include "FabricSubstep.inl"
 
@@ -156,8 +158,9 @@ static bool Trial(const FString& Path)
         // Use the requested step count also between and beyond the garment presets.
         if (Sub!=2 && Sub!=4 && Sub!=8 &&
             Config.GetProperties(0).SetValue(FName(TEXT("NumSubsteps")),Sub)==INDEX_NONE) return false;
-        Chaos::FClothingSimulationCloth Cloth(&Config,&Mesh,TArray<Chaos::FClothingSimulationCollider*>(),0);
         FSubstepProbe Probe;
+        if (!Probe.Timing.Configure(Path,Config,ProbeMode)) return false;
+        Chaos::FClothingSimulationCloth Cloth(&Config,&Mesh,TArray<Chaos::FClothingSimulationCollider*>(),0);
         Chaos::FClothingSimulationSolver Solver(&Config,false);
         Solver.SetGravity(V(0,0,Gravity));
         Solver.AddCloth(&Cloth);
@@ -225,6 +228,7 @@ static bool Trial(const FString& Path)
             Out->Serialize(X.GetData(),N*sizeof(V));
             Out->Serialize(Speed.GetData(),N*sizeof(V));
             if (FrameIndex==1 && !Probe.Fold.Save(FString::Printf(TEXT("%s.%d"),*Path,R))) return false;
+            if (FrameIndex==1 && !Probe.Timing.Save(FString::Printf(TEXT("%s.%d"),*Path,R))) return false;
             if (Probe.Fold.Mask) break;
         }
         Solver.RemoveCloth(&Cloth);

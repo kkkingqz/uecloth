@@ -30,6 +30,8 @@ cloth_faces = tri.tolist()
 cloth_set = list(map(set, cloth_faces))
 all_faces = faces.tolist()
 last_angle = None
+timing = any(root.glob('*.timing'))
+locations = []
 with (root/'geometry.csv').open('w') as f:
     w = csv.writer(f, lineterminator='\n')
     w.writerow(['case','rep','frame','body_pairs','outside_pairs','self_pairs'])
@@ -44,10 +46,21 @@ with (root/'geometry.csv').open('w') as f:
             tree = BVHTree.FromPolygons((x[index] if frame else starts[case]).tolist(),cloth_faces,all_triangles=True)
             pairs = tree.overlap(arm)
             outside = sum(not selected[b] for _,b in pairs)
-            self_count = sum(1 for a,b in tree.overlap(tree) if a<b and cloth_set[a].isdisjoint(cloth_set[b]))
+            hits = [(a,b) for a,b in tree.overlap(tree) if a<b and cloth_set[a].isdisjoint(cloth_set[b])]
+            self_count = len(hits)
+            if timing:
+                local = sum((292 in cloth_set[a] and 322 in cloth_set[b]) or
+                            (322 in cloth_set[a] and 292 in cloth_set[b]) for a,b in hits)
+                locations.append([case,i,frame,local,*min(hits,default=(-1,-1)),*min(pairs,default=(-1,-1))])
             w.writerow([case,i,frame,len(pairs),outside,self_count])
         if frame % 60 == 0:
             print('measured',frame,flush=True)
+
+if timing:
+    with (root/'locations.csv').open('w') as f:
+        w = csv.writer(f, lineterminator='\n')
+        w.writerow(['case','rep','frame','local','self_a','self_b','cloth_face','body_face'])
+        w.writerows(locations)
 
 # Localize the first defect. Body pose is constant throughout the first frame.
 with (root/'entry.csv').open('w') as f:

@@ -106,6 +106,14 @@ def prepare(folder, sources, series='sleeve'):
         trials = [(shape+'_'+mode, probe, 0, start) for shape, start in starts.items()
                   for mode, probe in [('stock',1),('end',5)]]
         assert len(trials) == (4 if series=='placement' else 2)
+    if series in ('neighbors','refresh'):
+        trials = []
+        variants = [('native',0)] if series=='neighbors' else [('repeat',1),('updated',2)]
+        for rings in (5,2,1):
+            for variant, refresh in variants:
+                name = f'N{rings}_{variant}_stock'
+                (folder/(name+'.sample.timing')).write_bytes(struct.pack('<ii',rings,refresh))
+                trials.append((name,1,0,None))
     for name, probe, mask, start in trials:
         if series != 'sleeve':
             with (folder/(name+'.sample.fold')).open('xb') as side:
