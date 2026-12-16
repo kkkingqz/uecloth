@@ -1,4 +1,5 @@
 #include "Private/CuffScene.h"
+#include "Private/FittingRoom/Room.h"
 #include "Private/SleeveMotion.h"
 #include "CoreMinimal.h"
 #include "Engine/World.h"
@@ -6,12 +7,13 @@
 
 class FTRPModule final : public FDefaultGameModuleImpl
 {
-    FString FitPath, SleevePath;
+    FString RoomPath, FitPath, SleevePath;
     bool bActive = false;
 public:
     virtual void StartupModule() override
     {
-        if (FParse::Value(FCommandLine::Get(), TEXT("TRPSleeve="), SleevePath) ||
+        if (FParse::Value(FCommandLine::Get(), TEXT("TRPFittingRoom="), RoomPath) ||
+            FParse::Value(FCommandLine::Get(), TEXT("TRPSleeve="), SleevePath) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPFit="), FitPath) || FParse::Param(FCommandLine::Get(), TEXT("TRPSmoke")))
         {
             FWorldDelegates::OnWorldTickStart.AddRaw(this, &FTRPModule::CheckWorld);
@@ -21,6 +23,7 @@ public:
     virtual void ShutdownModule() override
     {
         FWorldDelegates::OnWorldTickStart.RemoveAll(this);
+        TRPRoom::End();
         TRPNative::EndScene();
     }
 
@@ -29,6 +32,18 @@ private:
     {
         if (World && World->IsGameWorld() && World->HasBegunPlay() && !IsEngineExitRequested())
         {
+            if (!RoomPath.IsEmpty())
+            {
+                if (!bActive && !TRPRoom::Start(World,RoomPath))
+                {
+                    UE_LOG(LogTemp,Error,TEXT("TRP_ROOM_FAILED %s"),*RoomPath);
+                    FPlatformMisc::RequestExitWithStatus(false,1);
+                    return;
+                }
+                bActive=true;
+                TRPRoom::Tick(World,World->GetDeltaSeconds());
+                return;
+            }
             if (!SleevePath.IsEmpty())
             {
                 const bool Success = TRPNative::RunSleeveMotion(SleevePath);

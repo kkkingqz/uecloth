@@ -4,6 +4,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/LightComponent.h"
+#include "Components/DirectionalLightComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -70,6 +71,15 @@ bool FFitDisplay::Rebind(const FSceneModel& M)
 bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulation* Simulation)
 {
     auto* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    if (!Material || !SetupStudio(World,Replay()) || !BuildSections(M,Simulation,Material)) return false;
+    UpdateCamera(World,M);
+    UE_LOG(LogTemp,Display,TEXT("TRP_FIT_MESH moving=%d display=%d"),Moving.Num(), Points.Num());
+    return true;
+}
+
+bool FFitDisplay::SetupStudio(UWorld* World,bool ExtraLights)
+{
+    auto* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
     auto* Player = World->GetFirstPlayerController();
     auto* Actor = World->SpawnActor<AActor>();
     Camera = World->SpawnActor<ACameraActor>();
@@ -79,7 +89,6 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
     Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Mesh->RegisterComponent();
     Actor->SetActorLocation(CenterOffset);
-    if (!BuildSections(M,Simulation,Material)) return false;
     auto* Floor = World->SpawnActor<AStaticMeshActor>();
     if (!Floor) return false;
     auto* Plane = Floor->GetStaticMeshComponent();
@@ -105,6 +114,7 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
         if (!L) return false;
         auto* C = L->GetLightComponent();
         C->SetMobility(EComponentMobility::Movable);
+        if (Shadows) CastChecked<UDirectionalLightComponent>(C)->SetForwardShadingPriority(1);
         C->SetLightColor(Color);
         C->SetIntensity(Power);
         C->SetCastShadows(Shadows);
@@ -115,7 +125,7 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
         || !Light({-20,-98,0},3.3f,{.75f,.89f,1.f},false)) return false;
     if (!Light({-9,86,0},1.7f,{.87f,.94f,1.f},false)) return false;
     // Keep the underside of the forearm and the back visible when orbiting.
-    if (Replay() && (!Light({38,5,0},1.15f,{.94f,.96f,1.f},false)
+    if (ExtraLights && (!Light({38,5,0},1.15f,{.94f,.96f,1.f},false)
         || !Light({-24,-95,0},1.65f,{1.f,.94f,.90f},false))) return false;
     auto* Lens = Camera->GetCameraComponent();
     Lens->SetFieldOfView(42);
@@ -127,9 +137,7 @@ bool FFitDisplay::Setup(UWorld* World, const FSceneModel& M, const FCuffSimulati
     PP.AutoExposureMinBrightness = PP.AutoExposureMaxBrightness = 1;
     PP.bOverride_AutoExposureBias = PP.bOverride_MotionBlurAmount = PP.bOverride_VignetteIntensity = true;
     PP.AutoExposureBias = PP.MotionBlurAmount = PP.VignetteIntensity = 0;
-    UpdateCamera(World,M);
     Player->SetViewTarget(Camera);
-    UE_LOG(LogTemp,Display,TEXT("TRP_FIT_MESH moving=%d display=%d"),Moving.Num(), Points.Num());
     return true;
 }
 
@@ -228,9 +236,18 @@ bool FFitDisplay::BuildSections(const FSceneModel& M,const FCuffSimulation* Simu
             }
         }
     }
+    BindSections(Faces,Material);
+    if (Replay()) UpdateReplay(M);
+    else UpdateMesh(M, *Simulation, true);
+    return true;
+}
+
+void FFitDisplay::BindSections(const TArray<int32>* Faces,UMaterialInterface* Material,const FLinearColor* Fabric)
+{
     for (int32 S=0; S<7; ++S)
     {
         FSection& Section = Parts[S];
+        Section = FSection();
         TArray<int32> Map;
         Map.Init(INDEX_NONE, Points.Num());
         for (int32 Vertex : Faces[S])
@@ -242,12 +259,9 @@ bool FFitDisplay::BuildSections(const FSceneModel& M,const FCuffSimulation* Simu
         Section.Normals.SetNumUninitialized(Section.Source.Num());
         auto* Instance = UMaterialInstanceDynamic::Create(Material, Mesh);
         static const FLinearColor Knit[]={{.036f,.225f,.28f},{.018f,.07f,.125f},{.38f,.79f,.73f}};
-        Instance->SetVectorParameterValue(TEXT("Color"),HasShirt() && S>=4 ? Knit[S-4] : Colors[S]);
+        Instance->SetVectorParameterValue(TEXT("Color"),Fabric && S>=4 ? Fabric[S-4] : HasShirt() && S>=4 ? Knit[S-4] : Colors[S]);
         Mesh->SetMaterial(S, Instance);
     }
-    if (Replay()) UpdateReplay(M);
-    else UpdateMesh(M, *Simulation, true);
-    return true;
 }
 
 void FFitDisplay::UpdateMesh(const FSceneModel& M, const FCuffSimulation& Simulation, bool First)
@@ -437,7 +451,7 @@ void FFitDisplay::Publish(bool First)
     }
     for (int32 S=0; S<7; ++S)
     {
-        if (!First && S>0 && S<4 && Region<0 && !Replay()) continue;
+        if (!First && S>0 && S<4 && Region<0 && !Replay() && !StudioHeight) continue;
         auto& Part = Parts[S];
         for (int32 I=0; I<Part.Source.Num(); ++I)
         {
@@ -534,6 +548,15 @@ void FFitDisplay::UpdateCamera(UWorld* World, const FSceneModel& M)
     int32 W=0,H=0;
     World->GetFirstPlayerController()->GetViewportSize(W,H);
     const double Aspect = W>0 && H>0 ? double(W)/H : 16./9.;
+    if (StudioHeight>0)
+    {
+        const FVector Up=FVector::UpVector;
+        const FVector Radial=FVector(0,-1,0).RotateAngleAxis(Angle,Up);
+        const FVector Direction=Radial.RotateAngleAxis(Elevation,Radial ^ Up);
+        const double Margin=H>0 ? FMath::Max(1.,.755*H/FMath::Max(250,H-230)) : 1.;
+        PositionCamera(M.Center,Up,Direction,FRotationMatrix::MakeFromXZ(-Direction,Up).Rotator(),StudioHeight*Margin*Zoom,Aspect,H);
+        return;
+    }
     const FVector Up = Arm && !Replay() ? M.Axis[2] : FVector::UpVector;
     const FVector Front = Arm && !Replay() ? M.Axis[0] : FVector(0,-1,0);
     const FVector Focus = Arm ? (Replay()?Follow[Selected]:M.Center) : FVector(0,0,Region<0 && !Replay() ? 94 : 84);
@@ -544,6 +567,11 @@ void FFitDisplay::UpdateCamera(UWorld* World, const FSceneModel& M)
     const auto Rotation = FRotationMatrix::MakeFromXZ(-Direction, Up).Rotator();
     const double Detail = HasShirt() ? (Selected==1?49.:68.) : Replay() ? (Selected==1 ? (HasSleeve()?54.:32.) : 50.) : Region<0 ? 26. : FMath::Max(24.,Base*.58);
     const double Height = (Arm ? Detail : (Region<0 && !Replay() ? 272. : 250.))*Zoom;
+    PositionCamera(Focus,Up,Direction,Rotation,Height,Aspect,H);
+}
+
+void FFitDisplay::PositionCamera(FVector Focus,FVector Up,FVector Direction,FRotator Rotation,double Height,double Aspect,int32 H)
+{
     PixelScale = H>0 ? Height/H : 0.;
     // Continue optically when moving the camera closer would enter the body.
     const double Width = Height*Aspect;

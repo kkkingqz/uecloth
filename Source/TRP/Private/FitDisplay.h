@@ -62,6 +62,10 @@ struct FFitDisplay
     void ResetFit() { Target=Base; Drive=.74f; View(Arm); }
     bool SwitchBody(FSceneModel& M,const FString& Path);
     bool BuildSections(const FSceneModel& M,const FCuffSimulation* Simulation,UMaterialInterface* Material);
+    bool SetupStudio(UWorld* World,bool ExtraLights);
+    void BindSections(const TArray<int32>* Faces,UMaterialInterface* Material,const FLinearColor* Fabric=nullptr);
+    double StudioHeight=0;
+    void PositionCamera(FVector Focus,FVector Up,FVector Direction,FRotator Rotation,double Height,double Aspect,int32 H);
     bool Setup(UWorld* World, const FSceneModel& Model, const FCuffSimulation* Sim);
     void UpdateMesh(const FSceneModel& Model, const FCuffSimulation& Sim, bool First = false);
     void UpdateCamera(UWorld* World, const FSceneModel& Model);

@@ -76,7 +76,7 @@ struct FState
     const FModel& Model;
     FData Data;
     FDriver Driver;
-    Compression::FResponse Tissue;
+    Compression::FDriverResponse Tissue;
     TArray<V> Rigid;
     float Limit=0,Actual=0,Reserve=0,Baked=0,Live=0,Takeup=0,Indent=0,Projected=0;
     bool Dressed;

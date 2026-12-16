@@ -1,4 +1,4 @@
-#include "FitDisplay.h"
+#include "FitOrbit.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -14,10 +14,8 @@
 
 namespace TRPNative
 {
-class SFitPanel : public SCompoundWidget
+class SFitPanel : public SFitOrbit
 {
-    FFitDisplay* State = nullptr;
-    FKey DragButton;
     FLinearColor Accent{1.f,.45f,.15f};
     FLinearColor Muted{.59f,.70f,.79f};
     FLinearColor Background{.017f,.026f,.045f,.965f};
@@ -627,36 +625,6 @@ public:
         ];
     }
 
-    FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent& E) override
-    {
-        const FKey Key=E.GetEffectingButton();
-        if (Key!=EKeys::LeftMouseButton && Key!=EKeys::MiddleMouseButton) return FReply::Unhandled();
-        if (HasMouseCapture()) return FReply::Handled();
-        DragButton=Key;
-        return FReply::Handled().CaptureMouse(SharedThis(this)).PreventThrottling();
-    }
-    FReply OnMouseMove(const FGeometry&, const FPointerEvent& E) override
-    {
-        if (!HasMouseCapture()) return FReply::Unhandled();
-        if (DragButton==EKeys::MiddleMouseButton)
-        {
-            State->Pan(E.GetCursorDelta().X,E.GetCursorDelta().Y);
-            return FReply::Handled();
-        }
-        State->Angle += E.GetCursorDelta().X*.35;
-        State->Elevation = FMath::Clamp<float>(State->Elevation+E.GetCursorDelta().Y*.24,-65,65);
-        return FReply::Handled();
-    }
-    FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent& E) override
-    {
-        if (!HasMouseCapture() || E.GetEffectingButton()!=DragButton) return FReply::Unhandled();
-        return FReply::Handled().ReleaseMouseCapture();
-    }
-    FReply OnMouseWheel(const FGeometry&, const FPointerEvent& E) override
-    {
-        State->Scroll(E.GetWheelDelta());
-        return FReply::Handled();
-    }
 };
 
 TSharedPtr<SWidget> AddFitPanel(UWorld* World, FFitDisplay* Display)

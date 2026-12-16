@@ -12,6 +12,15 @@ sleeve=false
 tune=false
 shirts=false
 combined=false
+room=false
+if [[ ${1:-} == --room-local ]]; then
+    room=true
+    root=FittingRoom
+    label=TRP_Linux_x64_Anny_Interactive_Skirts_Local
+    data=$(realpath "${2:?Specify the exported Room directory}")
+    test -f "$data/catalog.txt"
+    shift 2
+fi
 if [[ ${1:-} == --combined ]]; then
     combined=true
     shirts=true
@@ -97,7 +106,7 @@ for path in sorted(pathlib.Path(sys.argv[1]).glob("*.json")):
 PY
     exit 0
 fi
-if (( $# )); then echo 'Usage: package-linux.sh [--combined DIR | --response DIR | --shirts DIR | --fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR | --tune DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
+if (( $# )); then echo 'Usage: package-linux.sh [--room-local DIR | --combined DIR | --response DIR | --shirts DIR | --fit | --zones | --motion DIR | --sleeve DIR CUFF_DIR | --tune DIR CUFF_DIR] [--plan]' >&2; exit 2; fi
 ./Automation/build.sh
 if $fit; then
     if $response; then
@@ -143,7 +152,12 @@ fi
 test -f "$out/Linux/TRP.sh"
 chmod +x "$out/Linux/TRP.sh"
 cp Automation/check-linux.sh "$out/Linux/check-linux.sh"
-if $fit; then
+if $room; then
+    cp -r "$data" "$out/Linux/Room"
+    cp Experiments/FittingRoom/{Anny.sh,controls.txt} "$out/Linux/"
+    cp .venv-anny/lib/python*/site-packages/anny/data/mpfb2/LICENSE.md "$out/Linux/Room/MakeHuman.md"
+    (cd "$out/Linux"; sha256sum Anny.sh controls.txt Room/* TRP/Binaries/Linux/TRP > SHA256SUMS)
+elif $fit; then
     if ! $shirts; then cp "$data/Anny.trp" "$out/Linux/"; fi
     if $response; then
         cp "$data/links.bin" "$trial"/{regions.bin,regions.txt,display.bin,rig.bin,whole.bin} "$out/Linux/"
@@ -190,7 +204,7 @@ fi
     cat "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor.version"
     echo
     (cd "$out/Linux" && sha256sum TRP/Binaries/Linux/TRP)
-    if $response; then (cd "$out/Linux"; sha256sum SHA256SUMS); fi
+    if $room || $response; then (cd "$out/Linux"; sha256sum SHA256SUMS); fi
     if $shirts; then (cd "$out/Linux" && sha256sum Anny.sh Shirts/SHA256SUMS); fi
     if $tune; then (cd "$out/Linux" && sha256sum Anny.* *.bin Cuff/*.bin regions.txt); fi
     if $motion; then (cd "$out/Linux" && sha256sum Anny.* links.bin); fi
@@ -199,7 +213,11 @@ fi
 (
     cd "$out"
     env -u LD_LIBRARY_PATH ./Linux/check-linux.sh -nullrhi
-    if $fit; then
+    if $room; then
+        ./Linux/Anny.sh --check
+        "$OLDPWD/Experiments/FittingRoom/check.sh" "$out"
+        exit 0  # local staging only, no transfer archive
+    elif $fit; then
         mkdir check
         mode=TRPFitCheck
         if $motion || $tune || $shirts || $response; then mode=TRPFitPreview; fi
