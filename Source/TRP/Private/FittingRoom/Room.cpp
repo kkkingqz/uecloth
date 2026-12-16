@@ -86,7 +86,7 @@ bool FRoom::Load(int32 Index,const FParameters& P)
     Frame=0;
     Clip=INDEX_NONE;
     Settle=Active.SameCloth(FParameters()) ? 0 : 60;
-    for (int32 I=Pressure;I<FieldCount;++I) if (P.V[I]!=Fields[I].Default) Settle=60;
+    for (int32 I=Pressure;I<Gain;++I) if (P.V[I]!=Fields[I].Default) Settle=60;
     if (Data.Static() || Data.Still() || Sim->Kind==TEXT("slide")) Settle=0;
     Warmup=(Data.FreshOnly() || Options.Fresh) && Data.Upper() && Sim->Cloth.Num()?300:0;
     if (Warmup) Settle=0;
@@ -107,8 +107,22 @@ void FRoom::Adjust(int32 I,float Value)
     {
         Active.V[I]=Edit.V[I];
         Sim->Tune(Active);
-        if (Clip==INDEX_NONE && !Data.Static() && !Ended && Sim->Kind!=TEXT("slide")) Settle=60;
+        if (I<Gain && Clip==INDEX_NONE && !Data.Static() && !Ended && Sim->Kind!=TEXT("slide")) Settle=60;
     }
+}
+
+void FRoom::Strength(int32 Level)
+{
+    // A single comparison changes only the displacement scale.
+    if (Level>=0 && Level<4) Adjust(Gain,Levels[Level]);
+}
+
+void FRoom::Kick(bool Side)
+{
+    if (!Data.Animated() || Options.Kinematics==3 || Failed || Ended || Warmup) return;
+    Sim->Kick(Side?FVector3d(1,0,0):FVector3d(0,0,1));
+    if (Clip<0) Settle=60;
+    if (Paused) Step();
 }
 
 void FRoom::Play(int32 Index)
@@ -135,7 +149,8 @@ void FRoom::Step()
     if (Failed || Ended || Data.Still()) return;
     if (Data.Static() && Clip==INDEX_NONE) Clip=0;
     const bool Warming=Warmup>0;
-    const int32 Sample=Warming?301-Warmup:Clip<0?300:Data.Clips[Clip].Start+Frame+1;
+    const bool AtStop=Clip>=0 && Data.Animated() && Data.Clips[Clip].Start+Frame==1260;
+    const int32 Sample=Warming?301-Warmup:Clip<0?300:AtStop?1260:Data.Clips[Clip].Start+Frame+1;
     if (!Sim->Step(Sample))
     {
         Failed=Paused=true;
@@ -145,8 +160,8 @@ void FRoom::Step()
     if (Warming) --Warmup;
     else if (Clip!=INDEX_NONE)
     {
-        ++Frame;
-        if (Sample==Data.Clips[Clip].End)
+        if (!AtStop) ++Frame;
+        if (Sample==Data.Clips[Clip].End && !(Sample==1260 && Sim->Moving && Sim->Kind!=TEXT("slide")))
         {
             // A translated pose or an unloaded garment cannot wrap in place.
             if (Data.Static() || Sample==1260)
@@ -170,7 +185,11 @@ void FRoom::Step()
             }
         }
     }
-    else if (Settle>0) --Settle;
+    else if (Settle>0)
+    {
+        --Settle;
+        if (!Settle && Sim->Moving) Settle=1;
+    }
     Render(false);
 }
 
@@ -276,6 +295,12 @@ void Tick(UWorld* World,float Seconds)
     }
     Room->Display.UpdateCamera(World,Room->Model);
     UpdateTiming(*Room);
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPOscillationCheck")))
+    {
+        const bool Ok=Room->CheckOscillation();
+        FPlatformMisc::RequestExitWithStatus(false,Ok?0:1);
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("TRPDrapeCheck")))
     {
         const bool Ok=Room->CheckDrape();

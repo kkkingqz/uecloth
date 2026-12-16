@@ -68,10 +68,15 @@ const FField Fields[FieldCount]={
     {TEXT("volume"),TEXT("Возврат объёма"),.55,0,1},
     {TEXT("attack"),TEXT("Скорость сжатия"),.32,.02,1},
     {TEXT("recovery"),TEXT("Восстановление"),.16,.01,1},
-    {TEXT("gain"),TEXT("Отклик на движение · ×"),1,0,4},
-    {TEXT("frequency"),TEXT("Частота · ×"),1,.35,1.8},
-    {TEXT("drag"),TEXT("Затухание тела · ×"),1,.15,1.75},
-    {TEXT("travel"),TEXT("Предел сдвига · ×"),1,.1,3}
+    {TEXT("gain"),TEXT("Амплитуда · ×"),1,0,5},
+    {TEXT("frequency"),TEXT("Частота · ×"),.85,.35,1.8},
+    {TEXT("drag"),TEXT("Затухание · ×"),.45,.08,1.75},
+    {TEXT("travel"),TEXT("Предел сдвига · ×"),2.3,.1,4},
+    {TEXT("inertia"),TEXT("От ускорения · ×"),5.5,0,30},
+    {TEXT("chest"),TEXT("Грудь · ×"),1,0,3},
+    {TEXT("abdomen"),TEXT("Живот · ×"),1,0,3},
+    {TEXT("arm"),TEXT("Плечи · ×"),1,0,3},
+    {TEXT("thigh"),TEXT("Бёдра · ×"),1,0,3}
 };
 
 float FField::ToSlider(float Value) const
@@ -93,16 +98,21 @@ bool FParameters::SameCloth(const FParameters& Other) const
 }
 bool FParameters::Write(const FString& Path,const FString& Context) const
 {
-    FString S=TEXT("TRP_PRESET_1\n")+Context+TEXT("\n");
+    FString S=TEXT("TRP_PRESET_2\n")+Context+TEXT("\n");
     for (int32 I=0;I<FieldCount;++I) S+=FString::Printf(TEXT("%s=%.9g\n"),Fields[I].Key,V[I]);
     return FFileHelper::SaveStringToFile(S,*Path,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 }
 bool FParameters::Read(const FString& Path)
 {
     TArray<FString> Lines;
-    if (!FFileHelper::LoadFileToStringArray(Lines,*Path) || Lines.Num()!=FieldCount+2 || Lines[0]!=TEXT("TRP_PRESET_1")) return false;
+    if (!FFileHelper::LoadFileToStringArray(Lines,*Path) || Lines.Num()<2) return false;
+    const bool Old=Lines[0]==TEXT("TRP_PRESET_1");
+    if (!Old && Lines[0]!=TEXT("TRP_PRESET_2")) return false;
+    const int32 Num=Old?int32(InertiaScale):int32(FieldCount);
+    if (Lines.Num()!=Num+2) return false;
     FParameters Next;
-    for (int32 I=0;I<FieldCount;++I)
+    if (Old) Next.V[InertiaScale]=1;
+    for (int32 I=0;I<Num;++I)
     {
         FString K,S;
         float& X=Next.V[I];

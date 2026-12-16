@@ -87,6 +87,22 @@ TSharedRef<SWidget> TissuePanel()
         };
         Box->AddSlot().AutoHeight()[Row({Move(3,TEXT("Выкл.")),Move(0,TEXT("Полная"))})];
         Box->AddSlot().AutoHeight()[Row({Move(1,TEXT("Гравитация")),Move(2,TEXT("Инерция"))})];
+        if (R->Options.Kinematics!=3)
+        {
+            auto Level=[this](int32 I,const TCHAR* Label)
+            {
+                return Button(Label,[this,I]{R->Strength(I);},[this,I]{return R->Active.V[Gain]==FRoom::Levels[I];});
+            };
+            Box->AddSlot().AutoHeight().Padding(0,6,0,1)[Text(TEXT("Амплитуда   /   сравнение"),Accent,10)];
+            Box->AddSlot().AutoHeight()[Row({Level(0,TEXT("Едва")),Level(1,TEXT("Обычно")),
+                Level(2,TEXT("Сильно")),Level(3,TEXT("Макс."))})];
+            Box->AddSlot().AutoHeight()[Field(Gain)];
+            Box->AddSlot().AutoHeight()[Field(Drag)];
+            auto Kickable=[this]{return !R->Failed && !R->Ended && !R->Warmup;};
+            Box->AddSlot().AutoHeight()[Row({
+                Button(TEXT("Толчок вверх"),[this]{R->Kick(false);},{},Kickable),
+                Button(TEXT("Вбок"),[this]{R->Kick(true);},{},Kickable)})];
+        }
         if (R->Current().File.EndsWith(TEXT("_teagan32_L")))
             Box->AddSlot().AutoHeight()[Button(TEXT("Прямой локоть"),[this]{
                 auto O=R->Options; O.Straight=!O.Straight;

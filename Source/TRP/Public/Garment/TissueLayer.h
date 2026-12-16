@@ -326,6 +326,8 @@ struct FMotionLayer
     TArray<V> Base,Normals,ActiveNormals,Delta;
     TArray<float> Coord;
     int32 BandMode=0;
+    // Optional presentation model. Offline studies retain the original integration.
+    TFunction<void(int32,TissueKinematics::EMode,const float*)> VisualMotion;
 
     bool Load(const FString& Path,int32 Count,const TArray<V>& Body,int32 Mode,const FString& RigPath=FString())
     {
@@ -387,7 +389,8 @@ struct FMotionLayer
         for (int32 J=0;J<Count;++J) Signals[J]/=FMath::Max(Sum[J],1.e-6f);
         const int32 T=FMath::Min(Frame,1260);
         Data.Pose(T,Base,Normals,ActiveNormals);
-        Movement.Step(Data,T,Mode,ActiveNormals,Delta,Coupled ? Signals : nullptr);
+        if (VisualMotion) VisualMotion(T,Mode,Coupled ? Signals : nullptr);
+        else Movement.Step(Data,T,Mode,ActiveNormals,Delta,Coupled ? Signals : nullptr);
         for (int32 J=0;J<Count;++J)
             for (int32 K=0;K<3;++K) Signals[Count+3*J+K]=float(Movement.Q[J][K]);
         for (int32 K=0;K<Data.A;++K) Base[Data.Active[K]]+=Delta[K];

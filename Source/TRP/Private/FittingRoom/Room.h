@@ -38,7 +38,7 @@ enum EField : int32
 {
     Warp, Weft, Bias, Bend, Density, Damping, SpringDamping, Friction, Thickness,
     Pressure, Cap, Volume, Attack, Recovery, Gain, Frequency, Drag, Travel,
-    FieldCount
+    InertiaScale, Chest, Abdomen, UpperArm, Thigh, FieldCount
 };
 struct FField
 {
@@ -66,7 +66,9 @@ struct FSimulation
     float Ground=0, DepthMm=0, RiseMm=0, Mass=0;
     int32 Pins=0, Substeps=4, Hits=0, Rings=0;
     float Ratio=0, TravelMm=0, Height=0;
-    bool Removed=false, Placed=true;
+    bool Removed=false, Placed=true, Moving=false;
+    FVector3d ZoneCm[7]{};
+    virtual void Kick(FVector3d Axis)=0;
     FString Kind;
     FOptions Options;
     double StepMs=0;
@@ -118,6 +120,10 @@ struct FRoom
     bool Busy() const { return !Ended && (Clip!=INDEX_NONE || Settle>0 || Warmup>0); }
     bool Load(int32 Index,const FParameters& P);
     void Adjust(int32 I,float Value);
+    void Kick(bool Side);
+    static constexpr float Levels[]={.035f,1.f,2.5f,5.f};
+    void Strength(int32 Level);
+    bool CheckOscillation();
     void Play(int32 Index);
     void Pause();
     void Step();

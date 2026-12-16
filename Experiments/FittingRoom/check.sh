@@ -12,11 +12,16 @@ else
         -NoZenAutoLaunch "-ddc=(Local)" -LocalDataCachePath="$PWD/DerivedDataCache")
     kind=editor
 fi
-if [[ ${2:-} == --wardrobe || ${2:-} == --drape ]]; then
+if [[ ${2:-} == --wardrobe || ${2:-} == --drape || ${2:-} == --oscillation ]]; then
     flag=-TRPWardrobeCheck
     tag=TRP_WARDROBE
     if [[ $2 == --drape ]]; then flag=-TRPDrapeCheck; tag=TRP_DRAPE; fi
     log="$root/$kind-${2#--}-$(date -u +%H%M%S%N).log"
+    if [[ $2 == --oscillation ]]; then
+        flag=-TRPOscillationCheck
+        tag=TRP_OSCILLATION
+        set -- "$1" "$2" "-TRPOscillationCsv=${log%.log}.csv" "${@:3}"
+    fi
     echo "$log"
     timeout --kill-after=15s 1200s "${command[@]}" "$flag" "${@:3}" -nullrhi -nosound -unattended -nosplash -nop4 \
         -NoCrashDialog -stdout -FullStdOutLogOutput -NoLogTimes >"$log" 2>&1

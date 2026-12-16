@@ -1,4 +1,5 @@
 #include "Room.h"
+#include "Misc/FileHelper.h"
 #include "ProceduralMeshComponent.h"
 
 namespace TRPRoom
@@ -55,6 +56,19 @@ bool FRoom::Exercise()
     ROOM_CHECK(Edit.V[Pressure]==Fields[Pressure].Default && Edit.V[Density]==170);
     Profile(TEXT("B"),false);
     ROOM_CHECK(Edit.V[Pressure]==1.6f && Edit.V[Density]==340);
+    Adjust(Gain,.035f); Adjust(Thigh,2.25f); Adjust(InertiaScale,8);
+    Profile(TEXT("B"),true);
+    Profile(TEXT("A"),false);
+    Profile(TEXT("B"),false);
+    ROOM_CHECK(Active.V[Gain]==.035f && Active.V[Thigh]==2.25f && Active.V[InertiaScale]==8);
+    TArray<FString> Old;
+    const FString Legacy=ProfileDir/TEXT("legacy.txt");
+    ROOM_CHECK(FFileHelper::LoadFileToStringArray(Old,*(ProfileDir/TEXT("B.txt"))));
+    Old.SetNum(InertiaScale+2);
+    Old[0]=TEXT("TRP_PRESET_1");
+    ROOM_CHECK(FFileHelper::SaveStringArrayToFile(Old,*Legacy));
+    FParameters Imported;
+    ROOM_CHECK(Imported.Read(Legacy) && Imported.V[Gain]==.035f && Imported.V[Thigh]==1 && Imported.V[InertiaScale]==1);
     Profile(TEXT("A"),false);
     UE_LOG(LogTemp,Display,TEXT("TRP_ROOM_PROFILES OK"));
     for (int32 I=0;I<Data.Clips.Num();++I)

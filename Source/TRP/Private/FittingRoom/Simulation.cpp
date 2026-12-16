@@ -1,4 +1,5 @@
 #include "Room.h"
+#include "TissueOscillator.h"
 #include "Garment/PatternCloth.h"
 #include "Garment/TissueLayer.h"
 #include "ChaosCloth/ChaosClothConstraints.h"
@@ -29,7 +30,8 @@ struct FChaosFit final : FSimulation
     TRPGarment::TMesh<FPattern> Mesh;
     HybridCloth::FMotionLayer Tissue;
     TArray<float> Caps, Depth;
-    TissueKinematics::FZone Zones[TissueKinematics::Count];
+    FTissueOscillator Oscillator;
+    void Kick(FVector3d Axis) override {Oscillator.Pulse=Axis;}
     TArray<int32> Ids;
     TArray<FVector3f> Targets;
     Chaos::FClothingSimulationConfig Config;
@@ -116,7 +118,14 @@ struct FChaosFit final : FSimulation
         }
         Tissue.Contact.T1->Depth=Depth;
         Caps=Tissue.Contact.In.Cap;
-        if (!IsStatic) for (int32 J=0;J<TissueKinematics::Count;++J) Zones[J]=Tissue.Data.Zones[J];
+        if (!IsStatic)
+        {
+            Oscillator.Bind(Tissue.Data);
+            Tissue.VisualMotion=[this](int32 T,TissueKinematics::EMode Mode,const float* Load)
+            {
+                Oscillator.Step(Tissue.Data,T,Mode,Load,Tissue.Base,Tissue.Movement.Q,Tissue.Delta,*this);
+            };
+        }
         Tune(P);
 
         if (Kind==TEXT("bare") || Kind==TEXT("band") || Kind==TEXT("slide"))
@@ -212,16 +221,7 @@ struct FChaosFit final : FSimulation
         R.Recovery=P.V[Recovery];
         R.ReturnFraction=Options.Response>=2?P.V[Volume]:0;
         for (int32 I:R.Active) Tissue.Contact.In.Cap[I]=Caps[I]*P.V[Cap];
-        if (IsStatic) return;
-        for (int32 I=0;I<TissueKinematics::Count;++I)
-        {
-            auto& Z=Tissue.Data.Zones[I];
-            Z=Zones[I];
-            Z.Gain*=Options.Kinematics==3?0.f:P.V[Gain];
-            Z.Hz*=P.V[Frequency];
-            Z.Damping*=P.V[Drag];
-            Z.Limit*=P.V[Travel];
-        }
+        Oscillator.Parameters=P;
     }
     bool Step(int32 Sample) override
     {
@@ -239,6 +239,10 @@ struct FChaosFit final : FSimulation
             const TArray<FVector3f> Unloaded;
             Tissue.Step(Sample,Options.Response?Cloth:Unloaded,Target,Depth.GetData(),Signals,
                         Options.Coupled,Modes[Options.Kinematics]);
+            if (Tissue.VisualMotion && Options.Response && (N || Tissue.BandMode))
+                Oscillator.LimitContact(Tissue.Base,Target,Depth,Tissue.Contact.T1->Depth);
+            static_assert(UE_ARRAY_COUNT(ZoneCm)==TissueKinematics::Count);
+            for (int32 J=0;J<TissueKinematics::Count;++J) ZoneCm[J]=Tissue.Movement.Q[J];
             TravelMm=0;
             for (auto D:Tissue.Delta) TravelMm=FMath::Max(TravelMm,D.Size()*10);
         }
@@ -276,6 +280,8 @@ struct FChaosFit final : FSimulation
         return true;
     }
 };
+
+#include "OscillationCheck.inl"
 
 TUniquePtr<FSimulation> FSimulation::Create(const FCatalog& Data,int32 Index,const FParameters& P,FOptions Settings)
 {

@@ -168,7 +168,9 @@ class SControls final : public TRPNative::SFitOrbit
             if (I>=Gain && (R->Data.Static() || R->Options.Kinematics==3)) continue;
             if (I<Gain && (R->Sim->Kind==TEXT("bare") || !R->Options.Response)) continue;
             if (I==Volume && R->Options.Response==1) continue;
-            if (I==Gain) Box->AddSlot().AutoHeight().Padding(0,6)[Text(TEXT("Движение   /   все зоны"),Accent,11)];
+            if (I==Gain || I==Drag || (I==InertiaScale && R->Options.Kinematics==1)) continue;
+            if (I==Frequency) Box->AddSlot().AutoHeight().Padding(0,6)[Text(TEXT("Колебания   /   все зоны"),Accent,11)];
+            if (I==Chest) Box->AddSlot().AutoHeight().Padding(0,6)[Text(TEXT("Амплитуда по зонам"),Accent,11)];
             Box->AddSlot().AutoHeight()[Field(I)];
         }
         Box->AddSlot().AutoHeight().Padding(0,6)[Text(TEXT("Наборы параметров"),Accent,11)];
@@ -194,7 +196,7 @@ class SControls final : public TRPNative::SFitOrbit
             +SHorizontalBox::Slot().AutoWidth()[Readout([this]{
                 if (R->Warmup) return FString::Printf(TEXT("Посадка   %d / 300"),300-R->Warmup);
                 if (R->Ended) return FString(TEXT("Завершено"));
-                FString S=R->Clip<0?(R->Settle?TEXT("Усадка"):TEXT("Стойка")):
+                FString S=R->Clip<0?(R->Settle?(R->Sim->Moving?TEXT("Затухание"):TEXT("Усадка")):TEXT("Стойка")):
                     FString::Printf(TEXT("%s   ·   %d / %d"),*R->Data.Clips[R->Clip].Title,R->Frame,
                         R->Data.Clips[R->Clip].End-R->Data.Clips[R->Clip].Start);
                 return R->Paused ? TEXT("Пауза   /   ")+S : S;
@@ -242,6 +244,9 @@ public:
             B->SimulateClick();
             return true;
         };
+        if (!Click(TEXT("Сильно")) || R->Active.V[Gain]!=2.5f || !Click(TEXT("Толчок вверх"))) return false;
+        R->Step();
+        if (!R->Sim->Moving || R->Sim->TravelMm<=0 || !Click(TEXT("Обычно")) || !Click(TEXT("Стойка"))) return false;
         return Click(TEXT("Пояс и низ")) && State->Arm && Click(TEXT("В полный рост")) && !State->Arm &&
             Click(TEXT("Скрыть ткань")) && R->HideCloth && Click(TEXT("Скрыть ткань")) && !R->HideCloth &&
             Click(TEXT("Цикл")) && R->Loop && Click(TEXT("Цикл")) && !R->Loop &&
