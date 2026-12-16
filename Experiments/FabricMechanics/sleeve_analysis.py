@@ -17,8 +17,13 @@ def summarize(root):
     phases = [('initial',0,1), ('settle',1,61), ('bend',61,136), ('hold',136,166),
               ('return',166,241), ('rest',241,361)]
     for file in sorted(root.glob('*.sample')):
+        if file.name.startswith('omit_'):
+            continue
         for rep in range(3):
             cfg, x0, tri, uv, _, prep, mass, times, track = read(file,rep)
+            side = Path(str(file)+'.fold')
+            if side.exists() and side.stat().st_size > 4:
+                x0 = np.fromfile(side, '<f4', offset=4).reshape(x0.shape)
             seq = np.memmap(f'{file}.{rep}.stages','<f4','r').reshape(360*cfg['sub'],3,len(x0),3)
             np.testing.assert_array_equal(seq[cfg['sub']-1::cfg['sub'],2],track[:,1])
             assert np.isfinite(seq).all()

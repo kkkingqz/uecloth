@@ -9,8 +9,9 @@ root = Path(sys.argv[sys.argv.index('--')+1])
 meta = dict(np.load(root/'sleeve.npz'))
 body, faces, mix, pivot = (meta[k] for k in ('body','faces','mix','pivot'))
 selected = meta['selected']
-cloth = sorted(root.glob('*.sample'))
-assert len(cloth) == 3
+cloth = sorted(f for f in root.glob('*.sample') if not f.name.startswith('omit_'))
+assert cloth
+starts = {}
 tracks = {}
 for file in cloth:
     with file.open('rb') as f:
@@ -18,6 +19,10 @@ for file in cloth:
         f.seek(60)
         start = np.fromfile(f, '<f4', 3*n).reshape(n,3)
         tri = np.fromfile(f, '<u4', 3*t).reshape(t,3)
+    side = Path(str(file)+'.fold')
+    if side.exists() and side.stat().st_size > 4:
+        start = np.fromfile(side, '<f4', offset=4).reshape(n,3)
+    starts[file.stem] = start
     for i in range(3):
         frame = np.fromfile(f'{file}.{i}.raw', '<f4')[n+1:].reshape(360, 2+9*n)
         tracks[(file.stem, i)] = frame[:, 2:].reshape(360, 3, n, 3)[:, 1]
@@ -36,7 +41,7 @@ with (root/'geometry.csv').open('w') as f:
             arm = BVHTree.FromPolygons((body+mix[:,None]*delta).tolist(),all_faces,all_triangles=True)
             last_angle = angle
         for (case,i),x in tracks.items():
-            tree = BVHTree.FromPolygons((x[index] if frame else start).tolist(),cloth_faces,all_triangles=True)
+            tree = BVHTree.FromPolygons((x[index] if frame else starts[case]).tolist(),cloth_faces,all_triangles=True)
             pairs = tree.overlap(arm)
             outside = sum(not selected[b] for _,b in pairs)
             self_count = sum(1 for a,b in tree.overlap(tree) if a<b and cloth_set[a].isdisjoint(cloth_set[b]))
@@ -57,4 +62,4 @@ with (root/'entry.csv').open('w') as f:
                 hits = [(a,b) for a,b in tree.overlap(tree) if a<b and cloth_set[a].isdisjoint(cloth_set[b])]
                 if j == 1 and i == 0 and label == 'input':
                     np.savetxt(root/(case+'.first_pairs.csv'), hits, fmt='%d', delimiter=',')
-                w.writerow([case,i,j,label,len(tree.overlap(arm)),len(hits),10*np.linalg.norm(x-start,axis=1).max()])
+                w.writerow([case,i,j,label,len(tree.overlap(arm)),len(hits),10*np.linalg.norm(x-starts[case],axis=1).max()])

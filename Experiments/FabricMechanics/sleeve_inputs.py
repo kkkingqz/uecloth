@@ -32,7 +32,7 @@ def inspect(file):
                     seam_edges_over10=((edge3/edge)[fixed] > 1.1).sum())
 
 
-def prepare(folder, sources):
+def prepare(folder, sources, series='sleeve'):
     import json
     import struct
     from samples import check_grip
@@ -85,8 +85,34 @@ def prepare(folder, sources):
     np.savez(folder/'sleeve.npz', body=body, faces=sk['faces'], nodes=nodes, selected=selected,
              rotations=rotations, mix=mix, wrist=wrist, pivot=pivot, cuff=cuff, angles=angles)
     (folder/'source.txt').write_text(str(sources.resolve()))
-    for mode, probe in [('stock', 1), ('reverse', 3), ('end', 5)]:
-        name = 'Teagan34_'+mode
+    trials = [('Teagan34_'+mode, probe, 0, None) for mode, probe in
+              [('stock', 1), ('reverse', 3), ('end', 5)]]
+    if series == 'fold':
+        for group, mask in [('edge',1), ('axial',2), ('springs',3), ('bend',4),
+                            ('contact',8), ('elastic',7)]:
+            trials.append(('omit_'+group, 1, mask, None))
+    if series in ('placement','relaxed'):
+        import subprocess
+        np.savez(folder/'rest.npz', x=x, tri=tri, uv=uv, pin=pin)
+        script = Path(__file__).resolve().with_name('unfold.py')
+        subprocess.run(['flatpak','run','org.blender.Blender','-b','--factory-startup',
+                        '-t','3','--python-exit-code','1','-P',str(script),'--',
+                        str(folder.resolve()),series if series=='placement' else 'planes'], check=True)
+        if series == 'relaxed':
+            from relax_start import relax
+            starts = {'relaxed':relax(folder)}
+        else:
+            starts = dict(np.load(folder/'starts.npz'))
+        trials = [(shape+'_'+mode, probe, 0, start) for shape, start in starts.items()
+                  for mode, probe in [('stock',1),('end',5)]]
+        assert len(trials) == (4 if series=='placement' else 2)
+    for name, probe, mask, start in trials:
+        if series != 'sleeve':
+            with (folder/(name+'.sample.fold')).open('xb') as side:
+                side.write(struct.pack('<i',mask))
+                if start is not None:
+                    assert np.array_equal(start[pin],x[pin]) and np.isfinite(start).all()
+                    np.asarray(start, dtype='<f4').tofile(side)
         cfg = dict(name=name, sub=sub, iterations=4, passes=0, probe=probe, cap=.1, track=True)
         (folder/(name+'.json')).write_text(json.dumps(cfg, indent=2))
         with (folder/(name+'.sample')).open('xb') as f:

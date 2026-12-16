@@ -68,6 +68,7 @@ struct FLimit
     }
 };
 
+#include "FabricFold.inl"
 #include "FabricSubstep.inl"
 
 template<class T> void Read(FArchive& File,TArray<T>& A,int32 N)
@@ -171,6 +172,7 @@ static bool Trial(const FString& Path)
         if (ProbeMode)
         {
             if (!Probe.Install(Solver,Id,Sub,Iter,ProbeMode,Cap,Weights,Rules)) return false;
+            if (!Probe.Fold.Install(Path,Solver,Id,N)) return false;
             Stages.Reset(IFileManager::Get().CreateFileWriter(*FString::Printf(TEXT("%s.%d.stages"),*Path,R)));
             if (!Stages) return false;
         }
@@ -222,6 +224,8 @@ static bool Trial(const FString& Path)
             Out->Serialize(Before.GetData(),N*sizeof(V));
             Out->Serialize(X.GetData(),N*sizeof(V));
             Out->Serialize(Speed.GetData(),N*sizeof(V));
+            if (FrameIndex==1 && !Probe.Fold.Save(FString::Printf(TEXT("%s.%d"),*Path,R))) return false;
+            if (Probe.Fold.Mask) break;
         }
         Solver.RemoveCloth(&Cloth);
         if (!Out->Close() || (Stages && !Stages->Close())) return false;

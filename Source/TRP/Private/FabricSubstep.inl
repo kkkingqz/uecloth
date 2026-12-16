@@ -3,6 +3,7 @@
 struct FSubstepProbe
 {
     using FParticles=Chaos::Softs::FSolverParticlesRange;
+    FFoldTrace Fold;
     int32 N=0,Sub=0,Iter=0,Budget=0;
     int32 Calls=0,Forces=0;
     float Force=0,Stretch=1,Elapsed=0;
@@ -46,6 +47,7 @@ struct FSubstepProbe
         {
             Original(Particles,Dt);
             ++Forces;
+            Fold.Active=Fold.N && Forces==1 && Fold.Names.IsEmpty();
             Elapsed+=Dt;
             if (Force!=0)
             {
@@ -65,10 +67,15 @@ struct FSubstepProbe
             V* Frame=Stages.GetData()+3*N*(K/Iter);
             const bool Record=(K+1)%Iter==0;
             if (Record) for (int32 J=0;J<N;++J) Frame[J]=Particles.P(J);
+            auto ApplyContact=[&]()
+            {
+                if (!Fold.Active || !(Fold.Mask&FFoldTrace::Contact)) Contact(Particles,Dt);
+                Fold.Capture(Particles,TEXT("contact"));
+            };
             if (ContactFirst)
             {
                 if (Guard) for (int32 J=0;J<N;++J) Reaction[J]=Particles.P(J);
-                Contact(Particles,Dt);
+                ApplyContact();
                 if (Guard) for (int32 J=0;J<N;++J) Reaction[J]=Particles.P(J)-Reaction[J];
                 if (Record) for (int32 J=0;J<N;++J) Frame[N+J]=Particles.P(J);
             }
@@ -95,10 +102,11 @@ struct FSubstepProbe
                 }
                 for (int32 J=0;J<N;++J) Particles.P(J)=Work[J];
             }
+            if (End>Begin) Fold.Capture(Particles,TEXT("limit"));
             if (!ContactFirst)
             {
                 if (Record) for (int32 J=0;J<N;++J) Frame[N+J]=Particles.P(J);
-                Contact(Particles,Dt);
+                ApplyContact();
             }
             if (Record) for (int32 J=0;J<N;++J) Frame[2*N+J]=Particles.P(J);
         };
