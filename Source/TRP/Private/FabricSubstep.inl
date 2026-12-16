@@ -1,0 +1,118 @@
+// Editor-only probe for UE 5.9. The test owns the entire solver for one trial.
+// Its rules die with that solver. Do not install these on a shared game solver.
+struct FSubstepProbe
+{
+    using FParticles=Chaos::Softs::FSolverParticlesRange;
+    int32 N=0,Sub=0,Iter=0,Budget=0;
+    int32 Calls=0,Forces=0;
+    float Force=0,Stretch=1,Elapsed=0;
+    bool ContactFirst=false,Guard=false;
+    TArray<V> Work,Stages,Reaction;
+    TConstArrayView<float> Weights;
+    TConstArrayView<FLimit> Rules;
+
+    bool Install(Chaos::FClothingSimulationSolver& Solver,int32 Id,int32 InSub,int32 InIter,
+                 int32 Mode,float Cap,TConstArrayView<float> InWeights,TConstArrayView<FLimit> InRules)
+    {
+        if (!GTRPFabricEvolution || Solver.IsLegacySolver()) return false;
+        auto* Evolution=Solver.GetClothConstraints(Id).*GTRPFabricEvolution;
+        if (!Evolution) return false;
+        auto ForcesList=Evolution->GetPBDExternalForceRulesRange(Id);
+        auto Post=Evolution->GetPerIterationPostCollisionsPBDConstraintRulesRange(Id);
+        // FClothConstraints::CreateForceBasedRules places skinned triangle
+        // colliders (empty here) first, followed by the cloth/prism contact.
+        const auto& C=Solver.GetClothConstraints(Id);
+        if (ForcesList.IsEmpty() || Post.Num()!=2 || !ForcesList.Last() || !Post.Last() ||
+            !C.GetSkinnedTriangleCollisionsConstraint() || !C.GetSelfCollisionConstraints() ||
+            C.GetRepulsionConstraints() || C.GetSelfCollisionSphereConstraints())
+        {
+            UE_LOG(LogTemp,Error,TEXT("TRP_FABRIC_RULES forces=%d post=%d"),ForcesList.Num(),Post.Num());
+            return false;
+        }
+        N=InWeights.Num();
+        Sub=InSub;
+        Iter=InIter;
+        Budget=Mode==1?0:12;
+        ContactFirst=Mode>=3;
+        Guard=Mode==4;
+        if (Guard) Reaction.SetNumUninitialized(N);
+        Stretch=1+Cap;
+        Weights=InWeights;
+        Rules=InRules;
+        Work.SetNumUninitialized(N);
+        Stages.SetNumUninitialized(3*N*Sub);
+        ForcesList.Last()=[this,Original=MoveTemp(ForcesList.Last())](FParticles& Particles,float Dt)
+        {
+            Original(Particles,Dt);
+            ++Forces;
+            Elapsed+=Dt;
+            if (Force!=0)
+            {
+                auto A=Particles.GetAcceleration();
+                auto Inv=Particles.GetInvM();
+                for (int32 J=0;J<N;++J) A[J].Z-=100*Force*Weights[J]*Inv[J];
+            }
+        };
+        Post.Last()=[this,Contact=MoveTemp(Post.Last())](FParticles& Particles,float Dt)
+        {
+            const int32 K=Calls++;
+            if (K>=Sub*Iter)
+            {
+                Contact(Particles,Dt);
+                return;
+            }
+            V* Frame=Stages.GetData()+3*N*(K/Iter);
+            const bool Record=(K+1)%Iter==0;
+            if (Record) for (int32 J=0;J<N;++J) Frame[J]=Particles.P(J);
+            if (ContactFirst)
+            {
+                if (Guard) for (int32 J=0;J<N;++J) Reaction[J]=Particles.P(J);
+                Contact(Particles,Dt);
+                if (Guard) for (int32 J=0;J<N;++J) Reaction[J]=Particles.P(J)-Reaction[J];
+                if (Record) for (int32 J=0;J<N;++J) Frame[N+J]=Particles.P(J);
+            }
+            const int32 Begin=Budget*K/(Sub*Iter),End=Budget*(K+1)/(Sub*Iter);
+            if (End>Begin)
+            {
+                for (int32 J=0;J<N;++J) Work[J]=Particles.P(J);
+                const float* Inv=Particles.GetInvM().GetData();
+                for (int32 P=Begin;P<End;++P)
+                {
+                    for (int32 J=0;J<Rules.Num();++J)
+                        Rules[P%2?Rules.Num()-1-J:J].Project(Work.GetData(),Inv,Stretch);
+                    // One-sided plane through the post-contact position. The
+                    // response includes friction, so it is only a normal proxy.
+                    if (Guard) for (int32 J=0;J<N;++J)
+                    {
+                        const V D=Reaction[J];
+                        const float Dot=(Work[J]-Particles.P(J))|D;
+                        if (Dot<0 && D.SizeSquared()>0) Work[J]-=D*(Dot/D.SizeSquared());
+                    }
+                }
+                for (int32 J=0;J<N;++J) Particles.P(J)=Work[J];
+            }
+            if (!ContactFirst)
+            {
+                if (Record) for (int32 J=0;J<N;++J) Frame[N+J]=Particles.P(J);
+                Contact(Particles,Dt);
+            }
+            if (Record) for (int32 J=0;J<N;++J) Frame[2*N+J]=Particles.P(J);
+        };
+        return true;
+    }
+
+    void BeginFrame(float Load)
+    {
+        Calls=Forces=0;
+        Elapsed=0;
+        Force=Load;
+    }
+
+    bool Save(FArchive& File,float Dt,const V* Result)
+    {
+        if (Forces!=Sub || Calls!=Sub*Iter || !FMath::IsNearlyEqual(Elapsed,Dt,1.e-7f)) return false;
+        if (FMemory::Memcmp(Result,Stages.GetData()+Stages.Num()-N,N*sizeof(V))!=0) return false;
+        File.Serialize(Stages.GetData(),Stages.Num()*sizeof(V));
+        return !File.IsError();
+    }
+};

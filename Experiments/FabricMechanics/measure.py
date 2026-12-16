@@ -19,7 +19,8 @@ def read(file, repeat):
         tri = np.fromfile(f, '<u4', 3*t).reshape(t, 3)
         uv = np.fromfile(f, '<f4', 6*t).reshape(t, 3, 2).astype(float)
         f.seek((2*n + 3*b + 3*m)*4, 1)
-        drive = np.fromfile(f, '<f4').reshape(steps, 2)
+        drive = np.fromfile(f, '<f4', 2*steps).reshape(steps, 2)
+        assert np.fromfile(f, '<i4').tolist() == ([cfg['probe']] if 'probe' in cfg else [])
     assert (steps, sub, it, passes, reps) == (360, cfg['sub'], cfg['iterations'], cfg['passes'], 3)
     assert abs(cfg['cap'] - cap) < 1e-7
     raw = np.fromfile(str(file)+f'.{repeat}.raw', '<f4')

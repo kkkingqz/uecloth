@@ -52,14 +52,31 @@ def grid(nx, ny, width, length, perimeter=0, offset=0):
     return xyz.reshape(-1, 3), np.array(faces), np.array(corners)
 
 
+def check_grip(x, tri, uv, limits, weights, drive, cap):
+    # Length is convex in the scalar displacement: its maximum lies at an endpoint.
+    for k in range(3):
+        i, j = tri[:, k], tri[:, (k+1) % 3]
+        pinned = (limits[i] == 0) & (limits[j] == 0)
+        length = np.linalg.norm(uv[:, k] - uv[:, (k+1) % 3], axis=1)
+        for h in [0, drive[:, 1].min(), drive[:, 1].max()]:
+            delta = x[i]-x[j]
+            delta[:, 2] += h*(weights[i]-weights[j])
+            if (pinned & (np.linalg.norm(delta, axis=1) > length*(1+cap))).any():
+                raise ValueError('fixed edge cannot satisfy the pattern limit')
+
+
 def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100, seam=False,
            fine=False, ramp=45, sub=2, iterations=4, bend=.25, gravity=False, lift=False,
-           cantilever=False, conflict=False, ring=0, grip=False, passes=0):
+           cantilever=False, conflict=False, ring=0, grip=False, passes=0, probe=0, allowance=3.2,
+           reproduce_invalid_grip=False):
     config = {k: v for k, v in locals().items() if k != 'folder'}
+    del config['reproduce_invalid_grip']
+    if not probe:
+        del config['probe'], config['allowance']
     nx, ny = (32, 6) if ring else (8, 32) if fine else (4, 16)
     columns = nx if ring else nx+1
     if ring:
-        x, tri, uv = grid(nx, ny, 30, 6, ring + 3.2)
+        x, tri, uv = grid(nx, ny, 30, 6, ring + allowance)
         body, faces, _ = grid(nx, 30, ring, 30, ring, 12)
     else:
         x, tri, uv = grid(nx, ny, 6, 24)
@@ -88,6 +105,8 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
         weights[-columns:] = 1/nx
         weights[[-columns, -1]] *= .5
         drive[:, 0] = force*envelope
+    if probe and not reproduce_invalid_grip:
+        check_grip(x, tri, uv, limits, weights, drive, cap)
     file = folder / (name+'.sample')
     with file.open('xb') as stream:
         stream.write(struct.pack('<9i6f', len(x), len(tri), len(body), len(faces), 360, sub,
@@ -95,11 +114,56 @@ def sample(folder, name, *, cap=.02, force=.32, angle=0, multiplier=1, warp=100,
                                  warp*multiplier, 100*multiplier, 40*multiplier, bend))
         for array in [x, tri, uv, limits, weights, body, faces, drive]:
             np.asarray(array, dtype='<u4' if array is tri or array is faces else '<f4').tofile(stream)
+        if probe:
+            stream.write(struct.pack('<i', probe))
     file.with_suffix('.json').write_text(json.dumps(dict(config, columns=columns), indent=2))
 
 
 def prepare(folder, series):
     check()
+    if series == 'direction':
+        try:
+            sample(folder, 'impossible', ring=30, cap=.1, grip=True, gravity=True, probe=4)
+        except ValueError as err:
+            if str(err) != 'fixed edge cannot satisfy the pattern limit':
+                raise
+            print('expected rejection', err)
+        else:
+            raise AssertionError('accepted incompatible pinned edge')
+        for mode, probe in [('reverse', 3), ('guard', 4)]:
+            sample(folder, f'pull_0_2_{mode}', force=.004, probe=probe)
+            for mm in (280, 300, 305, 330, 345):
+                sample(folder, f'band_{mm}_{mode}', ring=mm/10, cap=.1, probe=probe)
+            sample(folder, f'start326_{mode}', ring=30, cap=.1, allowance=2.6, probe=probe)
+            for lift in (False, True):
+                sample(folder, f'held326_{int(lift)}_{mode}', ring=30, cap=.1, grip=True,
+                       lift=lift, gravity=True, allowance=2.6, probe=probe)
+        return
+    if series in ('substep', 'grip'):
+        def compare(label, modes=('stock', 'post', 'joint'), **kw):
+            for mode in modes:
+                sample(folder, f'{label}_{mode}', probe=2 if mode == 'joint' else 1,
+                       passes=12 if mode == 'post' else 0, **kw)
+        if series == 'grip':
+            compare('start326', ring=30, cap=.1, allowance=2.6)
+            for lift in (False, True):
+                compare(f'held326_{int(lift)}', ring=30, cap=.1, grip=True, lift=lift,
+                        gravity=True, allowance=2.6)
+            return
+        for fine in (False, True):
+            for sub in (2, 4, 8):
+                compare(f'pull_{int(fine)}_{sub}', fine=fine, sub=sub, force=.004)
+        for sub in (2, 8):
+            compare(f'weight_{sub}', sub=sub, gravity=True)
+        compare('idle', ('joint',), force=0)
+        compare('conflict', ('stock', 'joint'), conflict=True, cap=.1)
+        for mm in (280, 300, 305, 330, 345):
+            compare(f'band_{mm}', ring=mm/10, cap=.1)
+        for lift in (False, True):
+            # Deliberate negative control from the first substep run.
+            compare(f'grip_{int(lift)}', ring=30, cap=.1, grip=True, lift=lift, gravity=True,
+                    reproduce_invalid_grip=True)
+        return
     if series == 'small':
         def small(name, **kw):
             sample(folder, name, force=.004, **kw)
