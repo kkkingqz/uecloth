@@ -54,6 +54,15 @@ guard("start")
 root = Path.cwd()
 p0, src = map(Path, sys.argv[1:3])
 data = dict(np.load(src / "input.npz"))
+trial = sys.argv[sys.argv.index("--diagnose") + 1] if "--diagnose" in sys.argv else None
+if trial:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "TeeTransmission"))
+    from variants import offset
+
+    delta = offset(data["body"], trial)
+    np.save("collider_delta_m.npy", delta)
+    data["body"] += delta
+
 pattern = dict(np.load(p0 / "patterns/G1.npz"))
 np.testing.assert_array_equal(pattern["faces"], data["tri"])
 tri = data["tri"]
@@ -89,7 +98,7 @@ material = {
     "dothickness": "on",
     "thickness": 0.0015,
     "stretchstiffness": 1.0,
-    "stretchstiffnessexp": "4",
+    "stretchstiffnessexp": "6" if trial == "stiff" else "4",
     "stretchdampingratio": 0.001,
     "bendstiffness": 1.0,
     "bendstiffnessexp": "-4",
@@ -182,7 +191,7 @@ positions_m = []
 clock = time.monotonic()
 cook = 0.0
 with open("progress.jsonl", "x") as fp:
-    for i in range(211):
+    for i in range(121 if trial else 211):
         start_time = time.monotonic()
         hou.setFrame(i + 1)
         g = get(sol)
@@ -190,12 +199,17 @@ with open("progress.jsonl", "x") as fp:
         cook += time.monotonic() - start_time
         assert x.shape == start.shape and np.isfinite(x).all()
         np.testing.assert_array_equal(positions(get(collider)), body[max(0, i - 30)])
-        if i in (0, 30, 120, 210):
+        if i in (0, 30, 120, 210) or (trial and i in (45, 72, 90, 99)):
             if i == 0:
                 np.testing.assert_array_equal(start, x)
             c2 = sol.geometryAtFrame(i + 1, output_index=1)
             indices = np.array([order[key] for key in keys(c2)])
             np.testing.assert_array_equal(np.sort(indices), np.arange(len(values)))
+            if trial and i:
+                stress = np.array(c2.primFloatAttribValues("stress"))
+                stress = stress.reshape(len(indices), -1)[np.argsort(indices)][idx == "distance"]
+                np.savez(root / f"stress-{i}.npz", edges=edges, stress=stress, rest=actual)
+                print("stress", stress.shape, stress.min(), stress.max(), flush=True)
             for attr in ("restlength", "restlengthorig"):
                 delta = abs(c2.primFloatAttribValues(attr) - values[indices])
                 print(
@@ -210,7 +224,8 @@ with open("progress.jsonl", "x") as fp:
             print("frame", i, "collision output error", body_error, flush=True)
             assert body_error < 1e-5
         positions_m.append(x[:, [0, 2, 1]] * np.array([1, -1, 1], dtype="f"))
-        g.saveToFile(str(root / "bgeo" / f"tee.{i + 1:03d}.bgeo.sc"))
+        if not trial:
+            g.saveToFile(str(root / "bgeo" / f"tee.{i + 1:03d}.bgeo.sc"))
         print(
             json.dumps(
                 {"index": i, "t": time.time(), "max_m": float(np.linalg.norm(x - start, axis=1).max())}
@@ -221,6 +236,10 @@ with open("progress.jsonl", "x") as fp:
 audit.update(cook_s=cook, loop_s=time.monotonic() - clock, frames=len(positions_m))
 np.save("frames_m.npy", np.array(positions_m, dtype="f"))
 np.save("shirt_cm.npy", np.array(positions_m, dtype="d") * 100)
+if trial:
+    audit["trial"] = trial
+    (root / "audit.json").write_text(json.dumps(audit, indent=2) + "\n")
+    sys.exit(0)
 cache = obj.createNode("file", "tee_cache")
 cache.setParms({"filemode": "read", "file": str(root / "bgeo" / "tee.$F3.bgeo.sc")})
 cache.setDisplayFlag(True)
