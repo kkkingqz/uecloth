@@ -1,0 +1,8 @@
+garment,size,material,across,along,source,openings_cm,file,sha256
+G1,Tee-A01,stretch,0.3,0.2,surface_metric,27.6362 27.6476 69.5435 87.8936,G1.npz,582a484f6e5fa393b1eb7c1838958d1771ff1de64fa0f9bcd1167b0a02607b89
+G2,34,woven,0.02,0.02,simon_mm,,G2.json,a9fc323699d6b9c747b47c5c41811a76cad1cd42b35ba70578f641de62781ac4
+G3,84-74-132,stretch,0.3,0.2,flat_draft_cm,,G3.json,02b1c9b9ea5b6ae173a4bfa707d3333b6c8d9b5b4d0d9437499b0d187c43825b
+G4,76,stretch,0.3,0.2,eight_gores,76.0 164.0,G4.npz,2eaa5b9caea12f80b1bb409d005374df75006e3d2fddfcc5a7b830e0edad8cbd
+G5,Shorts-A01,stretch,0.3,0.2,surface_metric,51.9057 51.9153 80.5587,G5.npz,6e057d99e992cc2ab696b41275ae316de2d3a92bdc0c8304a1b4aaaa15200937
+G6,Briefs-A01,sport,0.6,0.4,surface_metric,62.2968 62.4542 86.0806,G6.npz,957d2a8e8ec71ac30e4b1b26dd4a55b0c9068e1c717c451d7ccab49d3ac2d930
+G7,72-Cup14x14-D1.8,stretch,0.3,0.2,flat_draft_cm,,G7.json,829f3eb44d3e60a334d5889eb6c686620e868a5580573f6fda19242d789c740e
