@@ -140,6 +140,19 @@ solver = {
 }
 if "--slide" in sys.argv:
     solver["friction"] = 0
+lift = "--lift" in sys.argv
+if lift:
+    mode = sys.argv[-2]
+    solver.update(
+        friction=int(not mode.startswith("slick")),
+        static_threshold=2.0,
+        dynamic_scale=0.9,
+        selffriction=int(not mode.startswith("slick")),
+        substeps=6 if "six" in mode else 3,
+        niter=45,
+        veldamping=0.5,
+    )
+    hou.playbar.setFrameRange(1, int(sys.argv[-1]))
 sol.setParms(solver)
 for i, n in enumerate((placed, constraints, collider)):
     sol.setInput(i, n)
@@ -213,6 +226,7 @@ if "--chest" in sys.argv:
         positions=positions,
         start=start,
         audit=audit,
+        template=np.load(src.parent / "S/input.npz") if lift else None,
     )
     sys.exit(0)
 (root / "bgeo").mkdir()

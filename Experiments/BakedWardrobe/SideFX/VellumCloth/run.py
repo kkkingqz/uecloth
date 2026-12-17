@@ -47,7 +47,7 @@ def processes():
     return dict(query("compute-apps=pid,used_memory"))
 
 
-def run_job(name, args, timeout=180):
+def run_job(name, args, timeout=180, *, allow_unattributed=False):
     directory = Path(name)
     directory.mkdir()
     if available(hfs) != 1:
@@ -84,9 +84,11 @@ def run_job(name, args, timeout=180):
     else:
         raise RuntimeError("Process still busy")
     ids = set().union(*(set(row[3]) for row in samples)) - set(after)
-    if len(ids) != 1:
+    if len(ids) != 1 and not allow_unattributed:
         raise RuntimeError("Ambiguous GPU processes, repeat on an idle device")
-    (pid,) = ids
+    pid = next(iter(ids)) if len(ids) == 1 else None
+    if pid is None:
+        print(name, "NVML process attribution unavailable, retaining device totals only", flush=True)
     data = [
         {
             "t": t,

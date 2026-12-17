@@ -39,19 +39,40 @@ def close_patch(poses, local, free):
 
 
 def run(
-    mode, limit, *, obj, sol, placed, constraints, data, body, mesh, sop, get, positions, start, audit
+    mode,
+    limit,
+    *,
+    obj,
+    sol,
+    placed,
+    constraints,
+    data,
+    body,
+    mesh,
+    sop,
+    get,
+    positions,
+    start,
+    audit,
+    template=None,
 ):
-    if mode not in {"hard", "soft", "bare", "volume", "bare_volume"}:
+    lift = template is not None
+    if not lift and mode not in {"hard", "soft", "bare", "volume", "bare_volume"}:
         raise ValueError(mode)
     root = Path.cwd()
-    ids, local, free, exterior = patch_ids(data)
+    if lift:
+        np.testing.assert_array_equal(data["faces"], template["faces"])
+    ids, local, free, exterior = patch_ids(template if lift else data)
     ntee = len(data["start"])
     bare = mode.startswith("bare")
-    rigid = mode == "hard"
+    rigid = mode.startswith("hard")
     fixed = ~free if not rigid else np.ones(len(ids), bool)
     hou.session.body_mesh = mesh(body[0], exterior)
     poses = body[:, ids]
-    pressure = mode.endswith("volume")
+    pressure = mode.endswith("volume") or (lift and not rigid)
+    warmup = 42 if lift and bare else 0
+    if warmup:
+        poses = np.concatenate([np.repeat(poses[:1], warmup, axis=0), poses])
     if pressure:
         poses, local = close_patch(poses, local, free)
         fixed = np.r_[fixed, True]
@@ -81,6 +102,14 @@ def run(
         "pinrotation": "none",
         "matchanimation": 1,
     }
+    if lift:
+        membrane.update(
+            density=0.10,
+            stretchstiffnessexp="0",
+            thickness=0.00085,
+            stretchdampingratio=0.025,
+            benddampingratio=0.02,
+        )
     elastic.setParms(membrane)
     elastic.setInput(0, src)
     last = elastic
@@ -95,7 +124,7 @@ def run(
         "stretchstiffnessexp": "1",
         "stretchdampingratio": 0.2,
     }
-    if not rigid:
+    if not rigid and not lift:
         pin = obj.createNode("vellumconstraints", "restore")
         pin.setParms(tether)
         pin.setInput(0, last)
@@ -110,6 +139,8 @@ def run(
             "stretchstiffness": 1.0,
             "stretchstiffnessexp": "8",
         }
+        if lift:
+            settings.update(stretchstiffnessexp="9", stretchdampingratio=0.01)
         vol.setParms(settings)
         vol.setInput(0, last)
         vol.setInput(1, last, 1)
@@ -129,20 +160,29 @@ def run(
     joint = merge("combined_constraints", constraints, last, 1)
     off = 0 if bare else ntee
     hou.session.off = off
-    hou.session.patchposes = poses
+    animate = poses.copy()
+    if lift and not bare and not rigid:
+        name = root.name.split("_")[0] + ("_bare_six" if "six" in mode else "_bare")
+        cache = np.load(root.parent / name / "trajectory.npz")
+        np.testing.assert_array_equal(cache["ids"], ids)
+        q = cache["skin"][42]
+        animate[0, : len(ids)][free] = q[free][:, [0, 2, 1]] * [1, 1, -1]
+    hou.session.patchposes = animate
     animated = sop(
         "animated_skin",
         """
 import numpy as np
 p=hou.session.patchposes
-t=max(0.,min(180.,hou.frame()-31.))
-i=min(int(t),179)
+t=max(0.,min(len(p)-1.,hou.frame()-31.))
+i=min(int(t),len(p)-2)
 pos=np.frombuffer(g.pointFloatAttribValuesAsString('P'),dtype='f').reshape(-1,3).copy()
 pos[hou.session.off:]=(p[i]+(t-i)*(p[i+1]-p[i]))
 g.setPointFloatAttribValuesFromString('P',pos.tobytes())
 """,
         merged,
     )
+    if lift and bare:
+        sol.setInput(2, None)
     sol.setInput(0, animated)
     sol.setInput(1, joint)
     c = get(joint)
@@ -151,15 +191,19 @@ g.setPointFloatAttribValuesFromString('P',pos.tobytes())
 
     counts = Counter(p.attribValue("type") for p in c.prims())
     print("types", counts, flush=True)
-    assert counts["pin"] == (0 if rigid else int(free.sum()))
+    assert counts["pin"] == (0 if rigid or lift else int(free.sum()))
     assert all(p.attribValue("matchanimation") == 1 for p in c.prims() if p.attribValue("type") == "pin")
     if pressure:
         assert counts["pressure"] == 1
+    if lift:
+        for primitive in c.prims():
+            indices = [v.point().number() for v in primitive.vertices()]
+            assert not indices or min(indices) >= off or max(indices) < off
     if not bare:
         ref = get(constraints)
         for key in ("restlength", "stiffness"):
             np.testing.assert_array_equal(
-                c.primFloatAttribValues(key)[:9093], ref.primFloatAttribValues(key)
+                c.primFloatAttribValues(key)[: audit["constraints"]], ref.primFloatAttribValues(key)
             )
         assert not any(geo.pointStringAttribValues("collisionignore")[:off])
     assert all(geo.pointStringAttribValues("collisionignore")[off:])
@@ -200,7 +244,7 @@ g.setPointFloatAttribValuesFromString('P',pos.tobytes())
             print(json.dumps(row), file=fp, flush=True)
             assert row["max_fixed"] < 0.01, row
             if index == 0:
-                np.testing.assert_array_equal(xyz[off:], poses[0])
+                np.testing.assert_array_equal(xyz[off:], animate[0])
                 if not bare:
                     np.testing.assert_array_equal(xyz[:off], start)
             samples.append(xyz[:, [0, 2, 1]] * np.array([1, -1, 1], dtype="f"))
@@ -210,11 +254,14 @@ g.setPointFloatAttribValuesFromString('P',pos.tobytes())
         "mode": mode,
         "frames": limit,
         "membrane": membrane,
-        "pin": tether if not rigid else None,
+        "pin": tether if not rigid and not lift else None,
         "pressure": settings,
         "tee": audit,
         "count": counts,
         "loop_s": time.monotonic() - clock,
     }
+    if lift:
+        meta.update(preload=warmup, template="S", inputs=root.name)
+        np.savez("shell.npz", faces=local, nominal=poses)
     (root / "audit.json").write_text(json.dumps(meta, indent=2) + "\n")
     print("elapsed", meta["loop_s"], flush=True)

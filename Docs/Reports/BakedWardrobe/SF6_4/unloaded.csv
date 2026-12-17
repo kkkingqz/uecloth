@@ -1,0 +1,5 @@
+case,substeps,sm_samples,elapsed,skin_hit_frames,max_turned,settle_mark,top_mark,mark_motion,inward,top_center,volume_pct,max_volume_pct,settle_free,top_free,volume_ml
+S_bare,3,92,36.09,0,0.0,0.0,0.0,3.652334,0.0,0.0,0.0,0.0,-2.55714,-0.53781,3890.45648
+B_bare,3,90,31.59,0,0.0,0.0,0.0,3.206939,0.0,0.0,0.0,0.0,-1.319307,0.685608,2659.09456
+S_bare_six,6,182,66.63,0,0.0,0.0,0.0,3.713645,0.0,0.0,0.0,0.0,-2.531805,-0.493122,3890.506265
+B_bare_six,6,191,70.84,0,0.0,0.0,0.0,3.39067,0.0,0.0,0.0,0.0,-1.304369,0.730867,2659.068249
