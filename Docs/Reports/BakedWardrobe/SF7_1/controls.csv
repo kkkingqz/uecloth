@@ -1,0 +1,5 @@
+first,second,control,frame,peak_mm,end_max_mm,end_rms_mm
+zero,medium,gravity,60,2.971883,2.971883,1.137511
+medium,strong,scale,180,1.89249,1.892134,0.867123
+strong,strong_dense,density,120,3.074921,3.074921,0.918929
+strong_dense,strong_dense_vent,pressure,120,0.510895,0.510402,0.147644
