@@ -30,3 +30,21 @@ Experiments/BakedWardrobe/SideFX/sf2.sh --verify \
 - [produce.py](Exchange/produce.py) последовательно запускает [scene.py](Exchange/scene.py) трижды. В первой сцене [wave.py](Exchange/wave.py) встраивается в Python SOP. Два следующих процесса заново открывают эту сцену и сравнивают геометрию с исходной до экспорта.
 - [validate.py](Exchange/validate.py) сверяет три файла Alembic и перенесённую сцену. Для обычного просмотра достаточно открыть `main/moved/wave.blend` и оставить рядом `wave.abc`. Эталон `reference.npz` нужен проверке.
 - [preview.py](Exchange/preview.py) оформляет сетку в памяти и пишет в moved пять PNG и видео. [summary.py](Exchange/summary.py) сводит результаты в `main/summary.json` и `main/checks.csv`. Из `main` целостность проверяется командой `sha256sum -c SHA256SUMS`.
+
+## SF3
+
+[Результаты Vellum Cloth](../../../Docs/Reports/BakedWardrobe/SF3/README.md) · [Запуск](sf3.sh)
+
+Из корня проекта для полного опыта выполнить `Experiments/BakedWardrobe/SideFX/sf3.sh`. Для повторной проверки только кэшей и метрик выполнить
+
+```bash
+Experiments/BakedWardrobe/SideFX/sf3.sh --verify \
+  Artifacts/BakedWardrobe/2026-12-17_12-36-15Z_SF3_Vellum_Cloth_Sphere_60Hz/series
+```
+
+Оба режима создают новую папку. Понадобятся .venv-anny с NumPy и Blender 5.3 с Alembic, Cycles и FFmpeg, путь можно передать через BLENDER. Полный опыт использует установку SF1, одну карту NVIDIA, libnvidia-opencl.so.1, NVML и nvidia-smi. Скрипт создаёт локальный ICD только внутри результата, отключает запасной OpenCL CPU в процессе опыта и проверяет устройство через hgpuinfo. Параллельный запуск другой вычислительной задачи на том же GPU может сделать сопоставление процессов неоднозначным.
+
+1. [run.py](VellumCloth/run.py) запускает четыре процесса последовательно с лимитом 180 с на каждый и собирает телеметрию. Неполный расчёт прерывает серию. Код завершения, последняя строка progress.jsonl и solve.log находятся в каталоге соответствующего запуска.
+2. [cloth.py](VellumCloth/cloth.py) создаёт граф заново, проверяет ограничения и сохраняет 100 поверхностей в bgeo. Alembic ROP читает их через отдельный File SOP. Параметры и их значения после вычисления доступны в settings.json.
+3. [check.sh](VellumCloth/check.sh) запускает [сверку](VellumCloth/validate.py) при импорте и в новом процессе Blender после сохранения. Файлы cloth.blend и cloth.abc держать вместе. [Видео](VellumCloth/preview.py) читает только две первые записи и добавляет сферы для ориентира.
+4. [metrics.py](VellumCloth/metrics.py) формирует frames.csv, parameters.json и summary.json. Порядок blender_maxima — вершины, границы, центроид в мм, затем UV без единиц. В каталоге series проверить файлы командой `sha256sum -c --quiet SHA256SUMS`. Для повторного анализа использовать series исходного опыта.

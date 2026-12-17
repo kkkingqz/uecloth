@@ -1,0 +1,258 @@
+{
+  "soft": {
+    "grid1": {
+      "input": {
+        "type": "poly",
+        "surftype": "triangles",
+        "orient": "zx",
+        "rows": 21,
+        "cols": 21,
+        "sizex": 1.0,
+        "sizey": 1.0,
+        "ty": 0.45
+      },
+      "evaluated": {
+        "type": 0,
+        "surftype": 3,
+        "orient": 2,
+        "rows": 21,
+        "cols": 21,
+        "sizex": 1.0,
+        "sizey": 1.0,
+        "ty": 0.45
+      }
+    },
+    "sphere1": {
+      "input": {
+        "type": "poly",
+        "freq": 16,
+        "radx": 0.25,
+        "rady": 0.25,
+        "radz": 0.25
+      },
+      "evaluated": {
+        "type": 1,
+        "freq": 16,
+        "radx": 0.25,
+        "rady": 0.25,
+        "radz": 0.25
+      }
+    },
+    "vellumconstraints1": {
+      "input": {
+        "constrainttype": "cloth",
+        "stretchtype": "distance",
+        "bendtype": "angle",
+        "domass": "calcuniform",
+        "density": 0.2,
+        "dothickness": "on",
+        "thickness": 0.005,
+        "stretchstiffness": 1.0,
+        "stretchstiffnessexp": "8",
+        "stretchdampingratio": 0.001,
+        "bendstiffness": 1.0,
+        "bendstiffnessexp": "-3",
+        "benddampingratio": 0.01
+      },
+      "evaluated": {
+        "constrainttype": 3,
+        "stretchtype": 0,
+        "bendtype": 0,
+        "domass": 2,
+        "density": 0.2,
+        "dothickness": 1,
+        "thickness": 0.005,
+        "stretchstiffness": 1.0,
+        "stretchstiffnessexp": 8,
+        "stretchdampingratio": 0.001,
+        "bendstiffness": 1.0,
+        "bendstiffnessexp": -3,
+        "benddampingratio": 0.01
+      }
+    },
+    "vellumsolver1": {
+      "input": {
+        "solvermode": "full",
+        "simulationtype": "dynamic",
+        "substeps": 3,
+        "niter": 80,
+        "gravityy": -9.80665,
+        "enablecollisions": 1,
+        "doselfcollisions": 1,
+        "collisionsiter": 10,
+        "postcollisioniter": 3,
+        "friction": 1,
+        "static_threshold": 0.5,
+        "dynamic_scale": 0.2,
+        "selffriction": 1,
+        "thickness": 0.005,
+        "oclgraphcolor": 1,
+        "oclneighborsearch": 1,
+        "winddrag": 0.1,
+        "veldamping": 0.0
+      },
+      "evaluated": {
+        "solvermode": 0,
+        "simulationtype": 1,
+        "substeps": 3,
+        "niter": 80,
+        "gravityy": -9.80665,
+        "enablecollisions": 1,
+        "doselfcollisions": 1,
+        "collisionsiter": 10,
+        "postcollisioniter": 3,
+        "friction": 1,
+        "static_threshold": 0.5,
+        "dynamic_scale": 0.2,
+        "selffriction": 1,
+        "thickness": 0.005,
+        "oclgraphcolor": 1,
+        "oclneighborsearch": 1,
+        "winddrag": 0.1,
+        "veldamping": 0.0
+      }
+    },
+    "distance": {
+      "count": 1240,
+      "stiffness": 100000000.0
+    },
+    "bend": {
+      "count": 1160,
+      "stiffness": 0.0010000000474974513
+    },
+    "version": "22.0.508",
+    "python": "3.13.17",
+    "fps": 60.0,
+    "total_mass": 0.2000000027474016,
+    "pscale": 0.004999999888241291,
+    "sphere_faces": 5120
+  },
+  "stiff": {
+    "grid1": {
+      "input": {
+        "type": "poly",
+        "surftype": "triangles",
+        "orient": "zx",
+        "rows": 21,
+        "cols": 21,
+        "sizex": 1.0,
+        "sizey": 1.0,
+        "ty": 0.45
+      },
+      "evaluated": {
+        "type": 0,
+        "surftype": 3,
+        "orient": 2,
+        "rows": 21,
+        "cols": 21,
+        "sizex": 1.0,
+        "sizey": 1.0,
+        "ty": 0.45
+      }
+    },
+    "sphere1": {
+      "input": {
+        "type": "poly",
+        "freq": 16,
+        "radx": 0.25,
+        "rady": 0.25,
+        "radz": 0.25
+      },
+      "evaluated": {
+        "type": 1,
+        "freq": 16,
+        "radx": 0.25,
+        "rady": 0.25,
+        "radz": 0.25
+      }
+    },
+    "vellumconstraints1": {
+      "input": {
+        "constrainttype": "cloth",
+        "stretchtype": "distance",
+        "bendtype": "angle",
+        "domass": "calcuniform",
+        "density": 0.2,
+        "dothickness": "on",
+        "thickness": 0.005,
+        "stretchstiffness": 1.0,
+        "stretchstiffnessexp": "8",
+        "stretchdampingratio": 0.001,
+        "bendstiffness": 1.0,
+        "bendstiffnessexp": "0",
+        "benddampingratio": 0.01
+      },
+      "evaluated": {
+        "constrainttype": 3,
+        "stretchtype": 0,
+        "bendtype": 0,
+        "domass": 2,
+        "density": 0.2,
+        "dothickness": 1,
+        "thickness": 0.005,
+        "stretchstiffness": 1.0,
+        "stretchstiffnessexp": 8,
+        "stretchdampingratio": 0.001,
+        "bendstiffness": 1.0,
+        "bendstiffnessexp": 0,
+        "benddampingratio": 0.01
+      }
+    },
+    "vellumsolver1": {
+      "input": {
+        "solvermode": "full",
+        "simulationtype": "dynamic",
+        "substeps": 3,
+        "niter": 80,
+        "gravityy": -9.80665,
+        "enablecollisions": 1,
+        "doselfcollisions": 1,
+        "collisionsiter": 10,
+        "postcollisioniter": 3,
+        "friction": 1,
+        "static_threshold": 0.5,
+        "dynamic_scale": 0.2,
+        "selffriction": 1,
+        "thickness": 0.005,
+        "oclgraphcolor": 1,
+        "oclneighborsearch": 1,
+        "winddrag": 0.1,
+        "veldamping": 0.0
+      },
+      "evaluated": {
+        "solvermode": 0,
+        "simulationtype": 1,
+        "substeps": 3,
+        "niter": 80,
+        "gravityy": -9.80665,
+        "enablecollisions": 1,
+        "doselfcollisions": 1,
+        "collisionsiter": 10,
+        "postcollisioniter": 3,
+        "friction": 1,
+        "static_threshold": 0.5,
+        "dynamic_scale": 0.2,
+        "selffriction": 1,
+        "thickness": 0.005,
+        "oclgraphcolor": 1,
+        "oclneighborsearch": 1,
+        "winddrag": 0.1,
+        "veldamping": 0.0
+      }
+    },
+    "distance": {
+      "count": 1240,
+      "stiffness": 100000000.0
+    },
+    "bend": {
+      "count": 1160,
+      "stiffness": 1.0
+    },
+    "version": "22.0.508",
+    "python": "3.13.17",
+    "fps": 60.0,
+    "total_mass": 0.2000000027474016,
+    "pscale": 0.004999999888241291,
+    "sphere_faces": 5120
+  }
+}
