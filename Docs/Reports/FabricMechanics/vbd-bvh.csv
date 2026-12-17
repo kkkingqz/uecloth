@@ -1,0 +1,6 @@
+case,states,arm_hits,self_hits,midpoints,mid_arm_hits,mid_self_hits
+dat_log-480,4801,0,0,600,0,0
+full_log-240,2401,0,0,600,0,0
+full_log-480,4801,0,0,600,0,0
+legacy-480,4801,0,0,600,0,0
+legacy-burst,2621,0,0,600,0,0
