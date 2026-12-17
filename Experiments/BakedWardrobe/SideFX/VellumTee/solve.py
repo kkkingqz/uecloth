@@ -111,6 +111,9 @@ material = {
     "bendstiffnessexp": "-4",
     "benddampingratio": 0.01,
 }
+if "--woven" in sys.argv:
+    assert "--lift" in sys.argv and not trial
+    material["stretchstiffnessexp"] = "9"
 con.setParms(material)
 con.setInput(0, shirt)
 placed = sop("placement", "g.setPointFloatAttribValuesFromString('P',hou.session.start_pos)", con)
@@ -153,6 +156,9 @@ if lift:
         veldamping=0.5,
     )
     hou.playbar.setFrameRange(1, int(sys.argv[-1]))
+if "--iterations" in sys.argv:
+    assert "--woven" in sys.argv
+    solver["niter"] = int(sys.argv[sys.argv.index("--iterations") + 1])
 sol.setParms(solver)
 for i, n in enumerate((placed, constraints, collider)):
     sol.setInput(i, n)

@@ -62,7 +62,16 @@ def run(
     root = Path.cwd()
     if lift:
         np.testing.assert_array_equal(data["faces"], template["faces"])
-    ids, local, free, exterior = patch_ids(template if lift else data)
+    torso = lift and mode.endswith("_torso")
+    if torso:
+        import sys
+
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "TeeStrain"))
+        from shell import close, patch
+
+        ids, local, free, exterior = patch(template)
+    else:
+        ids, local, free, exterior = patch_ids(template if lift else data)
     ntee = len(data["start"])
     bare = mode.startswith("bare")
     rigid = mode.startswith("hard")
@@ -74,8 +83,8 @@ def run(
     if warmup:
         poses = np.concatenate([np.repeat(poses[:1], warmup, axis=0), poses])
     if pressure:
-        poses, local = close_patch(poses, local, free)
-        fixed = np.r_[fixed, True]
+        poses, local = (close if torso else close_patch)(poses, local, free)
+        fixed = np.r_[fixed, np.ones(poses.shape[1] - len(ids), dtype=bool)]
     hou.session.chest = mesh(poses[0], local)
     skin = hou.session.chest
     skin.addAttrib(hou.attribType.Point, "collisionignore", "")
@@ -124,7 +133,9 @@ def run(
         "stretchstiffnessexp": "1",
         "stretchdampingratio": 0.2,
     }
-    if not rigid and not lift:
+    if torso:
+        tether.update(stretchstiffness=3.0, stretchstiffnessexp="0", stretchdampingratio=0.05)
+    if not rigid and (not lift or torso):
         pin = obj.createNode("vellumconstraints", "restore")
         pin.setParms(tether)
         pin.setInput(0, last)
@@ -163,16 +174,22 @@ def run(
     animate = poses.copy()
     if lift and not bare and not rigid:
         name = root.name.split("_")[0] + ("_bare_six" if "six" in mode else "_bare")
+        if torso:
+            name += "_torso"
         cache = np.load(root.parent / name / "trajectory.npz")
         np.testing.assert_array_equal(cache["ids"], ids)
         q = cache["skin"][42]
+        if torso and "preload_m" in data:
+            q = data["preload_m"][ids]
         animate[0, : len(ids)][free] = q[free][:, [0, 2, 1]] * [1, 1, -1]
     hou.session.patchposes = animate
+    hou.session.release = torso and "preload_m" in data
+    hou.session.reference = poses
     animated = sop(
         "animated_skin",
         """
 import numpy as np
-p=hou.session.patchposes
+p=hou.session.reference if hou.session.release and hou.frame()>1.0 else hou.session.patchposes
 t=max(0.,min(len(p)-1.,hou.frame()-31.))
 i=min(int(t),len(p)-2)
 pos=np.frombuffer(g.pointFloatAttribValuesAsString('P'),dtype='f').reshape(-1,3).copy()
@@ -191,7 +208,7 @@ g.setPointFloatAttribValuesFromString('P',pos.tobytes())
 
     counts = Counter(p.attribValue("type") for p in c.prims())
     print("types", counts, flush=True)
-    assert counts["pin"] == (0 if rigid or lift else int(free.sum()))
+    assert counts["pin"] == (0 if rigid or (lift and not torso) else int(free.sum()))
     assert all(p.attribValue("matchanimation") == 1 for p in c.prims() if p.attribValue("type") == "pin")
     if pressure:
         assert counts["pressure"] == 1
@@ -254,7 +271,7 @@ g.setPointFloatAttribValuesFromString('P',pos.tobytes())
         "mode": mode,
         "frames": limit,
         "membrane": membrane,
-        "pin": tether if not rigid and not lift else None,
+        "pin": tether if not rigid and (not lift or torso) else None,
         "pressure": settings,
         "tee": audit,
         "count": counts,

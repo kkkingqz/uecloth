@@ -72,10 +72,10 @@ for k, side, col in [("S", -1, (0.03, 0.63, 0.68)), ("B", 1, (0.96, 0.345, 0.10)
     d = root / (k + "_" + mode)
     inputs = Path(src) / k
     if pair:
-        assert mode in ("grip", "slick")
+        assert mode in ("grip", "slick", "grip_torso")
         j = flags.index("--compare-s")
         if side < 0:
-            d = Path(flags[j + 1]) / ("S_" + mode)
+            d = Path(flags[j + 1]) / ("S_" + mode.removesuffix("_torso"))
             inputs = Path(flags[j + 2]) / "S"
             k = "S_original"
         else:
@@ -84,7 +84,13 @@ for k, side, col in [("S", -1, (0.03, 0.63, 0.68)), ("B", 1, (0.96, 0.345, 0.10)
             k = "S_modified"
     srcdata = np.load(inputs / "input.npz")
     poses = srcdata["body"][np.maximum(0, np.arange(211) - 30)].astype("f")
-    if mode == "SF4":
+    if mode == "grip_torso" and "--static" in flags:
+        assert pair and "--stills" in flags
+        poses = poses[:1]
+        if side > 0:
+            poses[0] = srcdata["preload_m"]
+        shirt = srcdata["start"][None]
+    elif mode == "SF4":
         old = Path(flags[flags.index("--previous") + 1])
         shirt = (np.load(old / k / "shirt_cm.npy") * 0.01).astype("f")
     else:
@@ -92,7 +98,7 @@ for k, side, col in [("S", -1, (0.03, 0.63, 0.68)), ("B", 1, (0.96, 0.345, 0.10)
         poses[:, r["ids"]] = r["skin"]
         shirt = r["shirt"]
     tri = srcdata["tri"]
-    assert len(shirt) == 211 and shirt.shape[1] == 1615
+    assert len(shirt) == len(poses) == (1 if "--static" in flags else 211) and shirt.shape[1] == 1615
     group = []
     for name, points, faces, mat in [
         (k, poses, srcdata["faces"], skin),
@@ -123,7 +129,7 @@ if "--check" in flags:
     report = {}
     for group in objects:
         hits = []
-        for i in range(211):
+        for i in range(len(group[0][1])):
             scene.frame_set(i + 1)
             trees = []
             for obj, p, f in group:
@@ -140,7 +146,7 @@ if "--check" in flags:
         report[group[0][0].name] = hits
     (root / (mode + "-blender.json")).write_text(json.dumps(report))
 
-for frame in [31, 121, 166, 211]:
+for frame in [1] if "--static" in flags else [31, 121, 166, 211]:
     scene.frame_set(frame)
     scene.render.filepath = f"{base}-{frame:03}.png"
     bpy.ops.render.render(write_still=True)

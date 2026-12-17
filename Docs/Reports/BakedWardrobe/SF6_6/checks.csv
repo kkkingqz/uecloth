@@ -1,0 +1,5 @@
+case,frames,within,lost,max_uv_pct,max_rest_pct,hits,folds,skin_pairs,rotated,peak_skin_turns
+original,211,0,0,212.796857,212.511349,0,0,0,0,0
+standard,211,0,0,212.594887,212.3052,0,0,0,0,0
+torso,211,0,0,208.466475,208.601471,0,0,0,21,7
+compressed,211,1,4,204.871403,204.616984,1,0,0,139,40

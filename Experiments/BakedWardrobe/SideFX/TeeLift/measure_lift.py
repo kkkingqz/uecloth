@@ -41,6 +41,9 @@ def measure(p0, p1, p3, case):
     bare = mode.startswith("bare")
     hard = mode.startswith("hard")
     ref = Path(k + ("_bare_six" if "six" in mode else "_bare"))
+    torso = mode.endswith("_torso")
+    if torso:
+        ref = Path(k + "_bare_torso")
     data = dict(np.load(p3 / k / "input.npz"))
     m = Model(p0, p1, k)
     g = m.g
@@ -51,7 +54,7 @@ def measure(p0, p1, p3, case):
     audit = json.loads((d / "audit.json").read_text())
     assert (
         audit["inputs"] == case
-        and audit["pin"] is None
+        and (audit["pin"] is not None) == torso
         and audit["count"].get("pressure", 0) == int(not hard)
     )
     assert json.loads((d / "exit.json").read_text())["exit"] == 0
@@ -65,25 +68,35 @@ def measure(p0, p1, p3, case):
     assert audit["tee"]["constraints"] == 9093 and audit["tee"]["rest_max_mm"] < 0.0001
     r = dict(np.load(d / "trajectory.npz"))
     ids, free = r["ids"], r["free"]
-    assert len(ids) == 377 and free.sum() == 305
+    if torso:
+        assert len(ids) == 2158 and free.sum() == 2020 and sol["niter"] == 120
+        assert audit["count"]["pin"] == free.sum()
+    else:
+        assert len(ids) == 377 and free.sum() == 305
     face_idx = np.isin(m.tri, ids[free]).any(1)
     unloaded = np.load(ref / "trajectory.npz")["skin"][42:].astype(float) * 100
     shell = np.load(ref / "shell.npz")
-    cap = shell["nominal"][:, -1, [0, 2, 1]].astype(float) * [100, -100, 100]
+    cap = shell["nominal"][:, len(ids) :, :][:, :, [0, 2, 1]].astype(float) * [100, -100, 100]
     triangles = shell["faces"]
     check_shell(triangles)
-    mark = landmarks(ids, free, np.load(p3 / "S/input.npz")["body"][0])
+    rest = np.load(p3 / "S/input.npz")["body"][0]
+    mark = landmarks(ids, free, rest)
     offset = 42 if bare else 0
     skin = r["skin"][offset:].astype(float) * 100
     tee = r["shirt"][offset:].astype(float) * 100
-    assert np.isfinite(tee).all() and skin.shape == unloaded.shape == (211, 377, 3)
+    assert np.isfinite(tee).all() and skin.shape == unloaded.shape == (211, len(ids), 3)
     assert np.isfinite(skin).all() and tee.shape == (211, 0 if bare else len(g.form), 3)
     if hard:
         np.testing.assert_allclose(
             skin, data["body"][np.maximum(np.arange(211) - 30, 0)][:, ids] * 100, atol=0.001, rtol=0
         )
     else:
-        np.testing.assert_array_equal(unloaded[0], skin[0])
+        if torso and not bare and "preload_m" in data:
+            np.testing.assert_array_equal(
+                data["preload_m"][ids].astype("f").astype(float) * 100, skin[0]
+            )
+        else:
+            np.testing.assert_array_equal(unloaded[0], skin[0])
         np.testing.assert_array_equal(np.load(d / "shell.npz")["faces"], triangles)
     if not bare:
         np.testing.assert_array_equal(data["start"].astype("f").astype(float) * 100, tee[0])
