@@ -47,7 +47,7 @@ def processes():
     return dict(query("compute-apps=pid,used_memory"))
 
 
-def run(name, bend):
+def run_job(name, args, timeout=180):
     directory = Path(name)
     directory.mkdir()
     if available(hfs) != 1:
@@ -58,7 +58,7 @@ def run(name, bend):
     with (
         (directory / "solve.log").open("x") as log,
         subprocess.Popen(
-            ["timeout", "-k", "10", "180", root / "hython-trp", here / "cloth.py", bend],
+            ["timeout", "-k", "10", str(timeout), root / "hython-trp", *args],
             cwd=directory,
             stdout=log,
             stderr=subprocess.STDOUT,
@@ -113,5 +113,6 @@ hfs = root / "hfs22.0.508"
 nv = ct.CDLL("libnvidia-ml.so.1")
 device = ct.c_void_p()
 assert nv.nvmlInit_v2() == 0 and nv.nvmlDeviceGetHandleByIndex_v2(0, ct.byref(device)) == 0
-for name, bend in [("soft", "-3"), ("stiff", "0"), ("soft_repeat", "-3"), ("stiff_repeat", "0")]:
-    run(name, bend)
+if __name__ == "__main__":
+    for name, bend in [("soft", "-3"), ("stiff", "0"), ("soft_repeat", "-3"), ("stiff_repeat", "0")]:
+        run_job(name, [here / "cloth.py", bend])

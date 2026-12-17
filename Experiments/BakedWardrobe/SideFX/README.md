@@ -48,3 +48,21 @@ Experiments/BakedWardrobe/SideFX/sf3.sh --verify \
 2. [cloth.py](VellumCloth/cloth.py) создаёт граф заново, проверяет ограничения и сохраняет 100 поверхностей в bgeo. Alembic ROP читает их через отдельный File SOP. Параметры и их значения после вычисления доступны в settings.json.
 3. [check.sh](VellumCloth/check.sh) запускает [сверку](VellumCloth/validate.py) при импорте и в новом процессе Blender после сохранения. Файлы cloth.blend и cloth.abc держать вместе. [Видео](VellumCloth/preview.py) читает только две первые записи и добавляет сферы для ориентира.
 4. [metrics.py](VellumCloth/metrics.py) формирует frames.csv, parameters.json и summary.json. Порядок blender_maxima — вершины, границы, центроид в мм, затем UV без единиц. В каталоге series проверить файлы командой `sha256sum -c --quiet SHA256SUMS`. Для повторного анализа использовать series исходного опыта.
+
+## SF4
+
+[Результаты футболки](../../../Docs/Reports/BakedWardrobe/SF4/README.md) · [Запуск](sf4.sh)
+
+Из корня проекта `Experiments/BakedWardrobe/SideFX/sf4.sh` запускает S и B с одинаковыми параметрами и затем один контрольный опыт S без внешнего трения. Повторение проверки кэшей без новых расчётов Vellum
+
+```bash
+Experiments/BakedWardrobe/SideFX/sf4.sh --verify \
+  Artifacts/BakedWardrobe/2026-12-17_12-47-32Z_SF4_Vellum_Tee_A01_Anny_S_B
+```
+
+Нужны окружение SF3, g++, torch в .venv-anny и каталоги P0, P1 и P1.3. Их абсолютные пути можно передать переменными P0, P1 и P13. Скрипт пишет новый каталог с контрольными суммами входов и результатов. Полный запуск использует [монитор из SF3](VellumCloth/run.py) и [последовательную очередь](VellumTee/batch.py), лимит 600 с на отдельный расчёт.
+
+- [Граф Vellum](VellumTee/solve.py) строит ограничения из rest, затем переносит только точки в start. После сортировки решателем ограничения сопоставляются по типу и набору индексов вершин. Смена длины покоя, отклонение позы коллайдера или неполный экспорт прерывают запуск.
+- Папки baseline/S, baseline/B и slide/S содержат результаты каждого опыта. Для новой проверки сохранить в каждой audit.json, exit.json, telemetry.json, tee.abc и shirt_cm.npy. Внутренние подшаги Vellum не экспортируются. В данных index 0–210 соответствует кадрам Houdini и Blender 1–211, фаза движения равна max(0, index − 30).
+- [Измерения](VellumTee/analyze_tee.py) используют предикаты P1.3, оценку глубины P1 и контрольные полосы P1.1. [Проверка Blender](VellumTee/blender_tee.py) заново читает Alembic, проверяет вершины, топологию, угловые UV, охват и пересечения. [Сравнение](VellumTee/report.py) добавляет строки из таблиц P1.4 и P1.5. [Видео](VellumTee/preview.py) использует два основных кэша и соответствующие позы из P1.3.
+- В корне результата `sha256sum -c --quiet SHA256SUMS` проверяет компактные результаты и экспорт. Промежуточные файлы bgeo нужны только для создания ABC. В Git остаются код, сводки и таблицы.
