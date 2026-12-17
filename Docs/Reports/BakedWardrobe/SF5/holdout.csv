@@ -1,0 +1,4 @@
+up_hits,up_folds,iteration,points,faces,marked,defective_parents,hits,folds,settle_bad
+91,29,0,1615,3031,0,219,181,60,29
+0,20,1,2087,3966,219,12,58,21,0
+0,0,2,2101,3994,227,0,58,1,0

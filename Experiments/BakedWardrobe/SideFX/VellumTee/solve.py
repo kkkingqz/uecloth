@@ -65,6 +65,13 @@ if trial:
 
 pattern = dict(np.load(p0 / "patterns/G1.npz"))
 np.testing.assert_array_equal(pattern["faces"], data["tri"])
+dense = "--dense" in sys.argv
+if dense:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Style3DTee"))
+    from subdivide import split
+
+    data, pattern = split(data, pattern)
+    assert data["rest"].shape == (6263, 3) and data["tri"].shape == (12124, 3)
 tri = data["tri"]
 uv = pattern["rest_uv_cm"].astype(float) * 0.01
 rest, start, body = map(y_up, (data["rest"], data["start"], data["body"]))
@@ -147,7 +154,8 @@ edges = np.array(
     ]
 )
 idx = np.array([p.attribValue("type") for p in c.prims()])
-assert len(edges) == 4648 and (idx == "bend").sum() == 4445 and len(idx) == 9093
+expected_counts = (18389, 17983, 36372) if dense else (4648, 4445, 9093)
+assert (len(edges), (idx == "bend").sum(), len(idx)) == expected_counts
 
 
 def keys(geometry):

@@ -1,0 +1,3 @@
+case,mass_g,cook_s,elapsed_s,abc_bytes,gpu_mib,active_samples,constraints,rest_max_mm
+original,70.858422,90.206891,97.128657,27106696,106,331,9093,3e-06
+dense,70.858422,268.303748,282.552484,106193176,108,746,36372,6e-05
