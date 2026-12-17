@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="628" viewBox="0 0 1000 628">
+<rect width="1000" height="628" fill="white"/>
+<text x="28" y="40" font-size="26" fill="#132f45" font-family="DejaVu Sans" font-weight="700">Манжета после запуска Chaos</text>
+<text x="28" y="69" font-size="15" fill="#44617a" font-family="DejaVu Sans" font-weight="400">Максимумы трёх повторов   /   60 кадров в секунду   /   2 подшага на кадр</text>
+<rect x="28" y="89" width="20.000" height="11" fill="#356ba2"/>
+<text x="56" y="100" font-size="14" fill="#132f45" font-family="DejaVu Sans" font-weight="400">Штатный Chaos</text>
+<rect x="240" y="89" width="20.000" height="11" fill="#007864"/>
+<text x="268" y="100" font-size="14" fill="#132f45" font-family="DejaVu Sans" font-weight="400">Chaos с коррекцией после контакта</text>
+<text x="28" y="140" font-size="15" fill="#132f45" font-family="DejaVu Sans" font-weight="700">Начальная форма</text>
+<text x="289" y="140" font-size="15" fill="#132f45" font-family="DejaVu Sans" font-weight="700">Сдвиг за первый кадр, мм</text>
+<text x="650" y="140" font-size="15" fill="#132f45" font-family="DejaVu Sans" font-weight="700">Пик за 6 с, % растяжения</text>
+<rect x="28" y="153" width="940.000" height="27" fill="#eaf2f5"/>
+<text x="39" y="171" font-size="14" fill="#132f45" font-family="DejaVu Sans" font-weight="700">Свободная, без веса</text>
+<text x="28" y="211" font-size="14" fill="#132f45" font-family="DejaVu Sans" font-weight="400">Ровное кольцо 326 мм</text>
+<rect x="289" y="195" width="243.904" height="10" fill="#356ba2"/>
+<text x="539.9042202236756" y="205" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">1,718</text>
+<rect x="650" y="195" width="227.499" height="10" fill="#356ba2"/>
+<text x="884.4985702934417" y="205" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">16,250</text>
+<rect x="289" y="211" width="230.037" height="10" fill="#007864"/>
+<text x="526.0374846948869" y="221" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">1,620</text>
+<rect x="650" y="211" width="140.759" height="10" fill="#007864"/>
+<text x="797.7589362956262" y="221" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">10,054</text>
+<text x="28" y="253" font-size="14" fill="#132f45" font-family="DejaVu Sans" font-weight="400">Посадка PPF</text>
+<rect x="289" y="237" width="249.415" height="10" fill="#356ba2"/>
+<text x="545.4150494107981" y="247" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">1,756</text>
+<rect x="650" y="237" width="227.592" height="10" fill="#356ba2"/>
+<text x="884.5922339616227" y="247" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">16,257</text>
+<rect x="289" y="253" width="236.429" height="10" fill="#007864"/>
+<text x="532.4293862069966" y="263" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">1,665</text>
+<rect x="650" y="253" width="140.955" height="10" fill="#007864"/>
+<text x="797.9552182894009" y="263" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">10,068</text>
+<text x="28" y="295" font-size="14" fill="#132f45" font-family="DejaVu Sans" font-weight="400">После 2 с Chaos</text>
+<rect x="289" y="279" width="5.805" height="10" fill="#356ba2"/>
+<text x="301.80534324491646" y="289" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">0,041</text>
+<rect x="650" y="279" width="226.923" height="10" fill="#356ba2"/>
+<text x="883.9234152707405" y="289" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">16,209</text>
+<rect x="289" y="295" width="6.718" height="10" fill="#007864"/>
+<text x="302.71774582714636" y="305" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">0,047</text>
+<rect x="650" y="295" width="140.577" height="10" fill="#007864"/>
+<text x="797.5772077656203" y="305" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">10,041</text>
+<text x="28" y="337" font-size="14" fill="#132f45" font-family="DejaVu Sans" font-weight="400">PPF, затем 2 с Chaos</text>
+<rect x="289" y="321" width="5.979" height="10" fill="#356ba2"/>
+<text x="301.97948229134926" y="331" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">0,042</text>
+<rect x="650" y="321" width="228.132" height="10" fill="#356ba2"/>
+<text x="885.1317042386177" y="331" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">16,295</text>
+<rect x="289" y="337" width="6.660" height="10" fill="#007864"/>
+<text x="302.65991286272754" y="347" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">0,047</text>
+<rect x="650" y="337" width="140.599" height="10" fill="#007864"/>
+<text x="797.5992891583649" y="347" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">10,043</text>
+<rect x="790" y="185" width="1.500" height="172" fill="#c54b29"/>
+<rect x="28" y="361" width="940.000" height="27" fill="#eaf2f5"/>
+<text x="39" y="379" font-size="14" fill="#132f45" font-family="DejaVu Sans" font-weight="700">Верх закреплён, под весом</text>
+<text x="28" y="419" font-size="14" fill="#132f45" font-family="DejaVu Sans" font-weight="400">Ровное кольцо 326 мм</text>
+<rect x="289" y="403" width="170.017" height="10" fill="#356ba2"/>
+<text x="466.01737956327037" y="413" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">1,197</text>
+<rect x="650" y="403" width="179.843" height="10" fill="#356ba2"/>
+<text x="836.8426303317685" y="413" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">12,846</text>
+<rect x="289" y="419" width="170.194" height="10" fill="#007864"/>
+<text x="466.1937220425691" y="429" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">1,199</text>
+<rect x="650" y="419" width="140.039" height="10" fill="#007864"/>
+<text x="797.0389640960061" y="429" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">10,003</text>
+<text x="28" y="461" font-size="14" fill="#132f45" font-family="DejaVu Sans" font-weight="400">Посадка PPF</text>
+<rect x="289" y="445" width="174.650" height="10" fill="#356ba2"/>
+<text x="470.65010475830945" y="455" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">1,230</text>
+<rect x="650" y="445" width="179.997" height="10" fill="#356ba2"/>
+<text x="836.9970442815517" y="455" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">12,857</text>
+<rect x="289" y="461" width="175.834" height="10" fill="#007864"/>
+<text x="471.8337066555819" y="471" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">1,238</text>
+<rect x="650" y="461" width="140.043" height="10" fill="#007864"/>
+<text x="797.0426736309986" y="471" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">10,003</text>
+<text x="28" y="503" font-size="14" fill="#132f45" font-family="DejaVu Sans" font-weight="400">После 2 с Chaos</text>
+<rect x="289" y="487" width="7.547" height="10" fill="#356ba2"/>
+<text x="303.54725262048197" y="497" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">0,053</text>
+<rect x="650" y="487" width="179.374" height="10" fill="#356ba2"/>
+<text x="836.3738015366848" y="497" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">12,812</text>
+<rect x="289" y="503" width="8.382" height="10" fill="#007864"/>
+<text x="304.38167159810695" y="513" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">0,059</text>
+<rect x="650" y="503" width="140.039" height="10" fill="#007864"/>
+<text x="797.0389876447405" y="513" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">10,003</text>
+<text x="28" y="545" font-size="14" fill="#132f45" font-family="DejaVu Sans" font-weight="400">PPF, затем 2 с Chaos</text>
+<rect x="289" y="529" width="8.320" height="10" fill="#356ba2"/>
+<text x="304.3196574519526" y="539" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">0,059</text>
+<rect x="650" y="529" width="179.742" height="10" fill="#356ba2"/>
+<text x="836.7417727556773" y="539" font-size="13" fill="#356ba2" font-family="DejaVu Sans" font-weight="400">12,839</text>
+<rect x="289" y="545" width="8.074" height="10" fill="#007864"/>
+<text x="304.0735935138109" y="555" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">0,057</text>
+<rect x="650" y="545" width="140.037" height="10" fill="#007864"/>
+<text x="797.0369845382952" y="555" font-size="13" fill="#007864" font-family="DejaVu Sans" font-weight="400">10,003</text>
+<rect x="790" y="393" width="1.500" height="172" fill="#c54b29"/>
+<text x="28" y="607" font-size="15" fill="#44617a" font-family="DejaVu Sans" font-weight="400">Красная линия показывает предел 10%. Сдвиг измерен от стартовой позиции каждой вершины.</text>
+</svg>

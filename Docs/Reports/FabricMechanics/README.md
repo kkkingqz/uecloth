@@ -1,5 +1,7 @@
 # 01 · Что удерживает Chaos Cloth
 
+[01.8.5 · Выбор решателей и проверка кэша посадки](SolverSelection.md)
+
 [01.8.4 · Быстрый сгиб и реакция в Newton VBD](NewtonVBD.md)
 
 [01.8.3 · Посадка и контакт в ZOZO PPF](ZozoPPF.md)
