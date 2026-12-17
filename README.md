@@ -2,7 +2,7 @@
 
 Исследование посадки одежды стандартных размеров на разных фигурах в Unreal Engine 5.9. В проекте проверяем Chaos Cloth, сжатие и перераспределение мягких тканей, движение персонажа и визуальную настройку одежды.
 
-**[Действующий план · Гардероб с предварительной посадкой](Tasks/BakedWardrobe.md)** · [P0 · Входы и движения](Docs/Reports/BakedWardrobe/P0.md) · [P1 · Футболка в Blender и UE](Docs/Reports/BakedWardrobe/P1/README.md) · [P1.1 · Сдвиг футболки](Docs/Reports/BakedWardrobe/P1_1/README.md) · [P1.2 · Поправки для движений](Docs/Reports/BakedWardrobe/P1_2/README.md) · [P1.3 · ZOZO PPF](Docs/Reports/BakedWardrobe/P1_3/README.md) · [P1.4 · Newton VBD](Docs/Reports/BakedWardrobe/P1_4/README.md) · [21 примерка на Anny B, S и T](Tasks/BakedWardrobe.csv)
+**[Действующий план · Гардероб с предварительной посадкой](Tasks/BakedWardrobe.md)** · [P0 · Входы и движения](Docs/Reports/BakedWardrobe/P0.md) · [P1 · Футболка в Blender и UE](Docs/Reports/BakedWardrobe/P1/README.md) · [P1.1 · Сдвиг футболки](Docs/Reports/BakedWardrobe/P1_1/README.md) · [P1.2 · Поправки для движений](Docs/Reports/BakedWardrobe/P1_2/README.md) · [P1.3 · ZOZO PPF](Docs/Reports/BakedWardrobe/P1_3/README.md) · [P1.4 · Newton VBD](Docs/Reports/BakedWardrobe/P1_4/README.md) · [P1.5 · Newton Style3D](Docs/Reports/BakedWardrobe/P1_5/README.md) · [21 примерка на Anny B, S и T](Tasks/BakedWardrobe.csv)
 
 **[Практические возможности гардероба](Docs/Reports/PracticalWardrobe.md)** · [Разбор этапов 1–9](Docs/Reports/StageResearch-2026-12-17/README.md) · [Проверка десяти технологий приостановлена](Tasks/TechnologyValidation/README.md) после [01.9](Docs/Reports/FabricMechanics/CuffFit.md).
 

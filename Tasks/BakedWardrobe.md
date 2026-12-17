@@ -1,6 +1,6 @@
 # Гардероб с предварительной посадкой · План 1.0
 
-17 декабря 2026 · Действующий план · [P0 выполнен](../Docs/Reports/BakedWardrobe/P0.md) · [P1 проверен, есть ограничения](../Docs/Reports/BakedWardrobe/P1/README.md) · [P1.1 проверен](../Docs/Reports/BakedWardrobe/P1_1/README.md) · [P1.2 проверен](../Docs/Reports/BakedWardrobe/P1_2/README.md) · [P1.3 проверен](../Docs/Reports/BakedWardrobe/P1_3/README.md) · [P1.4 проверен](../Docs/Reports/BakedWardrobe/P1_4/README.md)
+17 декабря 2026 · Действующий план · [P0 выполнен](../Docs/Reports/BakedWardrobe/P0.md) · [P1 проверен, есть ограничения](../Docs/Reports/BakedWardrobe/P1/README.md) · [P1.1 проверен](../Docs/Reports/BakedWardrobe/P1_1/README.md) · [P1.2 проверен](../Docs/Reports/BakedWardrobe/P1_2/README.md) · [P1.3 проверен](../Docs/Reports/BakedWardrobe/P1_3/README.md) · [P1.4 проверен](../Docs/Reports/BakedWardrobe/P1_4/README.md) · [P1.5 проверен](../Docs/Reports/BakedWardrobe/P1_5/README.md)
 
 [Практическая оценка](../Docs/Reports/PracticalWardrobe.md) · [Матрица 21 примерки](BakedWardrobe.csv) · [Архив предыдущего плана](TechnologyValidation/README.md)
 
@@ -87,7 +87,13 @@ G3 и G7 готовим как отдельные изделия с собств
 
 [Результаты](../Docs/Reports/BakedWardrobe/P1_4/README.md) · [Повторение](../Experiments/BakedWardrobe/VBDTee/README.md)
 
-На той же Tee-A01 при 480 Гц с расширенным самоконтактом чисты все 633 кадра в Blender. У S и T остаются редкие пересечения тела между кадрами. Подъём низа от усадки на B, S и T составил 75 / 5 / 41 мм. На S и T ткань заметно перерастягивается вверху. Оставить P1.2 основной версией движения, VBD 480-local сохранить для сравнения. Следующее предлагаемое сравнение P1.5 — Newton Style3D.
+На той же Tee-A01 при 480 Гц с расширенным самоконтактом чисты все 633 кадра в Blender. У S и T остаются редкие пересечения тела между кадрами. Подъём низа от усадки на B, S и T составил 75 / 5 / 41 мм. На S и T ткань заметно перерастягивается вверху. Оставить P1.2 основной версией движения, VBD 480-local сохранить для сравнения.
+
+### P1.5 · Newton Style3D на CUDA
+
+[Результаты](../Docs/Reports/BakedWardrobe/P1_5/README.md) · [Повторение](../Experiments/BakedWardrobe/Style3DTee/README.md)
+
+На одной Tee-A01 с более плотной сеткой и отступом 5 мм все 5 040 шагов на B, S и T прошли без пересечений. При возврате к исходным вершинам на S и T проколы вернулись. Низ поднялся на 57 / 1 / 32 мм от усадки. Верх растянулся сильнее, чем в VBD. Основной вариант движения для известных поз — P1.2. Плотную поверхность Style3D сохранить для сравнения.
 
 ### P2 · Переход от готовой формы к свободной ткани
 

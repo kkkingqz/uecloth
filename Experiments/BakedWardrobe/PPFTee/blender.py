@@ -20,6 +20,10 @@ def mesh(name,points,tri):
 def evaluate(p,a,v,k,case):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     m=Model(p,a,k)
+    evaluate_mesh(m,v,k,case)
+
+
+def evaluate_mesh(m,v,k,case):
     folder=v/case/k
     path=np.load(folder/'shirt_cm.npy')
     motion=np.load(m.folder/'arms_up.npz')['transform_cm']

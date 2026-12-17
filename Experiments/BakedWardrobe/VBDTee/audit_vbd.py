@@ -9,13 +9,17 @@ from analyze import Checker
 
 
 def audit(p, a, out, k, case):
-    folder = out/case/k
     model = Model(p, a, k)
     g = model.g
     data = dict(np.load(out/k/'input.npz'))
     np.testing.assert_array_equal(data['tri'], g.tri)
     np.testing.assert_array_equal(data['faces'], model.tri)
     np.testing.assert_array_equal(data['rest'], np.load(a/'soft/shared_rest_m.npy'))
+    audit_path(p, out, k, case, model, g, data)
+
+
+def audit_path(p, out, k, case, model, g, data):
+    folder = out/case/k
     motion = dict(np.load(p/k/'arms_up.npz'))
     sub = int(case.split("-")[0])//60
     path = np.load(folder/'substeps_m.npy')
@@ -40,7 +44,7 @@ def audit(p, a, out, k, case):
         samples.append(row)
         if i%sub == 0:
             f = int(phase)
-            cuff, side, hem = model.shifts(motion['transform_cm'][f], target, x)
+            cuff, side, hem = model.shifts(motion['transform_cm'][f], target, x[:len(model.shirt)])
             grad = g.inv@(x[g.tri[:, 1:]]-x[g.tri[:, :1]])
             lengths = norm(grad)
             shear = (grad[:, 0]*grad[:, 1]).sum(1)/np.maximum(lengths.prod(1), 1e-12)
