@@ -1,0 +1,7 @@
+body,mode,ratio,over,edges,wrapped,hits,folds,new_skin,flips,depth_mm
+B,original,0.9760341020749562,0,0,True,0,0,0,0,0.0
+B,compressed,0.9760331598913008,0,0,True,0,0,0,0,3.608363598716079
+S,original,0.9820959365508387,0,0,True,0,0,0,0,0.0
+S,compressed,0.978880190240707,0,0,True,0,0,0,0,5.555504087441801
+T,original,0.9929682154129289,0,0,True,0,0,0,0,0.0
+T,compressed,0.991911093385563,0,0,True,0,0,0,0,5.449200410741685
