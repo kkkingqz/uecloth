@@ -104,12 +104,15 @@ def run(case, fixture=None):
             "stretchstiffness": 1.0,
             "stretchstiffnessexp": "1",
             "stretchdampingratio": 0.2,
+            **({"dostretchvelblend": 1, "stretchvelblend": fixture.blend} if getattr(fixture, "blend", 0) else {}),
         },
         [(membrane, 0), (membrane, 1)],
     )
     mass = np.asarray(acquire(pin).pointFloatAttribValues("mass"))
     assert np.all(mass[fixed] == 0) and np.all(mass[~fixed] > 0)
     scale = 0.025 if case.startswith("strong") else 0.012
+    if getattr(fixture, "variant", None) == "panel":
+        scale = 0.012
     k = mass * 9.81 / np.maximum(0.00001, scale * m**1.5)
     hou.session.k = k
     mapped = code(
@@ -169,6 +172,9 @@ for p in g.prims():
         "oclgraphcolor": 1,
         "oclneighborsearch": 1,
     }
+    targets = None
+    if hasattr(fixture, "animate"):
+        inputs, targets, fixed = fixture.animate(inputs, settings, ids, t, x, fixed)
     op = node("vellumsolver", "solve", settings, [*inputs, (core, 0)])
     print(counts, mass.sum(), k.max(), flush=True)
     path = []
@@ -177,11 +183,12 @@ for p in g.prims():
         for frame in range(steps + 1):
             hou.setFrame(frame + 1)
             y = np.frombuffer(acquire(op).pointFloatAttribValuesAsString("P"), "f").reshape(-1, 3)
+            target = x if targets is None else targets[frame]
             if frame == 0:
-                np.testing.assert_allclose(y, x, atol=1e-7)
-            err = np.linalg.norm(y[fixed] - x[fixed], axis=1).max()
-            assert err < 1.0e-6 and np.isfinite(y).all()
-            delta = (y - x) * 1000
+                np.testing.assert_allclose(y, target, atol=1e-7)
+            err = np.linalg.norm(y[fixed] - target[fixed], axis=1).max()
+            assert err < 1.0e-6 and np.isfinite(y).all(), (frame, err)
+            delta = (y[: len(x)] - target[: len(x)]) * 1000
             print(
                 json.dumps(
                     {
