@@ -186,6 +186,27 @@ audit = {
     "bend": len(values) - len(edges),
 }
 print(audit, flush=True)
+if "--chest" in sys.argv:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ChestResponse"))
+    from response import run
+
+    run(
+        sys.argv[-2],
+        int(sys.argv[-1]),
+        obj=obj,
+        sol=sol,
+        placed=placed,
+        constraints=constraints,
+        data=data,
+        body=body,
+        mesh=mesh,
+        sop=sop,
+        get=get,
+        positions=positions,
+        start=start,
+        audit=audit,
+    )
+    sys.exit(0)
 (root / "bgeo").mkdir()
 positions_m = []
 clock = time.monotonic()
