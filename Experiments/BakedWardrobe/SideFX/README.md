@@ -11,3 +11,22 @@
 [Проверка в Hython](hython_probe.py) читает через HOM версию, категорию лицензии, режим UI, пути и каталог типов нод. Пока Hython работает, она проверяет число свободных мест именно для Houdini-Engine-Indie. Графы и файлы сцен не создаются.
 
 Локальные результаты в Artifacts/BakedWardrobe включают статус Installer, stdout и stderr каждого запуска и probe/cycles.csv. Время run_s включает старт, импорт, проверку через sesictrl и завершение процесса. release_s — время от выхода до подтверждения свободного места очередным опросом. При повторении на другой машине показатели задержек могут отличаться.
+
+## SF2
+
+[Результаты обмена](../../../Docs/Reports/BakedWardrobe/SF2/README.md) · [Запуск](sf2.sh)
+
+Для проверки готового результата достаточно Blender 5.3 с Alembic, Cycles и FFmpeg, локальной `.venv-anny` с NumPy и исходного каталога `main`. Из корня проекта выполнить
+
+```bash
+Experiments/BakedWardrobe/SideFX/sf2.sh --verify \
+  Artifacts/BakedWardrobe/2026-12-17_12-25-13Z_SF2_SideFX_Hython_Alembic_Blender_60Hz/main
+```
+
+Это создаёт новый каталог в Artifacts, копирует кэши и измерения Hython и заново выполняет только часть Blender. Запусков Houdini и обращений к серверу лицензий здесь нет. Путь к исполняемому файлу Blender можно передать в BLENDER абсолютным путём. По умолчанию используется установленная у владельца версия из Flatpak.
+
+Вызов `Experiments/BakedWardrobe/SideFX/sf2.sh` без аргументов создаёт новую синтетическую сцену, сохраняет её и выполняет экспорт. Требуется окружение SF1 с тем же локальным hython-trp. Условия для этого сценария уточняются у SideFX. Воспроизведение сохранённого опыта доступно через `--verify`.
+
+- [produce.py](Exchange/produce.py) последовательно запускает [scene.py](Exchange/scene.py) трижды. В первой сцене [wave.py](Exchange/wave.py) встраивается в Python SOP. Два следующих процесса заново открывают эту сцену и сравнивают геометрию с исходной до экспорта.
+- [validate.py](Exchange/validate.py) сверяет три файла Alembic и перенесённую сцену. Для обычного просмотра достаточно открыть `main/moved/wave.blend` и оставить рядом `wave.abc`. Эталон `reference.npz` нужен проверке.
+- [preview.py](Exchange/preview.py) оформляет сетку в памяти и пишет в moved пять PNG и видео. [summary.py](Exchange/summary.py) сводит результаты в `main/summary.json` и `main/checks.csv`. Из `main` целостность проверяется командой `sha256sum -c SHA256SUMS`.

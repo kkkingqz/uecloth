@@ -1,0 +1,57 @@
+{
+  "scope": "SF2 synthetic mesh, no solver",
+  "license_review": "INCONCLUSIVE_LICENSE",
+  "houdini": "22.0.508",
+  "blender": "5.3.0",
+  "runs": [
+    {
+      "op": "create",
+      "seconds": 10.081,
+      "exit": 0,
+      "released": 1,
+      "release_s": 1.461,
+      "cache": "static.abc",
+      "size_bytes": 17583,
+      "export_s": 0.7838
+    },
+    {
+      "op": "wave",
+      "seconds": 10.281,
+      "exit": 0,
+      "released": 1,
+      "release_s": 1.462,
+      "cache": "wave.abc",
+      "size_bytes": 292009,
+      "export_s": 1.5901
+    },
+    {
+      "op": "repeat",
+      "seconds": 10.132,
+      "exit": 0,
+      "released": 1,
+      "release_s": 1.461,
+      "cache": "repeat.abc",
+      "size_bytes": 292009,
+      "export_s": 1.5976
+    }
+  ],
+  "frames": 100,
+  "fps": 60,
+  "vertices": 221,
+  "triangles": 384,
+  "uv_split_vertices": 13,
+  "maxima": {
+    "max_mm": 0.0,
+    "bbox_mm": 0.0,
+    "centroid_mm": 0.0,
+    "uv_max": 0.0
+  },
+  "max_vertex_step_range_mm": [
+    13.992444,
+    15.6433
+  ],
+  "first_to_last_max_mm": 229.456291,
+  "identical_abc_bytes": false,
+  "exact_decoded_repeat_and_relocation": true,
+  "preview_frames": 100
+}
