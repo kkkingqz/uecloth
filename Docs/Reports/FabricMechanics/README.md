@@ -1,5 +1,7 @@
 # 01 · Что удерживает Chaos Cloth
 
+[01.8.3 · Посадка и контакт в ZOZO PPF](ZozoPPF.md)
+
 [01.8.2 · Сдвиг и пределы Codim-IPC](CodimIPC.md)
 
 [01.8.1 · Newton Style3D на CUDA](Style3D.md)
