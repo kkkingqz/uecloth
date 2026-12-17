@@ -1,6 +1,6 @@
 # Гардероб с предварительной посадкой · План 1.0
 
-17 декабря 2026 · Действующий план · [P0 выполнен](../Docs/Reports/BakedWardrobe/P0.md) · [P1 проверен, есть ограничения](../Docs/Reports/BakedWardrobe/P1/README.md) · [P1.1 проверен](../Docs/Reports/BakedWardrobe/P1_1/README.md) · [P1.2 проверен](../Docs/Reports/BakedWardrobe/P1_2/README.md) · [P1.3 проверен](../Docs/Reports/BakedWardrobe/P1_3/README.md)
+17 декабря 2026 · Действующий план · [P0 выполнен](../Docs/Reports/BakedWardrobe/P0.md) · [P1 проверен, есть ограничения](../Docs/Reports/BakedWardrobe/P1/README.md) · [P1.1 проверен](../Docs/Reports/BakedWardrobe/P1_1/README.md) · [P1.2 проверен](../Docs/Reports/BakedWardrobe/P1_2/README.md) · [P1.3 проверен](../Docs/Reports/BakedWardrobe/P1_3/README.md) · [P1.4 проверен](../Docs/Reports/BakedWardrobe/P1_4/README.md)
 
 [Практическая оценка](../Docs/Reports/PracticalWardrobe.md) · [Матрица 21 примерки](BakedWardrobe.csv) · [Архив предыдущего плана](TechnologyValidation/README.md)
 
@@ -81,7 +81,13 @@ G3 и G7 готовим как отдельные изделия с собств
 
 [Результаты](../Docs/Reports/BakedWardrobe/P1_3/README.md) · [Повторение](../Experiments/BakedWardrobe/PPFTee/README.md)
 
-На одной G1 Tee-A01 у B, S и T прошла короткая усадка PPF со сглаженным стартом без предварительной симуляции в Blender Cloth. При подъёме рук и едином пределе +30 % не получена полная траектория. Без барьера клипы завершены, но все три показали сильное растяжение рукава. Сохраняем P1.2 как базовый вариант движения в матрице примерок, PPF как отдельную проверку стойки. Для следующего сравнения P1.4 использовать Newton VBD на тех же входах.
+На одной G1 Tee-A01 у B, S и T прошла короткая усадка PPF со сглаженным стартом без предварительной симуляции в Blender Cloth. При подъёме рук и едином пределе +30 % не получена полная траектория. Без барьера клипы завершены, но все три показали сильное растяжение рукава. Сохраняем P1.2 как базовый вариант движения в матрице примерок, PPF как отдельную проверку стойки.
+
+### P1.4 · Newton VBD на CUDA
+
+[Результаты](../Docs/Reports/BakedWardrobe/P1_4/README.md) · [Повторение](../Experiments/BakedWardrobe/VBDTee/README.md)
+
+На той же Tee-A01 при 480 Гц с расширенным самоконтактом чисты все 633 кадра в Blender. У S и T остаются редкие пересечения тела между кадрами. Подъём низа от усадки на B, S и T составил 75 / 5 / 41 мм. На S и T ткань заметно перерастягивается вверху. Оставить P1.2 основной версией движения, VBD 480-local сохранить для сравнения. Следующее предлагаемое сравнение P1.5 — Newton Style3D.
 
 ### P2 · Переход от готовой формы к свободной ткани
 
