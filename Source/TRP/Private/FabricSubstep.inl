@@ -12,6 +12,8 @@ struct FSubstepProbe
     float Force=0,Stretch=1,Elapsed=0;
     bool ContactFirst=false,Guard=false,AtEnd=false;
     TArray<V> Work,Stages,Reaction;
+    TArray<V> CuffInput;
+    TArray<double> CuffLoad,CuffRadius;
     TConstArrayView<float> Weights;
     TConstArrayView<FLimit> Rules;
 
@@ -147,11 +149,27 @@ struct FSubstepProbe
             }
             V* Frame=Stages.GetData()+3*N*(K/Iter);
             const bool Record=(K+1)%Iter==0;
+            if (Record && !CuffRadius.IsEmpty()) CuffRadius[K/Iter]=10.*Particles.P(N).X;
             if (Record) for (int32 J=0;J<N;++J) Frame[J]=Particles.P(J);
             auto ApplyContact=[&]()
             {
                 Timing.BeforeContact(Particles,K);
+                for (int32 J=0;J<CuffInput.Num();++J) CuffInput[J]=Particles.P(J);
                 if (!Fold.Active || !(Fold.Mask&FFoldTrace::Contact)) Contact(Particles,Dt);
+                // Diagnostic sum of m*dx/dt^2 across contact iterations, in N.
+                // Includes friction and any self-contact. Optional support uses the previous frame.
+                if (!CuffInput.IsEmpty())
+                {
+                    const auto Inv=Particles.GetInvM();
+                    for (int32 J=0;J<N;++J) if (Inv[J]>0)
+                    {
+                        const V D=Particles.P(J)-CuffInput[J];
+                        const V Radial=V(CuffInput[J].X,CuffInput[J].Y,0).GetSafeNormal();
+                        const double Scale=.01/(double(Inv[J])*Dt*Dt);
+                        CuffLoad[2*(K/Iter)]+=Scale*(D|Radial);
+                        CuffLoad[2*(K/Iter)+1]+=Scale*D.Z;
+                    }
+                }
                 Fold.Capture(Particles,TEXT("contact"));
             };
             if (ContactFirst)
@@ -202,6 +220,7 @@ struct FSubstepProbe
     {
         ++Timing.Frame;
         Calls=Forces=LimitPasses=0;
+        for (double& Value:CuffLoad) Value=0;
         Elapsed=0;
         Force=Load;
     }

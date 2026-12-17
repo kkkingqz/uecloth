@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="640" viewBox="0 0 1000 640">
+<rect width="1000" height="640" fill="white"/>
+<text x="30" y="40" font-size="25" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="700">Можно ли разместить манжету с пределом 330 мм?</text>
+<text x="30" y="69" font-size="16" fill="#465f71" text-anchor="start" font-family="DejaVu Sans" font-weight="400">30 рёбер в кольце, прямая опора. Число в ячейке — достаточный периметр в мм.</text>
+<text x="30" y="112" font-size="16" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="700">Зазор</text>
+<text x="219" y="112" font-size="17" fill="#102e46" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">320 мм</text>
+<text x="30" y="153" font-size="17" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="400">3 мм</text>
+<rect x="155" y="126" width="128" height="41" fill="#d9f3e9" rx="4"/>
+<text x="219" y="153" font-size="18" fill="#006e66" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">314,87</text>
+<text x="30" y="201" font-size="17" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="400">4 мм</text>
+<rect x="155" y="174" width="128" height="41" fill="#d9f3e9" rx="4"/>
+<text x="219" y="201" font-size="18" fill="#006e66" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">321,17</text>
+<text x="30" y="249" font-size="17" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="400">5 мм</text>
+<rect x="155" y="222" width="128" height="41" fill="#d9f3e9" rx="4"/>
+<text x="219" y="249" font-size="18" fill="#006e66" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">327,48</text>
+<text x="355" y="112" font-size="17" fill="#102e46" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">327 мм</text>
+<rect x="291" y="126" width="128" height="41" fill="#d9f3e9" rx="4"/>
+<text x="355" y="153" font-size="18" fill="#006e66" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">321,89</text>
+<rect x="291" y="174" width="128" height="41" fill="#d9f3e9" rx="4"/>
+<text x="355" y="201" font-size="18" fill="#006e66" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">328,20</text>
+<rect x="291" y="222" width="128" height="41" fill="#ffebe3" rx="4"/>
+<text x="355" y="249" font-size="18" fill="#a73916" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">334,51</text>
+<text x="491" y="112" font-size="17" fill="#102e46" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">328 мм</text>
+<rect x="427" y="126" width="128" height="41" fill="#d9f3e9" rx="4"/>
+<text x="491" y="153" font-size="18" fill="#006e66" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">322,90</text>
+<rect x="427" y="174" width="128" height="41" fill="#d9f3e9" rx="4"/>
+<text x="491" y="201" font-size="18" fill="#006e66" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">329,20</text>
+<rect x="427" y="222" width="128" height="41" fill="#ffebe3" rx="4"/>
+<text x="491" y="249" font-size="18" fill="#a73916" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">335,51</text>
+<text x="627" y="112" font-size="17" fill="#102e46" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">330 мм</text>
+<rect x="563" y="126" width="128" height="41" fill="#d9f3e9" rx="4"/>
+<text x="627" y="153" font-size="18" fill="#006e66" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">324,91</text>
+<rect x="563" y="174" width="128" height="41" fill="#ffebe3" rx="4"/>
+<text x="627" y="201" font-size="18" fill="#a73916" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">331,21</text>
+<rect x="563" y="222" width="128" height="41" fill="#ffebe3" rx="4"/>
+<text x="627" y="249" font-size="18" fill="#a73916" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">337,52</text>
+<text x="763" y="112" font-size="17" fill="#102e46" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">332 мм</text>
+<rect x="699" y="126" width="128" height="41" fill="#d9f3e9" rx="4"/>
+<text x="763" y="153" font-size="18" fill="#006e66" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">326,91</text>
+<rect x="699" y="174" width="128" height="41" fill="#ffebe3" rx="4"/>
+<text x="763" y="201" font-size="18" fill="#a73916" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">333,22</text>
+<rect x="699" y="222" width="128" height="41" fill="#ffebe3" rx="4"/>
+<text x="763" y="249" font-size="18" fill="#a73916" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">339,53</text>
+<text x="899" y="112" font-size="17" fill="#102e46" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">335 мм</text>
+<rect x="835" y="126" width="128" height="41" fill="#d9f3e9" rx="4"/>
+<text x="899" y="153" font-size="18" fill="#006e66" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">329,92</text>
+<rect x="835" y="174" width="128" height="41" fill="#ffebe3" rx="4"/>
+<text x="899" y="201" font-size="18" fill="#a73916" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">336,23</text>
+<rect x="835" y="222" width="128" height="41" fill="#ffebe3" rx="4"/>
+<text x="899" y="249" font-size="18" fill="#a73916" text-anchor="middle" font-family="DejaVu Sans" font-weight="700">342,54</text>
+<text x="30" y="295" font-size="15" fill="#006e66" text-anchor="start" font-family="DejaVu Sans" font-weight="700">Есть допустимая форма</text>
+<text x="302" y="295" font-size="15" fill="#a73916" text-anchor="start" font-family="DejaVu Sans" font-weight="700">Даже нижняя граница выше 330 мм</text>
+<text x="30" y="323" font-size="15" fill="#465f71" text-anchor="start" font-family="DejaVu Sans" font-weight="400">В столбцах указана окружность опоры с базовым зазором 4 мм. Радиус опоры в столбце постоянный.</text>
+<rect x="30" y="344" width="935" height="2" fill="#dbe4ea" rx="4"/>
+<text x="30" y="387" font-size="24" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="700">Где теряется зазор на 327 мм</text>
+<text x="30" y="417" font-size="16" fill="#465f71" text-anchor="start" font-family="DejaVu Sans" font-weight="400">Chaos с коррекцией, последняя итерация через 6 с. Первый из трёх повторов.</text>
+<text x="30" y="466" font-size="16" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="700">Состояние</text>
+<text x="335" y="466" font-size="16" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="700">По вершинам</text>
+<text x="560" y="466" font-size="16" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="700">По поверхности</text>
+<text x="808" y="466" font-size="16" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="700">Растяжение</text>
+<rect x="30" y="480" width="935" height="41" fill="#eef5f9" rx="4"/>
+<text x="40" y="507" font-size="17" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="400">До контакта</text>
+<text x="335" y="507" font-size="17" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="400">3,797 мм</text>
+<text x="560" y="507" font-size="17" fill="#a73916" text-anchor="start" font-family="DejaVu Sans" font-weight="700">3,502 мм</text>
+<text x="808" y="507" font-size="17" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="400">16,630%</text>
+<rect x="30" y="526" width="935" height="41" fill="#fff0e6" rx="4"/>
+<text x="40" y="553" font-size="17" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="400">После контакта</text>
+<text x="335" y="553" font-size="17" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="400">4,000 мм</text>
+<text x="560" y="553" font-size="17" fill="#a73916" text-anchor="start" font-family="DejaVu Sans" font-weight="700">3,677 мм</text>
+<text x="808" y="553" font-size="17" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="400">15,265%</text>
+<rect x="30" y="572" width="935" height="41" fill="#eef5f9" rx="4"/>
+<text x="40" y="599" font-size="17" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="400">После коррекции</text>
+<text x="335" y="599" font-size="17" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="400">3,965 мм</text>
+<text x="560" y="599" font-size="17" fill="#a73916" text-anchor="start" font-family="DejaVu Sans" font-weight="700">3,677 мм</text>
+<text x="808" y="599" font-size="17" fill="#102e46" text-anchor="start" font-family="DejaVu Sans" font-weight="400">10,131%</text>
+</svg>

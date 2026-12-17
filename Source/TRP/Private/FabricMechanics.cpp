@@ -180,6 +180,21 @@ static bool Trial(const FString& Path)
     const bool bPlanar=bConvergence && ProbeMode==7;
     const bool bRail=bPlanar || (bConvergence && ProbeMode==6);
     if (bRail) ProbeMode=1;
+    // Local 01.9 cuff fixture only. Each side contributes half of the requested gap.
+    const bool bCuff=FParse::Param(FCommandLine::Get(),TEXT("TRPFabricCuff"));
+    if (bCuff)
+    {
+        if (!B || (ProbeMode!=1 && ProbeMode!=3) || File->AtEnd()) return false;
+        *File<<Material.Thickness<<Material.Friction;
+        if (!(Material.Thickness>0 && Material.Thickness<1 && Material.Friction>=0 && Material.Friction<=1)) return false;
+    }
+    // Optional single radial degree of freedom on the test cylinder.
+    float DepthMM=0,RadialK=0;
+    if (bCuff && !File->AtEnd())
+    {
+        *File<<DepthMM<<RadialK;
+        if (!(DepthMM>0 && DepthMM<10 && RadialK>0) || !File->AtEnd()) return false;
+    }
     // Optional kinematic surface track, one row of B positions per frame.
     TArray<V> BodyTrack;
     if (!File->AtEnd() && B>0) Read(*File,BodyTrack,B*Steps);
@@ -283,7 +298,7 @@ static bool Trial(const FString& Path)
     {
         const double Init=FPlatformTime::Seconds();
         FMemory::Memcpy(L.Positions.GetData(),In.Cloth.GetData(),N*sizeof(V));
-        if (BodyTrack.Num()) FMemory::Memcpy(L.Positions.GetData()+N,In.Body.GetData(),B*sizeof(V));
+        if (BodyTrack.Num() || DepthMM>0) FMemory::Memcpy(L.Positions.GetData()+N,In.Body.GetData(),B*sizeof(V));
         Chaos::FClothingSimulationConfig Config;
         TRPGarment::Setup(Config,Mesh,Mode,1,float(Flat/Spatial),Material);
         if (bMetric)
@@ -344,6 +359,15 @@ static bool Trial(const FString& Path)
         if (Inv.Num()!=N+B) return false;
         for (int32 J=0;J<N;++J) if ((Inv[J]>0)!=(Mesh.Limits[J]>0)) return false;
         TUniquePtr<FArchive> Stages;
+        TUniquePtr<FArchive> CuffTrace;
+        if (bCuff)
+        {
+            CuffTrace.Reset(IFileManager::Get().CreateFileWriter(*FString::Printf(TEXT("%s.%d.cuff"),*Path,R)));
+            if (!CuffTrace) return false;
+            Probe.CuffInput.SetNumUninitialized(N);
+            Probe.CuffLoad.SetNumZeroed(2*Sub);
+            if (DepthMM>0) Probe.CuffRadius.SetNumZeroed(Sub);
+        }
         if (ProbeMode)
         {
             Probe.Law=Law;
@@ -389,9 +413,23 @@ static bool Trial(const FString& Path)
         Before.SetNumUninitialized(N);
         const float Dt=6.f/Steps;
         int32 FrameIndex=0;
+        double CompressionMM=0;
         for (auto Input:Drive)
         {
             const double Tick=FPlatformTime::Seconds();
+            if (DepthMM>0)
+            {
+                // Previous frame's summed outward contact correction on the cloth.
+                double RadialN=0;
+                for (int32 J=0;J<Sub;++J) RadialN+=Probe.CuffLoad[2*J]/Sub;
+                const double GoalMM=FMath::Clamp(1000.*RadialN/RadialK,0.,double(DepthMM));
+                CompressionMM+=(GoalMM-CompressionMM)*(1.-FMath::Exp(-double(Dt)/.08));
+                for (int32 J=0;J<B;++J)
+                {
+                    const V P=In.Body[J];
+                    L.Positions[N+J]=P-V(P.X,P.Y,0).GetSafeNormal()*float(.1*CompressionMM);
+                }
+            }
             Probe.BeginFrame(Input.X);
             if (bAudit) Audit.Begin();
             auto Vel=Solver.GetParticleVsView(Id);
@@ -433,11 +471,13 @@ static bool Trial(const FString& Path)
             for (int32 J=0;J<N;++J)
                 if (X[J].ContainsNaN() || Speed[J].ContainsNaN() ||
                     (!Inv[J] && (X[J]-L.Positions[J]).Size()>.001f)) return false;
-            if (BodyTrack.Num())
+            if (BodyTrack.Num() || DepthMM>0)
                 for (int32 J=N;J<N+B;++J)
                     if (X[J].ContainsNaN() || (X[J]-L.Positions[J]).Size()>.001f) return false;
             if (bAudit) Audit.End(Probe.LimitPasses,Passes);
             if (Stages && !Probe.Save(*Stages,Dt,Before.GetData(),bConvergence)) return false;
+            if (CuffTrace) CuffTrace->Serialize(Probe.CuffLoad.GetData(),Probe.CuffLoad.Num()*sizeof(double));
+            if (DepthMM>0) CuffTrace->Serialize(Probe.CuffRadius.GetData(),Sub*sizeof(double));
             *Out<<SolveMs<<ExtraMs;
             Out->Serialize(Before.GetData(),N*sizeof(V));
             Out->Serialize(X.GetData(),N*sizeof(V));
@@ -453,6 +493,7 @@ static bool Trial(const FString& Path)
         }
         Solver.RemoveCloth(&Cloth);
         if (bAudit && !Audit.Save(FString::Printf(TEXT("%s.%d"),*Path,R))) return false;
+        if (CuffTrace && !CuffTrace->Close()) return false;
         if (!Out->Close() || (Stages && !Stages->Close())) return false;
     }
     return true;

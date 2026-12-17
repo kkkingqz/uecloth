@@ -14,7 +14,7 @@ def exported(out):
             for s in (out/'export.log').read_text().splitlines() if s.startswith('TRP_EXPORT ')}
 
 
-def launch(folder,binary,source,backend):
+def launch(folder,binary,source,backend,timeout=90):
     # The official archive owns a private output tree. Preserve the native
     # session there and copy its reference output back into the experiment.
     output = source/backend if backend=='official' else folder/backend
@@ -24,7 +24,7 @@ def launch(folder,binary,source,backend):
     with (folder/(backend+'.log')).open('x') as log:
         try:
             code = subprocess.run([str(binary),'--path',str(source),'--output',str(output)],
-                cwd=source,stdout=log,stderr=subprocess.STDOUT,timeout=90).returncode
+                cwd=source,stdout=log,stderr=subprocess.STDOUT,timeout=timeout).returncode
         except subprocess.TimeoutExpired:
             code='timeout'
     result = dict(code=code,wall_s=time.monotonic()-start)
