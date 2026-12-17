@@ -67,9 +67,22 @@ def shade(name, color):
 
 skin = shade("Body", (0.42, 0.50, 0.62))
 objects = []
+pair = "--compare-s" in flags
 for k, side, col in [("S", -1, (0.03, 0.63, 0.68)), ("B", 1, (0.96, 0.345, 0.10))]:
     d = root / (k + "_" + mode)
-    srcdata = np.load(Path(src) / k / "input.npz")
+    inputs = Path(src) / k
+    if pair:
+        assert mode in ("grip", "slick")
+        j = flags.index("--compare-s")
+        if side < 0:
+            d = Path(flags[j + 1]) / ("S_" + mode)
+            inputs = Path(flags[j + 2]) / "S"
+            k = "S_original"
+        else:
+            d = root / ("S_" + mode)
+            inputs = Path(src) / "S"
+            k = "S_modified"
+    srcdata = np.load(inputs / "input.npz")
     poses = srcdata["body"][np.maximum(0, np.arange(211) - 30)].astype("f")
     if mode == "SF4":
         old = Path(flags[flags.index("--previous") + 1])
