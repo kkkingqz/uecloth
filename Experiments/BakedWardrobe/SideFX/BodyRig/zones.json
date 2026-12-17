@@ -1,0 +1,19 @@
+{
+  "fixed":       {"mobility": 0.00, "depth_mm": 4},
+  "chest.L":     {"mobility": 1.00, "depth_mm": 44},
+  "chest.R":     {"mobility": 1.00, "depth_mm": 44},
+  "abdomen":     {"mobility": 0.80, "depth_mm": 32},
+  "glute.L":     {"mobility": 0.85, "depth_mm": 33},
+  "glute.R":     {"mobility": 0.85, "depth_mm": 33},
+  "thigh.L":     {"mobility": 0.66, "depth_mm": 24},
+  "thigh.R":     {"mobility": 0.66, "depth_mm": 24},
+  "flank.L":     {"mobility": 0.50, "depth_mm": 19},
+  "flank.R":     {"mobility": 0.50, "depth_mm": 19},
+  "upperarm.L":  {"mobility": 0.48, "depth_mm": 14},
+  "upperarm.R":  {"mobility": 0.48, "depth_mm": 14},
+  "calf.L":      {"mobility": 0.24, "depth_mm": 10},
+  "calf.R":      {"mobility": 0.24, "depth_mm": 10},
+  "back":        {"mobility": 0.18, "depth_mm": 10},
+  "forearm.L":   {"mobility": 0.10, "depth_mm": 7},
+  "forearm.R":   {"mobility": 0.10, "depth_mm": 7}
+}

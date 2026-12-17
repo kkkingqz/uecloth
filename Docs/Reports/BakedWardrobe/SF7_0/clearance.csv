@@ -1,0 +1,12 @@
+clip,frames,poses,min_mm,at_frame
+stand,61,1,4.0,0
+walk,241,229,4.0,45
+wide_step,181,90,4.0,69
+bend,181,90,4.0,56
+turn,181,89,4.0,63
+arms_up,181,90,4.0,47
+elbow,181,90,4.0,69
+leg_out,181,88,4.0,0
+squat,181,90,4.0,32
+sit,181,90,4.0,52
+bend_arms,181,90,4.0,48

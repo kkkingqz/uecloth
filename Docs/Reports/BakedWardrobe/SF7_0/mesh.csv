@@ -1,0 +1,12 @@
+clip,frame,core_points,intersections,components,small_part_points,nonmanifold_edges,p0_new_frames,p0_peak
+stand,0,196028,0,76,669,0,0,0
+walk,62,198550,0,107,918,0,0,0
+wide_step,90,196567,0,102,940,0,0,0
+bend,90,195797,0,100,893,0,0,0
+turn,90,196854,0,95,869,0,0,0
+arms_up,90,201908,0,74,661,0,0,0
+elbow,90,195606,0,73,653,0,99,49
+leg_out,90,196221,0,98,863,0,0,0
+squat,90,195620,0,90,795,0,103,204
+sit,90,194935,0,78,693,0,109,230
+bend_arms,90,200828,0,88,745,0,0,0
