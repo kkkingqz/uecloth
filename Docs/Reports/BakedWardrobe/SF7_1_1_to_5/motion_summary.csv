@@ -1,0 +1,10 @@
+body,stage,frames,failed,self_frames,skin_frames,minimum_frames
+S,nearest,1931,326,209,263,69
+S,joints,1931,152,0,152,0
+S,reserve,1931,0,0,0,0
+B,nearest,1931,245,142,245,73
+B,joints,1931,71,0,71,0
+B,reserve,1931,0,0,0,0
+T,nearest,1931,293,285,239,63
+T,joints,1931,274,4,274,0
+T,reserve,1931,0,0,0,0

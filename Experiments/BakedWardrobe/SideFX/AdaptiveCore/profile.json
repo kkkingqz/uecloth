@@ -1,0 +1,17 @@
+{
+  "voxel_mm": 4,
+  "skin_margin_mm": 5,
+  "core_margin_mm": 5,
+  "opening_mm": 12,
+  "closing_mm": 8,
+  "smoothing_mm": 8,
+  "blend_mm": 22,
+  "triangles": 8500,
+  "compression": {
+    "trunk": 0.25, "back": 0.16, "chest": 0.78, "belly": 0.55, "seat": 0.65,
+    "thigh": 0.40, "upperarm": 0.25, "calf": 0.18, "forearm": 0.13,
+    "elbow": 0.06, "knee": 0.06, "wrist": 0.025, "ankle": 0.025
+  },
+  "radius_mm": {"spine": 27, "shoulder": 15, "upperarm": 11, "forearm": 8, "thigh": 20, "calf": 11, "hip": 23},
+  "ellipsoids": {"rib": [0.61, 0.30, 0.23], "pelvis": [0.9, 0.24, 0.14]}
+}

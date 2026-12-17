@@ -49,17 +49,20 @@ def shell(d):
     return ids, x, t, mob
 
 
-def run(case):
+def run(case, fixture=None):
     assert case in ("zero", "medium", "strong", "strong_dense", "strong_dense_vent")
     src = Path(os.environ["SF70"])
     guard("standing " + case)
     hou.hipFile.clear(suppress_save_prompt=True)
     hou.setFps(60)
     steps = 60 if case == "zero" else 120 if "dense" in case else 180
+    if fixture is not None:
+        steps = fixture.steps
     hou.playbar.setFrameRange(1, steps + 1)
     hou.setFrame(1)
     sf.obj = hou.node("/obj").createNode("geo", "standing", run_init_scripts=False)
-    ids, x, t, m = shell(np.load(src / "rig.npz"))
+    rig = np.load(src / "rig.npz")
+    ids, x, t, m = shell(rig if fixture is None else fixture.skin(rig))
     fixed = m == 0
     skin = geometry(x, t, fixed)
     skin.createPointGroup("moving").add([skin.point(int(i)) for i in np.flatnonzero(~fixed)])
@@ -142,7 +145,10 @@ for p in g.prims():
         if p.attribValue("type") == "pin":
             stiffness[p.points()[0].number()] = p.attribValue("stiffness")
     np.testing.assert_allclose(stiffness, k, rtol=1e-5)
-    core = node("file", "core", {"file": str(src / "smooth" / "SMOOTH_SURFACE.bgeo.sc")})
+    if fixture is None:
+        core = node("file", "core", {"file": str(src / "smooth" / "SMOOTH_SURFACE.bgeo.sc")})
+    else:
+        core = fixture.colliders()
     assert acquire(core).intrinsicValue("pointcount") > 0
     settings = {
         "solvermode": "full",
