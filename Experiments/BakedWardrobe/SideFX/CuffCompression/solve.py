@@ -303,9 +303,10 @@ g.setPointFloatAttribValuesFromString('P',x.astype('f').tobytes())
 
 config = {}
 warnings = set()
-hou.hipFile.clear(suppress_save_prompt=True)
-hou.setFps(60)
-hou.playbar.setFrameRange(1, FRAMES)
-hou.setFrame(1)
-obj = hou.node("/obj").createNode("geo", "sf6", run_init_scripts=False)
-solve(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else FRAMES)
+if __name__ == "__main__":
+    hou.hipFile.clear(suppress_save_prompt=True)
+    hou.setFps(60)
+    hou.playbar.setFrameRange(1, FRAMES)
+    hou.setFrame(1)
+    obj = hou.node("/obj").createNode("geo", "sf6", run_init_scripts=False)
+    solve(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else FRAMES)
