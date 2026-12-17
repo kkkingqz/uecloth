@@ -10,11 +10,16 @@ from mathutils.bvhtree import BVHTree
 
 root = Path.cwd()
 cases = sys.argv[sys.argv.index("--") + 1 :]
+pad = cases[0].startswith(("belt", "wrap", "front"))
+moving = pad and "moving" in cases[0]
+frames = 331 if moving else 253 if pad else 165
+pitch = 0.39 if pad else 0.29
+stem = ("motion" if moving else "compression") if pad else "hemisphere"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s = bpy.context.scene
 s.render.fps = 60
 s.frame_start = 1
-s.frame_end = 165
+s.frame_end = frames
 s.render.engine = "CYCLES"
 s.cycles.samples = 8
 s.render.resolution_x = 540 * len(cases)
@@ -27,7 +32,7 @@ bpy.ops.object.camera_add(location=(0, -1, 0), rotation=(np.pi / 2, 0, 0))
 camera = bpy.context.object
 s.camera = camera
 camera.data.type = "ORTHO"
-camera.data.ortho_scale = 0.29 * len(cases)
+camera.data.ortho_scale = pitch * len(cases)
 bpy.ops.object.light_add(type="SUN", rotation=(0.9, -0.35, 0))
 bpy.context.object.data.energy = 3.2
 
@@ -58,7 +63,7 @@ def meshes(case):
 
 
 for k, case in enumerate(cases):
-    dx = (k - (len(cases) - 1) / 2) * 0.29
+    dx = (k - (len(cases) - 1) / 2) * pitch
     for j, (name, p, faces) in enumerate(meshes(case)):
         me = bpy.data.meshes.new(name)
         me.from_pydata(p[0].tolist(), [], faces.tolist())
@@ -81,30 +86,50 @@ for k, case in enumerate(cases):
                 key.keyframe_insert(data_path="value", frame=f)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(dx - 0.039, 0.003, 0), rotation=(0, 0, 1.02))
     ob = bpy.context.object
-    ob.dimensions = (0.174, 0.009, 0.174)
+    ob.dimensions = (0.24, 0.008, 0.24) if pad else (0.174, 0.009, 0.174)
     ob.data.materials.append(base)
-    bpy.ops.object.text_add(location=(dx, -0.22, -0.193), rotation=(np.pi / 2, 0, 0))
+    bpy.ops.object.text_add(location=(dx, -0.22, -0.25 if pad else -0.193), rotation=(np.pi / 2, 0, 0))
     label = bpy.context.object
     label.data.align_x = "CENTER"
     label.data.size = 0.015
-    label.data.body = {
-        "yield_none": "NO FRICTION",
-        "flex": "THRESHOLD   2",
-        "yielding": "THRESHOLD   8",
-        "yield_weight": "THRESHOLD   8   +   GRAVITY",
-    }[case]
+    label.data.body = (
+        {"belt": "BELT", "wrap": "FULL COVER", "front": "FRONT ONLY"}[case.split("_")[0]]
+        if pad and not moving
+        else (
+            "NO FRICTION"
+            if "slick" in case
+            else "8   /   0.1"
+            if "grip" in case
+            else "2   /   0.9    6 STEPS"
+            if "fine" in case
+            else "2   /   0.9    3 STEPS"
+        )
+        if pad
+        else {
+            "yield_none": "NO FRICTION",
+            "flex": "THRESHOLD   2",
+            "yielding": "THRESHOLD   8",
+            "yield_weight": "THRESHOLD   8   +   GRAVITY",
+        }[case]
+    )
     label.data.materials.append(white)
-for f, name in [
+markers = [
     (37, "Settled"),
     (61, "Grip"),
     (73, "Slip"),
     (97, "Hold"),
     (115, "Lift off"),
     (139, "Recovery"),
-]:
+]
+if pad:
+    markers = [(43, "Gravity"), (85, "Partial load"), (127, "Full load"), (187, "Held")]
+    markers += (
+        [(247, "End of pull"), (265, "Release"), (295, "Recovery")] if moving else [(217, "Recovery")]
+    )
+for f, name in markers:
     s.timeline_markers.new(name, frame=f)
-s.frame_set(37)
-file = str(root / "hemisphere.blend")
+s.frame_set(187 if pad else 37)
+file = str(root / (stem + ".blend"))
 bpy.ops.wm.save_as_mainfile(filepath=file)
 bpy.ops.wm.open_mainfile(filepath=file)
 s = bpy.context.scene
@@ -113,7 +138,7 @@ for case in cases:
     geo = meshes(case)
     error = 0.0
     hits = []
-    for i in range(165):
+    for i in range(frames):
         s.frame_set(i + 1)
         trees = []
         for name, x, faces in geo:
@@ -128,7 +153,9 @@ for case in cases:
         hits.append(len(trees[0].overlap(trees[1])))
     assert error < 0.001
     stats[case] = {"frames": len(hits), "max_mm": error, "intersections": sum(v > 0 for v in hits)}
-(root / "blender.json").write_text(json.dumps(stats, indent=2) + "\n")
-s.frame_set(85)
-s.render.filepath = str(root / "geometry.png")
+(root / (stem + "-blender.json" if pad else "blender.json")).write_text(
+    json.dumps(stats, indent=2) + "\n"
+)
+s.frame_set((222 if moving else 187) if pad else 85)
+s.render.filepath = str(root / (stem + "-geometry.png" if pad else "geometry.png"))
 bpy.ops.render.render(write_still=True)

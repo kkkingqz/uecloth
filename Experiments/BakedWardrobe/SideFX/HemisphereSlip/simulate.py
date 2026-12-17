@@ -65,16 +65,19 @@ def run(case):
     ]:
         changes[name] = {**changes["yielding"], **extra}
     options.update(changes[case])
-    cfg = options
+    run_layers(case, options, STEPS, dome(), band(options["stretch"], R), pose, 1250, "sf62")
+
+
+def run_layers(case, cfg, steps, body, strip, motion, edge_count, name, anchor=1e-8):
     hou.hipFile.clear(suppress_save_prompt=True)
     hou.setFps(60)
-    hou.playbar.setFrameRange(1, STEPS)
+    hou.playbar.setFrameRange(1, steps)
     hou.setFrame(1)
-    sf.obj = hou.node("/obj").createNode("geo", "sf62", run_init_scripts=False)
-    p, t, s, faces = dome()
+    sf.obj = hou.node("/obj").createNode("geo", name, run_init_scripts=False)
+    p, t, s, faces = body
     tet = cfg["tet"]
     skin = p if tet else p[s]
-    fixed = skin[:, 2] <= (0.040 if cfg["shallow"] else 1e-8)
+    fixed = skin[:, 2] <= (0.040 if cfg["shallow"] else anchor)
     hou.session.skin = geometry(skin, s[faces] if tet else faces, fixed, t if tet else None)
     common = {
         "domass": "calcvarying",
@@ -120,18 +123,24 @@ def run(case):
         }
     )
     tissue = node("vellumconstraints", "support", extra, [(tissue, 0), (tissue, 1)])
-    start, rest, tri, edges = band(cfg["stretch"], R)
+    start, rest, tri, edges = strip
     hou.session.band = geometry(rest, tri, edges)
     cloth = constraints(
         code("rest_band", "g.merge(hou.session.band)"),
         "textile",
-        dict(common, constrainttype="cloth", density=0.3, thickness=0.00085, stretchstiffnessexp="3"),
+        dict(
+            common,
+            constrainttype="cloth",
+            density=0.3,
+            thickness=0.00085,
+            stretchstiffnessexp=str(cfg.get("fabric_exp", 3)),
+        ),
     )
     geom = node("merge", "layers", inputs=[(tissue, 0), (cloth, 0)])
     cons = node("merge", "constraints", inputs=[(tissue, 1), (cloth, 1)])
 
     def target(i):
-        return np.vstack([skin, pose(start, edges, i, cfg["still"])]).astype("f")
+        return np.vstack([skin, motion(start, edges, i, cfg["still"])]).astype("f")
 
     hou.session.target = target
     anim = code(
@@ -143,7 +152,7 @@ def run(case):
         "solvermode": "full",
         "simulationtype": "dynamic",
         "substeps": cfg["substeps"],
-        "niter": 45,
+        "niter": cfg.get("iterations", 45),
         "gravityy": cfg["gravity"],
         "veldamping": 0.5,
         "enablecollisions": 1,
@@ -178,7 +187,7 @@ def run(case):
                 i, j = ids
                 lengths.append([np.linalg.norm(rest[i] - rest[j]), k.attribValue("restlength")])
         assert groups["pressure"] == int(not tet) and groups["pin"] == 0
-        assert len(lengths) == 1250
+        assert len(lengths) == edge_count
         np.testing.assert_allclose(*np.array(lengths).T, atol=1e-7, rtol=0)
         return groups
 
@@ -187,10 +196,10 @@ def run(case):
     clock = time.monotonic()
     positions = []
     with open("progress.jsonl", "x") as f:
-        for i in range(STEPS):
+        for i in range(steps):
             hou.setFrame(i + 1)
             xyz = np.array(acquire(op).pointFloatAttribValues("P")).reshape(-1, 3)
-            if i in (0, STEPS - 1):
+            if i in (0, steps - 1):
                 assert counts == audit(acquire(op, 1))
             if not i:
                 np.testing.assert_array_equal(xyz, target(i))
@@ -231,4 +240,5 @@ def run(case):
     )
 
 
-run(sys.argv[1])
+if __name__ == "__main__":
+    run(sys.argv[1])
