@@ -4,6 +4,8 @@
 
 [Практическая оценка](../Docs/Reports/PracticalWardrobe.md) · [Матрица 21 примерки](BakedWardrobe.csv) · [Архив предыдущего плана](TechnologyValidation/README.md)
 
+**[Сводка проверок Houdini SF0–SF6.6](../Docs/Reports/BakedWardrobe/Houdini.md)** · Следующий предмет обсуждения — полное тело без одежды. Опыты с одеждой приостановлены.
+
 **Текущая ветка перед P1.6** · SideFX · [SF6.6 · Футболка с пределом 2% на Anny S](../Docs/Reports/BakedWardrobe/SF6_6/README.md). Переносимость на T пока отложена.
 
 ## Цель и границы

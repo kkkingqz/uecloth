@@ -1,6 +1,6 @@
 # SF1 · Проверка запуска Houdini Engine Indie без GUI
 
-[Результаты](../../../Docs/Reports/BakedWardrobe/SF1/README.md) · [План](../../../Tasks/BakedWardrobe.md)
+[Сводка SF0–SF6.6](../../../Docs/Reports/BakedWardrobe/Houdini.md) · [Результаты](../../../Docs/Reports/BakedWardrobe/SF1/README.md) · [План](../../../Tasks/BakedWardrobe.md)
 
 Стенд для одной доступной лицензии Engine Indie и пользовательской установки Houdini 22.0.508 в `~/bin/sidefx/hfs22.0.508` с каталогом `~/bin/sidefx/shfs`. Лицензия и вход в SideFX настраиваются владельцем. Скрипты не выполняют вход, активацию, покупку, перенос или возврат права на лицензию.
 
