@@ -1,0 +1,6 @@
+control,case,states,max_mm
+graph,pull_+90_04mN_15mm_s04_+0.00_normal_cap10,17,0.0
+graph,slide_+00_04mN_15mm_s04_+0.00_normal_cap10,17,0.0
+graph,crush_+00_00mN_10mm_s06_+0.05_normal_cap10,25,2.113635505882346e-05
+paired,stretch_2d,1441,0.00026637779385931426
+paired,across_AA_16mN_15mm_s04,1441,0.0005220618076942525

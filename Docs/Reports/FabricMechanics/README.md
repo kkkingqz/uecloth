@@ -1,5 +1,7 @@
 # 01 · Что удерживает Chaos Cloth
 
+[01.8.1 · Newton Style3D на CUDA](Style3D.md)
+
 [01.8.0 · Обмен данными решателей](SolverExchange.md)
 
 [01.7 · Швы и передача тяги](Seams.md)
