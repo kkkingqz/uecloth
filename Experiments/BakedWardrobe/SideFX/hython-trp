@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Headless TRP session. Keep Houdini, OpenUSD and temporary settings process-local.
+set -e
+umask 077
+root="$HOME/bin/sidefx"
+cwd="$PWD"
+export SHFS="$root/shfs"
+export TMPDIR="$HOME/.cache/sidefx/tmp"
+mkdir -p "$TMPDIR"
+cd "$root/hfs22.0.508"
+source ./houdini_setup_bash -q || exit 1
+cd "$cwd"
+export TEMP="$TMPDIR" TMP="$TMPDIR" HOUDINI_TEMP_DIR="$TMPDIR"
+export HOUDINI_HYTHON_LIC_OPT='--skip-license-modes=commercial,education,apprentice --skip-licenses=Houdini-Indie'
+export PXR_WORK_THREAD_LIMIT=1
+unset DISPLAY WAYLAND_DISPLAY
+exec "$HFS/bin/hython" "$@"
