@@ -1,0 +1,13 @@
+body,clip,method,front_mm,back_mm,over,lower,lateral,upper,front,back
+B,arms_up,local42,39.51,22.18,404,0,331,8,37,28
+B,arms_up,grid,90.94,89.56,0,0,0,0,0,0
+B,bend_arms,local42,28.49,33.67,257,5,225,2,11,14
+B,bend_arms,grid,53.53,67.72,0,0,0,0,0,0
+S,arms_up,local42,2.74,-5.8,480,0,358,11,61,50
+S,arms_up,grid,48.71,56.95,477,287,95,0,14,81
+S,bend_arms,local42,-4.01,-1.49,623,261,278,0,35,49
+S,bend_arms,grid,21.34,38.01,247,125,22,0,28,72
+T,arms_up,local42,-6.21,-15.26,731,0,431,54,125,121
+T,arms_up,grid,81.26,81.03,562,210,156,0,36,160
+T,bend_arms,local42,-27.9,-7.35,505,32,322,18,54,79
+T,bend_arms,grid,46.44,59.74,321,52,83,0,30,156

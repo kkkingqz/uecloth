@@ -111,6 +111,22 @@ static bool Submit(UProceduralMeshComponent* Mesh, int Section, const TArray<V>&
     return !Result.IsError();
 }
 
+// P1.1: two rows of shoulder-lift shapes, one upright, one bent.
+// Each entry is an offset in the local surface frame. The animation supplies
+// only the normalized bend and lift, including poses between the two rows.
+struct FSlideShapes
+{
+    static constexpr int32 Steps=8;
+    TArray<FPoint> Points;
+    V At(int Vertex, int Row, double Lift) const
+    {
+        const double X=Steps*Lift;
+        const int32 I=FMath::Min(int32(X),Steps-1);
+        const int32 Offset=(Vertex*2+Row)*(Steps+1)+I;
+        return (1.-(X-I))*Points[Offset].Read()+(X-I)*Points[Offset+1].Read();
+    }
+};
+
 static bool Replay(const FString& Folder, UProceduralMeshComponent* Mesh)
 {
     TUniquePtr<FArchive> In(IFileManager::Get().CreateFileReader(*(Folder/TEXT("input.bin"))));
@@ -118,7 +134,8 @@ static bool Replay(const FString& Folder, UProceduralMeshComponent* Mesh)
     int32 Header[7]={};
     In->Serialize(Header,sizeof(Header));
     const int32 Nb=Header[1], Ng=Header[2], Fb=Header[3], Fg=Header[4], Bones=Header[5], Frames=Header[6];
-    const bool bLocal=Header[0]==0x32505254;
+    const bool bSlide=Header[0]==0x33505254;
+    const bool bLocal=bSlide || Header[0]==0x32505254;
     if (In->IsError() || (!bLocal && Header[0]!=0x31505254) || Nb!=13718 || Ng!=1615 || Fb!=27420 ||
         Fg!=3031 || Bones!=104 || Frames<=0 || Frames>3000) return false;
     TArray<FPoint> Body, Tee, Delta[4];
@@ -128,6 +145,8 @@ static bool Replay(const FString& Folder, UProceduralMeshComponent* Mesh)
     if (!Read(*In,Body,Nb) || !Read(*In,Tee,Ng) || !Read(*In,SkinTri,Fb*3) || !Read(*In,ClothTri,Fg*3)
         || !Read(*In,Weights,Nb) || !Read(*In,Nearby,Ng)) return false;
     for (auto& D : Delta) if (!Read(*In,D,Ng)) return false;
+    FSlideShapes Slide;
+    if (bSlide && !Read(*In,Slide.Points,Ng*2*(FSlideShapes::Steps+1))) return false;
     for (int32 I : SkinTri) if (I<0 || I>=Nb) return false;
     for (int32 I : ClothTri) if (I<0 || I>=Ng) return false;
     for (auto& B : Weights) if (!B.Valid(Bones)) return false;
@@ -144,17 +163,30 @@ static bool Replay(const FString& Folder, UProceduralMeshComponent* Mesh)
         float Blend[2]={};
         In->Serialize(Blend,sizeof(Blend));
         if (!Read(*In,Pose,Bones)) return false;
+        if (bSlide && (!(Blend[0]>=0 && Blend[0]<=1) || !(Blend[1]>=0 && Blend[1]<=1))) return false;
         for (int I=0; I<Nb; ++I) SkinPoints[I]=Skin(Body[I].Read(),Weights[I],Pose);
         if (!Submit(Mesh,0,SkinPoints,SkinTri,*Out)) return false;
         for (int I=0; I<Ng; ++I)
         {
             const auto& B=Nearby[I];
             V X=Tee[I].Read();
+            Mat Rotation;
+            const V Base=Patch(X,B,Body,SkinPoints,Rotation);
+            if (bSlide)
+            {
+                const double Bend=Blend[0], Lift=Blend[1];
+                const V Upright=Slide.At(I,0,Lift);
+                const V Bent=Slide.At(I,1,Lift);
+                Garment[0][I]=Base;
+                Garment[1][I]=Base+Rotation*(Bend*Delta[2][I].Read()+FMath::Min(1.,2.*Lift)*Delta[3][I].Read());
+                Garment[2][I]=Base+Rotation*(Upright+Bend*Delta[2][I].Read());
+                Garment[3][I]=Base+Rotation*((1.-Bend)*Upright+Bend*Bent);
+                continue;
+            }
             V L=V::Zero();
             for (int J=0; J<8; ++J) L+=B.W[J]*Skin(X,Weights[B.Id[J]],Pose);
             Garment[0][I]=L;
-            Mat Rotation;
-            Garment[1][I]=Patch(X,B,Body,SkinPoints,Rotation);
+            Garment[1][I]=Base;
             for (int Method=0; Method<2; ++Method)
             {
                 V Offset=Blend[0]*Delta[2*Method][I].Read()+Blend[1]*Delta[2*Method+1][I].Read();
