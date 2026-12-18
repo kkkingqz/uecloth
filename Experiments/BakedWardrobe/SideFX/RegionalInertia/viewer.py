@@ -20,13 +20,15 @@ titles = {
 }
 
 
-def track(action, names):
+def track(action, names, presets=None):
     p, _, m = motion(action)
     first = 110
 
     def samples():
         for index, name in enumerate(names):
             mode = name.split("_")[1]
+            if presets:
+                mode = presets[name]["drive"]
             pts, x = read(name)
             with open(name + ".csv") as stream:
                 rows = list(csv.DictReader(stream))[first:]
@@ -58,6 +60,7 @@ def track(action, names):
                     "chest": chest,
                     "gain": gains(action, mode),
                     "selected": mode == "body",
+                    **(presets[name] if presets else {}),
                 },
             )
 

@@ -40,7 +40,9 @@ def gains(action, mode):
         from regional_settings import parse
 
         base = Path.cwd() if Path("settings.json").is_file() else Path.cwd().parent
-        clip, values = parse(json.loads((base / "settings.json").read_text()))
+        data = json.loads((base / "settings.json").read_text())
+        data.pop("tail_damping", None)  # Validated separately by OscillationDecay.
+        clip, values = parse(data)
         if action != clip:
             raise ValueError(action)
         return dict.fromkeys(groups, 1) | values

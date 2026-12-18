@@ -50,8 +50,9 @@ def component(action, m, ids, delta):
 
 
 @lru_cache(maxsize=1)
-def load(name):
+def load(name, drive_mode=None):
     action, mode = name.split("_")
+    mode = drive_mode or mode
     p, c, m = motion(action)
     p = np.ascontiguousarray(p, float) * 1000
     c = np.ascontiguousarray(c, float) * 1000

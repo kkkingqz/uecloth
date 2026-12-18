@@ -22,6 +22,20 @@ export TEMP="$TMPDIR" TMP="$TMPDIR" HOUDINI_TEMP_DIR="$TMPDIR"
 export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 export INERTIA="${INERTIA:-$base/2026-12-18_06-17-37Z_SF7_Anny_S_Free_Oscillation}"
 cases=(fast_base fast_global fast_all fast_body side_base side_chest side_body turn_base turn_body)
+decay=0
+label=SF7_Anny_S_Regional_Inertia
+viewer=SF7_Regional.html
+parser="$z/regional_settings.py"
+if [[ ${1:-} == --decay ]];then
+    shift
+    decay=1
+    label=SF7_Anny_S_Oscillation_Decay
+    viewer=SF7_Decay.html
+    w="$d/OscillationDecay"
+    parser="$w/decay_config.py"
+    export REGIONAL="${REGIONAL:-$base/2026-12-18_06-37-00Z_SF7_Anny_S_Regional_Inertia}"
+    cases=(side_body side_0 side_0.06 fast_body fast_0 fast_0.06 turn_body turn_0 turn_0.06)
+fi
 reuse=
 settings=
 if [[ $# == 2 && $1 == --verify ]];then
@@ -31,23 +45,35 @@ if [[ $# == 2 && $1 == --verify ]];then
 elif [[ $# == 2 && $1 == --settings ]];then
     settings=$(realpath -e "$2")
 elif [[ $# != 0 ]];then
-    echo "usage: $0 [--verify PREVIOUS_RUN | --settings ONE_CLIP.json]" >&2
+    echo "usage: $0 [--decay] [--verify PREVIOUS_RUN | --settings ONE_CLIP.json]" >&2
     exit 2
 fi
 if [[ -n $settings ]];then
-    trial=$("$py" "$z/regional_settings.py" "$settings")
+    trial=$("$py" "$parser" "$settings")
     cases=("$trial")
 fi
 fresh=()
 for k in "${cases[@]}";do
+    if (( decay )) && [[ $k == *_body ]];then continue;fi
     if [[ $k != fast_base && $k != fast_global ]];then fresh+=("$k");fi
 done
-out=$(trp_result_directory "$base" SF7_Anny_S_Regional_Inertia)
+out=$(trp_result_directory "$base" "$label")
 echo "$out"
 cd "$out"
 if [[ -n $settings ]];then cp "$settings" settings.json;fi
-sha256sum "$P0/S/stand.npz" "$SF70/rig.npz" "$AC/S/Reserve.npz" "$PREV/series.npz" \
-    "$INERTIA"/fast_{1,9}/{trajectory.npz,audit.json,exit.json,telemetry.json} "$INERTIA/fast_9/field.npy" >inputs.sha256
+sha256sum "$P0/S/stand.npz" "$SF70/rig.npz" "$AC/S/Reserve.npz" "$PREV/series.npz" >inputs.sha256
+if (( decay ));then
+    if [[ -z $settings ]];then
+        for k in side_body fast_body turn_body;do
+            mkdir "$k"
+            files=("$REGIONAL/$k"/{trajectory.npz,audit.json,exit.json,telemetry.json,drive.npz,actual.npz})
+            sha256sum "${files[@]}" >>inputs.sha256
+            cp "${files[@]}" "$k/"
+        done
+    fi
+else
+    sha256sum "$INERTIA"/fast_{1,9}/{trajectory.npz,audit.json,exit.json,telemetry.json} "$INERTIA/fast_9/field.npy" >>inputs.sha256
+fi
 g++ -O3 -std=c++17 -shared -fopenmp -fPIC -I"$repo/Automation" -I"$repo/Experiments/GarmentRelease" "$b/locations.cpp" -o contact.so >compile.log 2>&1
 if [[ -n $reuse ]];then
     cmp <(cut -c1-64 inputs.sha256) <(cut -c1-64 "$reuse/inputs.sha256")
@@ -63,13 +89,21 @@ elif (( ${#fresh[@]} ));then
     export OCL_ICD_VENDORS="$PWD/icd" HOUDINI_OCL_DEVICETYPE=GPU HOUDINI_OCL_DEVICENUMBER=0 HOUDINI_USE_HFS_OCL=0
     (cd "$HOME/bin/sidefx/hfs22.0.508";set +u;source ./houdini_setup_bash -q || exit 1;hgpuinfo -c) >gpu.log 2>&1
     grep -Eq 'OpenCL Type +GPU' gpu.log
-    python3 "$z/batch.py" "${fresh[@]}" >solver.log 2>&1
+    if (( decay ));then
+        "$py" "$w/jobs.py" "${fresh[@]}" >solver.log 2>&1
+    else
+        python3 "$z/batch.py" "${fresh[@]}" >solver.log 2>&1
+    fi
     unset OCL_ICD_VENDORS
 fi
-"$py" "$z/analysis.py" "${cases[@]}" >metrics.log 2>&1
-"$py" "$z/details.py" "${cases[@]}" >localize.log 2>&1
-"$py" "$z/viewer.py" "${cases[@]}" >viewer.log 2>&1
-outputs=(inputs.sha256 *.csv SF7_Regional.html)
+if (( decay ));then
+    "$py" "$w/report.py" "${cases[@]}" >metrics.log 2>&1
+else
+    "$py" "$z/analysis.py" "${cases[@]}" >metrics.log 2>&1
+    "$py" "$z/details.py" "${cases[@]}" >localize.log 2>&1
+    "$py" "$z/viewer.py" "${cases[@]}" >viewer.log 2>&1
+fi
+outputs=(inputs.sha256 *.csv "$viewer")
 if [[ -n $settings ]];then outputs+=(settings.json);fi
 for k in "${fresh[@]}";do
     outputs+=("$k"/{trajectory.npz,audit.json,exit.json,telemetry.json,progress.jsonl})

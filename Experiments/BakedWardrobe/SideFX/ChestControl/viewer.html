@@ -24,6 +24,7 @@ article,footer{padding:21px;background:#121d28;border:1px solid #263747;border-r
 footer{margin:18px 0 12px}
 canvas{width:100%;display:block}
 #section{height:395px}#chart{height:166px;cursor:crosshair}
+#zoom{font-size:14px;padding:5px 10px}
 #amount{font-size:30px;font-weight:600}
 input{accent-color:var(--mint);width:100%;margin:12px 0;cursor:pointer}
 #anchors{justify-content:flex-start;margin:4px 0 14px;gap:8px}
@@ -47,8 +48,9 @@ input{accent-color:var(--mint);width:100%;margin:12px 0;cursor:pointer}
 <div class="row"><small id="sampleTitle">Точки расчёта</small><span id="mode"></span></div>
 <div id="anchors" class="row"></div>
 <p id="help"></p>
-<div class="row"><span id="caption"></span><b id="metric"></b></div>
+<div class="row"><span id="caption"></span><button id="zoom" hidden aria-pressed="false">С 100 мс</button><b id="metric"></b></div>
 <canvas id="chart"></canvas>
+<div id="decayStats" hidden><div class="row"><small id="settle"></small><small id="remaining"></small></div></div>
 <div class="row"><small id="origin">Грудь слева · среднее по области</small>
 <select id="zone" aria-label="Область на графике" hidden>
 <option>Грудь слева</option><option>Живот</option><option>Ягодица слева</option><option>Бедро слева</option>
@@ -86,7 +88,7 @@ if(inertia){
  el('zone').hidden=el('quality').hidden=false;
  el('zone').onchange=()=>update();
 }
-const regional=tracks[0].regional;
+const regional=tracks[0].regional,decay=tracks[0].decay;
 const axisTitles={fast:'По локальной вертикали',side:'Вдоль смещения',turn:'По касательной'};
 const controls={chest:'Грудь',abdomen:'Живот',glute:'Ягодицы',flank:'Бока',back:'Спина',thigh:'Бёдра',calf:'Голени',upperarm:'Плечи',forearm:'Предплечья'};
 if(regional){
@@ -97,11 +99,30 @@ if(regional){
  el('sampleTitle').textContent='Где усиливаем движение';
  document.querySelector('aside').textContent='Показаны расчёты Vellum на Anny S без одежды. В серии с несколькими вариантами пунктир показывает контроль без усиления. Меню под графиком меняет область измерения. Срез всегда проходит через грудную область.';
 }
+if(decay){
+ document.title='SF7 · Затухание колебаний';
+ document.querySelector('h1').textContent='Затухание колебаний';
+ el('decayStats').hidden=el('zoom').hidden=false;
+ el('zoom').title='Увеличить график после изменения демпфирования';
+ el('zoom').onclick=()=>{
+  const zoomed=el('zoom').getAttribute('aria-pressed')!=='true';
+  el('zoom').setAttribute('aria-pressed',zoomed);
+  el('zoom').textContent=zoomed?'Весь график':'С 100 мс';
+  frame.min=graphStart(tracks[tab]);
+  update()
+ };
+ el('sampleTitle').textContent='Демпфирование опор корпуса и таза';
+ document.querySelector('aside').textContent='Anny S без одежды. Синяя линия отмечает остановку, зелёная полоса начинается через 100 мс, когда меняется демпфирование. Пунктир показывает исходный вариант 0,01 в сравнительной серии. Время до ±1 мм считается от остановки до момента, после которого область остаётся в этом диапазоне до конца записи, минимум 10 отсчётов. Срез всегда проходит через грудь.';
+}
 function regionSettings(sample){
  el('controls').replaceChildren();
- for(const [key,text] of Object.entries(controls)){
+ for(const [key,text] of Object.entries(decay?{tail_damping:'Затухание',...controls}:controls)){
   const input=document.createElement('input'),label=document.createElement('label');
   Object.assign(input,{type:'number',min:1,max:11,step:0.01,required:true,value:sample.gain[key],name:key});
+  if(key==='tail_damping'){
+   Object.assign(input,{min:0,max:.2,step:'any',value:sample.tail_damping});
+   input.title='Демпфирование мягких опор корпуса и таза через 100 мс после остановки. Проверены 0, 0,01 и 0,06.';
+  }
   label.append(text,input);el('controls').append(label)
  }
 }
@@ -117,6 +138,7 @@ const labels={
  pin_damping:['Толчок · затухание','Демпфирование связей','Тот же подъём на 16 мм с выключенной передачей скорости. Положительное смещение направлено вверх.']
 };
 if(regional)labels.fast=['Быстрый присед','Коэффициент','Спуск за 0,30 с. Добавочное ускорение направлено вертикально. Сравните корпус и таз с усилением на всём теле.'];
+if(decay)labels.fast[2]='Спуск за 0,30 с. Добавочное ускорение направлено вертикально.';
 const values=tracks.map(d=>regional?(d.samples.find(s=>s.selected)??d.samples.at(-1)).value:inertia?(d.samples.find(s=>s.value===9)??d.samples.at(-1)).value:d.arms?d.samples.at(-1).value:d.samples[0].value);
 const frames=tracks.map(d=>d.stop??(d.arms?231:130));
 let tab=0,timer=0;
@@ -161,9 +183,13 @@ function section(d,k,a,b,u){
 function series(sample){
  return inertia?sample.areas[el('zone').selectedIndex]:sample.line;
 }
+function graphStart(d){
+ return decay&&el('zoom').getAttribute('aria-pressed')==='true'?d.stop+6-d.first:0
+}
 function plot(d,k,line){
- const [c,w,h]=canvas('chart'),x=i=>40+(w-54)*i/(d.count-1);
- const all=d.samples.flatMap(series);
+ const from=graphStart(d);
+ const [c,w,h]=canvas('chart'),x=i=>40+(w-54)*(i-from)/(d.count-1-from);
+ const all=d.samples.flatMap(sample=>series(sample).slice(from));
  const span=Math.max(...all)-Math.min(...all);
  const step=inertia?([0.2,0.5,1,2,5,10,20,50,100].find(v=>span<=v*5)??200):(d.arms?10:2);
  const lo=Math.floor(Math.min(...all)/step)*step,hi=Math.max(lo+step,Math.ceil(Math.max(...all)/step)*step);
@@ -174,19 +200,21 @@ function plot(d,k,line){
  }
  if(inertia){
   const at=x(d.stop-d.first);
-  c.fillStyle='#63e1c80a';c.fillRect(at,7,w-14-at,h-32);
-  path(c,'#82a6cd',1,[[at,7],[at,h-25]]);
+  const start=decay?x(d.stop+6-d.first):at;
+  c.fillStyle=decay?'#63e1c817':'#63e1c80a';c.fillRect(start,7,w-14-start,h-32);
+  if(!from)path(c,'#82a6cd',1,[[at,7],[at,h-25]]);
   c.fillStyle='#adc0d2';
  }
- for(const i of inertia?[120,d.stop,d.stop+30,d.stop+70]:!d.arms?[120,130,160,200]:[135,189,231,285,330]){
+ for(const i of from?[d.stop+6,d.stop+30,d.stop+50,d.stop+70]:inertia?[120,d.stop,d.stop+30,d.stop+70]:!d.arms?[120,130,160,200]:[135,189,231,285,330]){
   c.fillText(i,x(i-d.first)-12,h-4);
  }
  if(inertia&&d.samples.length>1){
   c.setLineDash([4,4]);
-  path(c,'#c9ced9',1.5,series(d.samples[0]).map((v,i)=>[x(i),y(v)]));
+  path(c,'#c9ced9',1.5,series(d.samples[0]).slice(from).map((v,i)=>[x(i+from),y(v)]));
   c.setLineDash([]);
  }
- path(c,'#63e1c8',2.5,line.map((v,i)=>[x(i),y(v)]));
+ path(c,'#63e1c8',2.5,line.slice(from).map((v,i)=>[x(i+from),y(v)]));
+ if(k<from)return;
  path(c,'#f7be79',1,[[x(k),7],[x(k),h-25]]);
  c.fillStyle='#f7be79';c.beginPath();c.arc(x(k),y(line[k]),4,0,Math.PI*2);c.fill();
 }
@@ -207,6 +235,14 @@ function update(){
  }
  el('mode').textContent=s.some(o=>o.value===v)?'Расчёт Vellum':'Интерполяция';
  el('amount').textContent=regional?(s[b].title==='Свои значения'?'JSON':fmt(Math.max(...Object.values(s[b].gain)))):fmt(v);
+ if(decay){
+  el('amount').textContent=String(s[b].tail_damping).replace('.',',');
+  const free=line.slice(d.stop-d.first);
+  const enter=free.findLastIndex(v=>Math.abs(v)>1)+1;
+  el('settle').textContent='До ±1 мм  ·  '+(enter<=free.length-10?Math.round(enter*1000/60)+' мс':'нет выдержки');
+  const late=free.slice(30);
+  el('remaining').textContent='Размах с 500 мс  ·  '+fmt(Math.max(...late)-Math.min(...late))+' мм';
+ }
  if(regional)for(const [i,btn] of Array.from(el('anchors').children).entries())btn.setAttribute('aria-pressed',i===b);
  el('event').textContent=!d.arms?(f<120?'Покой':f<130?'Подъём на 16 мм':'Свободный отклик'):
   (f<135?'Покой':f<189?'Подъём':f<=231?'Удержание':f<285?'Опускание':'Покой');
@@ -222,12 +258,17 @@ function select(i){
   for(const [j,node] of Array.from(el('tabs').children).entries())node.setAttribute('aria-pressed',i===j);
  slider.min=d.samples[0].value;slider.disabled=d.samples.length===1;
  slider.max=d.samples.at(-1).value;slider.value=values[i];
- frame.max=d.count-1;frame.value=frames[i]-d.first;
+ frame.min=graphStart(d);frame.max=d.count-1;frame.value=Math.max(+frame.min,frames[i]-d.first);
  el('label').textContent=labels[d.key][1];
  el('help').textContent=labels[d.key][2];
  el('caption').textContent=inertia?'По локальной вертикали':d.arms?'Относительно анимации':'По вертикали от равновесия';
  if(regional){
   el('caption').textContent=axisTitles[d.key];
+  if(decay){
+   el('label').textContent='Затухание';
+   const group=d.samples[0];
+   if(group.drive==='body')el('help').textContent='Усиление корпуса и таза ×'+group.gain.chest+'. '+el('help').textContent;
+  }
   el('sectionTitle').textContent=d.horizontal?'Поперечный срез':'Профиль грудной области';
   el('sliceTitle').textContent=d.horizontal?'Высота 255 мм':'Слева от центра на 80 мм';
   regionSettings(d.samples[values[i]]);
@@ -239,12 +280,12 @@ function select(i){
  }
  update();
 }
-el('chart').onclick=e=>{stop();const w=e.target.clientWidth;frame.value=Math.round((e.offsetX-40)/(w-54)*+frame.max);update()};
+el('chart').onclick=e=>{stop();const w=e.target.clientWidth,from=graphStart(tracks[tab]);frame.value=from+Math.round(Math.max(0,(e.offsetX-40)/(w-54))*(+frame.max-from));update()};
 el('play').onclick=()=>{
  if(timer)return stop();
  el('play').textContent='Ⅱ Пауза';
  let at=+frame.value;
- timer=setInterval(()=>{at=(at+Number(el('speed').value))%(+frame.max+1);frame.value=Math.floor(at);update()},1000/60)
+ timer=setInterval(()=>{const start=graphStart(tracks[tab]);at=start+(Math.max(start,at)-start+Number(el('speed').value))%(+frame.max+1-start);frame.value=Math.floor(at);update()},1000/60)
 };
 el('save').onclick=()=>{
  const gain={};
@@ -253,9 +294,10 @@ el('save').onclick=()=>{
   gain[input.name]=input.valueAsNumber;
  }
  const config=regional?{action:tracks[tab].key,gain}:inertia?{action:tracks[tab].key,inertia_gain:values[tab]}:{[tracks[tab].key]:values[tab]};
+ if(decay){config.tail_damping=gain.tail_damping;delete gain.tail_damping}
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(config)],{type:'application/json'}));
- a.download='SF7_'+(regional?'regional_'+config.action:inertia?'inertia_'+config.action:Object.keys(config)[0])+'_'+values[tab]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ a.download='SF7_'+(decay?'decay_'+config.action:regional?'regional_'+config.action:inertia?'inertia_'+config.action:Object.keys(config)[0])+'_'+values[tab]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 };
 tracks.forEach((d,i)=>{
  const btn=document.createElement('button');btn.textContent=labels[d.key][0];btn.onclick=()=>select(i);el('tabs').append(btn)
