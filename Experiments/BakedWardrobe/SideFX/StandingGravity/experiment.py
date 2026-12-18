@@ -103,7 +103,7 @@ def run(case, fixture=None):
             "matchanimation": 1,
             "stretchstiffness": 1.0,
             "stretchstiffnessexp": "1",
-            "stretchdampingratio": 0.2,
+            "stretchdampingratio": getattr(fixture, "pin_damping", 0.2),
             **({"dostretchvelblend": 1, "stretchvelblend": fixture.blend} if getattr(fixture, "blend", 0) else {}),
         },
         [(membrane, 0), (membrane, 1)],

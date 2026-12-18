@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SF7 · Движение мягких тканей</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1219;color:#eef4fa;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;--mint:#63e1c8;--gold:#f7be79;--dim:#adc0d2}
+main{width:min(1130px,96%);margin:3vh auto}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,aside,p,span{color:var(--dim)}
+small,aside{font-size:14px}p{margin:6px 0 14px}
+b,output{color:var(--mint)}strong{color:var(--gold);font-weight:500}
+h1{font-size:clamp(23px,3vw,34px);font-weight:650;letter-spacing:-.04em;margin:3px 0 18px}
+h2{font-size:18px;margin:0;font-weight:550}
+nav{justify-content:flex-start;margin-bottom:18px}
+button,select{background:#1d2c3c;color:inherit;border-radius:8px;padding:9px 15px;font:inherit;border:1px solid #35495d;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#18433f;border-color:var(--mint);color:var(--mint)}
+section{display:grid;grid-template-columns:1fr 1.12fr;gap:18px}
+article,footer{padding:21px;background:#121d28;border:1px solid #263747;border-radius:15px;min-width:0}
+footer{margin:18px 0 12px}
+canvas{width:100%;display:block}
+#section{height:395px}#chart{height:166px;cursor:crosshair}
+#amount{font-size:30px;font-weight:600}
+input{accent-color:var(--mint);width:100%;margin:12px 0;cursor:pointer}
+#anchors{justify-content:flex-start;margin:4px 0 14px;gap:8px}
+#anchors button{font-size:14px;padding:6px 12px}
+#metric{font-size:24px}
+#mode{font-size:14px;color:var(--gold)}
+@media(max-width:800px){section{grid-template-columns:1fr}#section{height:320px}main{margin:14px auto}article{padding:14px}}
+</style>
+<main>
+<header><small>TRP　/　SF7　 ·　 ANNY S　 ·　 VELLUM　 /　 60 Гц</small><button id="save">Сохранить настройку ↓</button></header>
+<h1>Движение мягких тканей</h1>
+<nav id="tabs"></nav>
+<section>
+<article><div class="row"><h2>Профиль грудной области</h2><small>Сетка 20 мм</small></div>
+<canvas id="section"></canvas>
+<div class="row"><b>━ Кожа</b><strong>━ Без динамики</strong><small>Слева от центра на 80 мм</small></div>
+</article>
+<article>
+<div class="row"><h2 id="label"></h2><output id="amount"></output></div>
+<input type="range" id="slider" aria-labelledby="label" min="0" step="0.01">
+<div class="row"><small>Точки расчёта</small><span id="mode"></span></div>
+<div id="anchors" class="row"></div>
+<p id="help"></p>
+<div class="row"><span id="caption"></span><b id="metric"></b></div>
+<canvas id="chart"></canvas>
+<div class="row"><small>Грудь слева · среднее по области</small><small id="peak"></small></div>
+</article>
+</section>
+<footer>
+<div class="row"><div class="row"><button id="play">▶ Пуск</button><select id="speed" aria-label="Скорость"><option value=".25">¼ скорости</option><option value=".5" selected>½ скорости</option><option value="1">В реальном времени</option></select></div>
+<span id="event"></span><output id="time"></output></div>
+<input id="frame" type="range" aria-label="Кадр" min="0" step="1">
+</footer>
+<aside>В точках расчёта показаны данные Houdini. Между ними профиль и график интерполируются отдельно. Сохранённый JSON задаёт один опыт для повторного расчёта. Все опыты проведены без одежды.</aside>
+</main>
+<script>
+const tracks=/*TRACKS*/;
+const el=id=>document.getElementById(id), frame=el('frame'),slider=el('slider');
+const fmt=(v,n=2)=>v.toFixed(n).replace('.',',');
+for(const d of tracks){
+ const bytes=Uint8Array.from(atob(d.coords),s=>s.charCodeAt(0));
+ d.q=new Int16Array(bytes.buffer);
+}
+const labels={
+ shoulder_transfer:['Подъём рук','Передача подъёма плеча','Карта с коротким переходом. При сильном подъёме сверху образуется складка. Передача скорости 0,98.'],
+ ramp_transfer:['Подъём рук · длинный переход','Передача подъёма плеча','Передача плавнее уменьшается к ключице. Сравните верх профиля на той же фазе подъёма. Передача скорости 0,98.'],
+ velocity_blend:['Толчок · скорость','Передача скорости','Всё тело поднимается на 16 мм. Демпфирование 0,20. После остановки амплитуда слабо зависит от передачи скорости.'],
+ pin_damping:['Толчок · затухание','Демпфирование связей','Тот же подъём на 16 мм с выключенной передачей скорости. Положительное смещение направлено вверх.']
+};
+const values=tracks.map(d=>d.arms?d.samples.at(-1).value:d.samples[0].value);
+const frames=tracks.map(d=>d.arms?231:130);
+let tab=0,timer=0;
+function canvas(id){
+ const can=el(id), w=can.clientWidth,h=can.clientHeight,r=devicePixelRatio;
+ can.width=w*r;can.height=h*r;
+ const ctx=can.getContext('2d');ctx.scale(r,r);ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.font='13px system-ui';ctx.fillStyle='#adc0d2';
+ return [ctx,w,h];
+}
+function path(c,color,width,pts){
+ c.strokeStyle=color;c.lineWidth=width;c.beginPath();
+ pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();
+}
+function section(d,k,a,b,u){
+ const [c,w,h]=canvas('section'),s=Math.min(w/280,h/370),cx=w/2,cy=h/2;
+ const X=y=>cx+(y+160)*s, Y=z=>cy-(z-240)*s;
+ for(let i=-20;i<=20;i++){
+  path(c,'#243442',1,[[X(i*20),0],[X(i*20),h]]);
+  path(c,'#243442',1,[[0,Y(i*20)],[w,Y(i*20)]]);
+ }
+ function draw(i,j,v,col){
+  const off=t=>(t*d.count+k)*d.width;
+  const q=Array.from(d.q.subarray(off(i),off(i)+d.width),(x,l)=>(x+(d.q[off(j)+l]-x)*v)/10);
+  const seg=[];
+  for(let l=0;l<d.faces.length;l+=3){
+   let hits=[];
+   for(let r=0;r<3;r++){
+    let A=3*d.faces[l+r],B=3*d.faces[l+(r+1)%3];
+    if((q[A]<80)===(q[B]<80))continue;
+    let t=(80-q[A])/(q[B]-q[A]);
+    const hit=m=>q[A+m]+t*(q[B+m]-q[A+m]);
+    hits.push([X(hit(1)),Y(hit(2))]);
+   }
+   if(hits.length===2)seg.push(hits);
+  }
+  for(const points of seg)path(c,col,i?3:1.8,points);
+ }
+ draw(0,0,0,'#f7be79'); draw(a+1,b+1,u,'#63e1c8');
+}
+function plot(d,k,line){
+ const [c,w,h]=canvas('chart'),x=i=>40+(w-54)*i/(d.count-1);
+ const all=d.samples.flatMap(o=>o.line);
+ let step=d.arms?10:2,lo=Math.floor(Math.min(...all)/step)*step,hi=Math.ceil(Math.max(...all)/step)*step;
+ const y=v=>h-27-(h-45)*(v-lo)/(hi-lo);
+ for(let i=lo;i<=hi;i+=step){
+  path(c,i?'#28394c':'#506375',1,[[40,y(i)],[w-14,y(i)]]);
+  c.fillText(i,4,y(i)+4);
+ }
+ for(const i of !d.arms?[120,130,160,200]:[135,189,231,285,330]){
+  c.fillText(i,x(i-d.first)-12,h-4);
+ }
+ path(c,'#63e1c8',2.5,line.map((v,i)=>[x(i),y(v)]));
+ path(c,'#f7be79',1,[[x(k),7],[x(k),h-25]]);
+ c.fillStyle='#f7be79';c.beginPath();c.arc(x(k),y(line[k]),4,0,Math.PI*2);c.fill();
+}
+function update(){
+ const d=tracks[tab],s=d.samples,v=values[tab]=+slider.value,k=+frame.value,f=frames[tab]=k+d.first;
+ let b=s.findIndex(o=>o.value>=v),a=Math.max(0,b-1);
+ const u=a===b?0:(v-s[a].value)/(s[b].value-s[a].value);
+ const line=s[a].line.map((x,i)=>x+(s[b].line[i]-x)*u);
+ el('mode').textContent=s.some(o=>o.value===v)?'Расчёт Vellum':'Интерполяция';
+ el('amount').textContent=fmt(v);
+ el('event').textContent=!d.arms?(f<120?'Покой':f<130?'Подъём на 16 мм':'Свободный отклик'):
+  (f<135?'Покой':f<189?'Подъём':f<=231?'Удержание':f<285?'Опускание':'Покой');
+ el('time').textContent='Кадр '+f+' / '+(d.first+d.count-1);
+ el('metric').textContent=fmt(line[k])+' мм';
+ el('peak').textContent=!d.arms?'Размах после остановки  '+fmt(Math.max(...line.slice(20))-Math.min(...line.slice(20)))+' мм':'Пик  '+fmt(Math.max(...line))+' мм';
+ section(d,k,a,b,u);plot(d,k,line);
+}
+function stop(){clearInterval(timer);timer=0;el('play').textContent='▶ Пуск'}
+function select(i){
+ stop();tab=i;const d=tracks[tab];
+  for(const [j,node] of Array.from(el('tabs').children).entries())node.setAttribute('aria-pressed',i===j);
+ slider.min=d.samples[0].value;slider.disabled=d.samples.length===1;
+ slider.max=d.samples.at(-1).value;slider.value=values[i];
+ frame.max=d.count-1;frame.value=frames[i]-d.first;
+ el('label').textContent=labels[d.key][1];
+ el('help').textContent=labels[d.key][2];
+ el('caption').textContent=d.arms?'Относительно анимации':'По вертикали от равновесия';
+ const box=el('anchors');box.replaceChildren();
+ for(const {value} of d.samples){
+  const button=document.createElement('button');button.textContent=fmt(value);
+  button.onclick=()=>{slider.value=value;update()};box.append(button);
+ }
+ update();
+}
+el('chart').onclick=e=>{stop();const w=e.target.clientWidth;frame.value=Math.round((e.offsetX-40)/(w-54)*+frame.max);update()};
+el('play').onclick=()=>{
+ if(timer)return stop();
+ el('play').textContent='Ⅱ Пауза';
+ let at=+frame.value;
+ timer=setInterval(()=>{at=(at+Number(el('speed').value))%(+frame.max+1);frame.value=Math.floor(at);update()},1000/60)
+};
+el('save').onclick=()=>{
+ const config={[tracks[tab].key]:values[tab]};
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(config)],{type:'application/json'}));
+ a.download='SF7_'+Object.keys(config)[0]+'_'+values[tab]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+};
+tracks.forEach((d,i)=>{
+ const btn=document.createElement('button');btn.textContent=labels[d.key][0];btn.onclick=()=>select(i);el('tabs').append(btn)
+});
+frame.oninput=()=>{stop();update()};slider.oninput=window.onresize=update;select(0)
+</script></html>
