@@ -1,0 +1,96 @@
+<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SF7 · Колени и предплечья</title>
+<style>
+*{box-sizing:border-box}
+body{color:#eef4fa;background:#0c1219;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1030px,96%);margin:3vh auto}
+small,p,span{color:#a9bfd3}h1{letter-spacing:-.04em;font-size:32px;margin:4px 0 14px}
+section,article{background:#121d28;border:1px solid #2a3a4d;border-radius:14px;padding:16px;margin-top:14px;min-width:0}
+h2{font-size:18px;font-weight:550;margin:0}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+button,select{background:#1d2c3c;color:inherit;border-radius:8px;padding:8px 14px;font:inherit;border:1px solid #35495d;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#18433f;color:#63e1c8;border-color:#63e1c8}
+canvas{width:100%;display:block}
+#timeline{cursor:pointer}input{accent-color:#63e1c8;width:100%;margin:14px 0}
+output,b{color:#63e1c8}strong{color:#f7b873}nav{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:690px){.grid{grid-template-columns:1fr;gap:0}h1{font-size:24px}}
+</style>
+<main><small>TRP　/　SF7　 ·　 ANNY S　 ·　 VELLUM　 /　 60 Гц</small>
+<h1>Колени и предплечья в движении</h1>
+<nav><button id="legs">Три приседа</button><button id="arms">Развороты</button></nav>
+<div class="grid">
+<article><div class="row"><h2>До поправок</h2><strong id="bad"></strong></div><canvas id="left" width="900" height="532"></canvas><small id="before"></small></article>
+<article><div class="row"><h2>После запекания</h2><b id="good"></b></div><canvas id="right" width="900" height="532"></canvas><small id="after"></small></article>
+</div>
+<section>
+<div class="row"><button id="play">▶ Пуск</button><select id="speed" aria-label="Скорость"><option value=".25">¼ скорости</option><option value=".5" selected>½ скорости</option><option value="1">В реальном времени</option></select><span id="phase"></span><output id="frame"></output></div>
+<input type="range" step="1" id="seek" aria-label="Кадр">
+<div class="row"><h2 id="caption"></h2><small id="pin"></small></div>
+<canvas width="1600" height="233" id="timeline"></canvas>
+<div class="row"><small>Пунктир · постоянное затухание</small><b>Линия · переключение по движению</b></div>
+</section><p id="note"></p>
+<small>Серый контур — внутренняя оболочка. Числа над срезами показывают пары граней по обеим сторонам тела в выбранной зоне. В подсчёт входят самопересечения кожи и пересечения с оболочкой. График сравнивает два режима до поправок суставов. Зелёные участки отмечают усиленное затухание.</small>
+</main>
+<script>
+const data=/*DATA*/,el=id=>document.getElementById(id),seek=el('seek'),mint='#63e1c8',gold='#f7b873';
+let knee=true,timer=0;
+function path(ctx,pts,color,w){
+ ctx.beginPath();ctx.lineWidth=w;ctx.strokeStyle=color;
+ pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()
+}
+function slice(id,skin,core,color){
+ const c=el(id).getContext('2d'),s=knee?2.42:6.6;
+ c.clearRect(0,0,900,532);
+ for(let i=-20;i<=20;i++){
+  const step=(knee?20:10)*s*i;
+  path(c,[[450+step,0],[450+step,532]],'#253445',1);
+  path(c,[[0,266+step],[900,266+step]],'#253445',1)
+ }
+ for(const pts of [core,skin]){
+  c.beginPath(); c.lineCap='round';c.lineWidth=pts===core?4:5;c.strokeStyle=pts===core?'#91a3bb':color;
+  for(let i=0;i<pts.length;i+=4){
+   c.moveTo(450+pts[i]*s,266-pts[i+1]*s);c.lineTo(450+pts[i+2]*s,266-pts[i+3]*s)
+  }c.stroke()
+ }
+}
+function update(){
+ const f=+seek.value,i=f-120,lines=data.lines,p=data.sections[i];
+ slice('left',p[0],p[2],gold);slice('right',p[1],p[3],mint);
+ for(const [name,id,txt] of [['gated','bad','before'],['baked','good','after']]){
+  const q=lines[name],self=knee?q.skin_knee[i]:q.skin_arm[i],core=knee?q.core_knee[i]:q.core_arm[i];
+  el(id).textContent='Пар · '+(self+core);
+  el(txt).textContent='Кожа '+self+' · Оболочка '+core+(knee?'':'　 Пик на предплечьях '+q.forearm[i].toFixed(1).replace('.',',')+' мм')
+ }
+ el('frame').textContent='Кадр '+f;
+ el('phase').textContent=knee?(f<=156?'Первый присед':f<=195?'Второй присед':f<=246?'Третий присед':'Стойка'):(f<=291?'Поворот':f<=321?'Обратный поворот':f<=336?'Пауза':f<=366?'Повторный поворот':'Стойка');
+ el('pin').textContent='Демпфирование '+lines.gated.ratio[i].toFixed(2).replace('.',',');
+ const ctx=el('timeline').getContext('2d'),lo=+seek.min,hi=+seek.max,X=t=>64+(t-lo)*1512/(hi-lo),Y=v=>106-v*(knee?1.55:2.5);
+ ctx.clearRect(0,0,1600,233);ctx.font='21px system-ui';
+ ctx.fillStyle='#24433f';
+ for(let t=lo;t<hi;t++)if(lines.gated.ratio[t-120]>.01)ctx.fillRect(X(t),6,X(t+1)-X(t)+.5,198);
+ for(const v of (knee?[-50,0,50]:[-30,0,30])){
+  path(ctx,[[64,Y(v)],[1576,Y(v)]],'#465c73',1.5);ctx.fillStyle='#aec3d8';ctx.fillText(v,4,Y(v)+6)
+ }
+ for(let t=lo;t<=hi;t+=20)ctx.fillText(t,X(t)-18,228);
+ for(const name of ['reference','gated']){
+  const points=[];for(let t=lo;t<=hi;t++)points.push([X(t),Y(lines[name][knee?'vertical':'yaw'][t-120])]);
+  ctx.setLineDash(name==='reference'?[10,7]:[]);path(ctx,points,name==='reference'?'#e2e7ef':mint,name==='reference'?6:3)
+ }
+ path(ctx,[[X(f),6],[X(f),204]],gold,3);
+}
+function stop(){clearInterval(timer);timer=0;el('play').textContent='▶ Пуск'}
+function select(leg){
+ stop();knee=leg;seek.min=knee?120:261;seek.max=knee?260:436;seek.value=knee?138:276;
+ el('legs').setAttribute('aria-pressed',knee);el('arms').setAttribute('aria-pressed',!knee);
+ el('caption').textContent=knee?'Грудь слева · вертикаль, мм':'Грудь слева · по касательной, мм';
+ el('note').textContent=knee?'Левое колено, вид сбоку на сечение в 95 мм от центра. Шаг сетки 20 мм. Справа изменена привязка кожи и внутренней оболочки.':'Поперечное сечение левого предплечья на 92,5% пути от локтя к кисти. Шаг сетки 10 мм. Справа ограничено смещение при запекании.';
+ update()
+}
+el('legs').onclick=()=>select(true);el('arms').onclick=()=>select(false);
+el('play').onclick=()=>{if(timer)return stop();el('play').textContent='Ⅱ Пауза';let f=+seek.value;
+ timer=setInterval(()=>{f+=+el('speed').value;if(f>=+seek.max+1)f=+seek.min;seek.value=Math.floor(f);update()},1000/60)};
+seek.oninput=()=>{stop();update()};
+el('timeline').onclick=e=>{stop();seek.value=+seek.min+Math.round((e.offsetX*1600/e.target.clientWidth-64)*(+seek.max-seek.min)/1512);update()};
+select(true);
+</script></html>

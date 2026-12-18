@@ -1,0 +1,5 @@
+case,target_other,target_knee,target_arm,skin_other,skin_knee,skin_arm,extra_other,extra_knee,extra_arm,core_other,core_knee,core_arm,targetcore_other,targetcore_knee,targetcore_arm,core_self,peak_forearm_mm,peak_knee_mm,max_chest_change_mm
+reference,304356,3588,0,296286,3362,1995,0,695,1995,0,0,870,0,0,0,0,35.090491,23.781563,3.131635
+gated,304356,3588,0,296286,3361,2024,0,691,2024,0,0,793,0,0,0,0,35.169524,23.322699,0.0
+knees,304356,0,0,296286,0,2049,0,0,2049,0,0,834,0,0,0,0,35.129681,23.826795,1.66151
+baked,304356,0,0,296286,0,0,0,0,0,0,0,0,0,0,0,0,7.919754,23.826795,1.66151

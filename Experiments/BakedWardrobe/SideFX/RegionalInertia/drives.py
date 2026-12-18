@@ -13,6 +13,10 @@ from excitation import poses, rig, root
 
 @lru_cache(maxsize=1)
 def motion(action):
+    if action == "repeat":
+        from RepeatedMotion.sequence import sequence
+
+        return sequence()
     if action == "fast":
         return poses("fast")
     if action == "side":
@@ -76,6 +80,12 @@ def coefficients(mat, action):
     if action == "fast":
         # Isolate vertical drive for an exact input match with SF7_Inertia.
         a[:, :, :2] = 0
+    if action == "repeat":
+        # Use the same gains as in isolated clips, 9 for squat Z and 3 for yaw.
+        rotating = np.linalg.norm(np.diff(r, axis=0), axis=(1, 2)) > 1e-7
+        a[:, :, :2] *= np.r_[False, rotating[1:] & rotating[:-1], False][:, None, None] * 0.25
+        translating = np.abs(np.diff(x[:, 2])) > 1e-7
+        a[:, :, 2] *= np.r_[False, translating[1:] & translating[:-1], False][:, None]
     a[:121] = 0
     a[-71:] = 0
     a[abs(a) < 1e-7] = 0
