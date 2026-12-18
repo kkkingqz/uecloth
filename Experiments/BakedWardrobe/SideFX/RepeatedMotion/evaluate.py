@@ -68,8 +68,8 @@ def read(name):
     return ids, x
 
 
-def monitor(name, m, tail, ids):
-    expected = field(m, ids, region_map(gains("repeat", "body")), "repeat")
+def monitor(name, m, tail, ids, *, gain_scale=1.0, tail_value=0.06):
+    expected = field(m, ids, region_map(gains("repeat", "body")) * gain_scale, "repeat")
     a = np.load(name + "/actual.npz")
     actual = a["a"][:, : len(ids), [0, 2, 1]] * [1, -1, 1]
     np.testing.assert_allclose(expected, actual, atol=0.001)
@@ -77,7 +77,7 @@ def monitor(name, m, tail, ids):
     assert (mask.sum(1) == 1273).all()
     vals = a["ratio"]
     assert (mask[1:] == mask[1]).all()
-    want = np.where(tail, 0.06, 0.01)
+    want = np.where(tail, tail_value, 0.01)
     np.testing.assert_allclose(
         vals[mask].reshape(len(m), -1), np.broadcast_to(want[:, None], (len(m), 1273)), atol=1e-7
     )

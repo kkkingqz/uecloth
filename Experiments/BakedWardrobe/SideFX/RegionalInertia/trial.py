@@ -31,7 +31,7 @@ class Regional(Motion):
         parts, targets, locked = super().animate(inputs, settings, ids, t, x, fixed)
         if self.mode == "base":
             return parts, targets, locked
-        scalar = region_map(gains(self.action, self.mode))
+        scalar = region_map(gains(self.action, self.mode)) * getattr(self, "inertia_scale", 1.0)
         _, pivot = coefficients(self.mat, self.action)
         rest = rig["vertices_cm"][ids] / 100 - pivot
         attrs = np.zeros((len(x), 3), "f")

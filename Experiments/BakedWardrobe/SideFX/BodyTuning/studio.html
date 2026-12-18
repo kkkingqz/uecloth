@@ -1,0 +1,118 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRP · Настройка мягких тканей</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1119;--panel:#121c28;--edge:#273747;--ink:#eff5fb;--sub:#a2b8cd;--green:#61e4c6;--amber:#ffbf79;--blue:#86afff}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);margin:0;font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1640px;width:96%;margin:21px auto 35px}header,.row,nav,.tabs,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:9px}header,.row{justify-content:space-between}
+small,.sub,summary,p{color:var(--sub)}small{font-size:12px}strong{font-weight:600}h1,h2,p{margin:0}h1{font-size:clamp(22px,2vw,32px);font-weight:620;letter-spacing:-.04em}h2{font-size:16px;font-weight:600;letter-spacing:-.02em}
+.brand{letter-spacing:.13em;font-size:12px;font-weight:540;color:#b2c7db}.brand b{color:var(--green)}
+button,select,.button,input[type=number]{font:inherit;border-radius:7px;border:1px solid #35475c;padding:7px 11px;color:var(--ink);background:#1a293a;cursor:pointer;max-width:100%}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue)}button:hover,.button:hover,select:hover{border-color:var(--sub)}
+button[aria-pressed=true],.tabs .on{color:var(--green);background:#183933;border-color:#3b877c}
+.primary{color:#071d1b;background:var(--green);font-weight:620;border-color:var(--green)}.primary:hover{background:#95f4dc}
+.grid{display:grid;grid-template-columns:1fr 1.32fr minmax(302px,.88fr);gap:14px;margin:16px 0 14px}
+article,footer,details{border:1px solid var(--edge);border-radius:14px;padding:16px;background:var(--panel);min-width:0}
+article{display:flex;gap:12px;flex-direction:column}
+.tabs{gap:4px;flex-wrap:nowrap}.tabs>*{flex:1;white-space:nowrap;font-size:13px;padding:6px 8px}
+select{font-size:13px}.stage{background:#0d1621;border:1px solid #203042;border-radius:10px;position:relative;flex:1;min-height:248px;overflow:hidden}
+canvas{display:block;width:100%;touch-action:none}canvas:not(#line){position:absolute;inset:0;height:100%;cursor:grab}
+canvas:active{cursor:grabbing}.stage small{pointer-events:none;position:absolute;top:10px;left:12px;color:#afc4db;background:#0c1622bf;border-radius:4px;padding:2px 6px}
+#bodyStage{min-height:390px}#bodyStage .tabs{position:absolute;right:8px;bottom:8px}#bodyStage button{padding:4px 8px;font-size:12px;background:#162331dd}
+button.slim{padding:5px 8px;font-size:12px}
+.legend{gap:12px;font-size:13px}.legend label,.check{display:flex;align-items:center;gap:5px}
+input{accent-color:var(--green);cursor:pointer;margin:0;min-width:0}input[type=range]{height:20px;width:100%}
+input[type=number]{appearance:textfield;text-align:right;padding:3px 6px;color:var(--green);width:62px;cursor:text;background:#101b26}
+input[type=number]::-webkit-inner-spin-button{display:none}
+output,.green{color:var(--green)}.amber{color:var(--amber)}.blue{color:var(--blue)}
+fieldset{margin:0;border:0;padding:0;min-width:0}.adjust{display:grid;grid-template-columns:1fr 65px;align-items:center;gap:1px 8px}
+.adjust input[type=range]{grid-column:1/3}.check{cursor:pointer}.spread{flex:1}
+#amplitudes{display:grid;gap:3px}.amp{display:grid;grid-template-columns:88px 1fr 55px;gap:8px;align-items:center;font-size:13px}
+.amp button{padding:3px 5px;background:transparent;text-align:left;border-color:transparent;color:var(--sub)}
+.amp .chosen{color:var(--green);background:#1a3537;border-color:#2e605c}.amp input[type=number]{width:55px}
+#settings{gap:9px}.rule{border-top:1px solid var(--edge);padding-top:10px}
+#mode{font-weight:550;font-size:13px}#mode:before{content:'●';padding-right:6px}
+.badge{border-radius:6px;padding:4px 7px;background:#1a2b39}
+#phase,#mode,#stats{font-variant-numeric:tabular-nums}#stats{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:22px}
+#stats strong{margin-left:4px}
+footer{display:grid;gap:6px}.time{font-size:14px}#play{min-width:100px}#line{height:57px;cursor:crosshair}
+#controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+details{margin-top:12px;padding:11px 16px}summary{cursor:pointer}details p{max-width:1030px;margin:10px 0}
+#cover{position:fixed;inset:0;background:#0b1119;display:grid;place-items:center;z-index:4;font-size:18px}#cover[hidden],[hidden]{display:none!important}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:12px 22px;background:#214253;border:1px solid var(--green);border-radius:10px;z-index:3;max-width:90%}
+@media(min-width:1450px){#bodyStage{min-height:min(55vh,660px)}.grid{grid-template-columns:1fr 1.35fr 350px}}
+@media(max-width:1120px){.grid{grid-template-columns:1fr 1.3fr}#settings{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px 26px}#zones{grid-area:1/2/8/3}footer{order:2}.amp{grid-template-columns:96px 1fr 60px}#bodyStage{min-height:420px}}
+@media(max-width:740px){main{width:95%;margin-top:12px}.grid{display:flex;flex-direction:column;gap:10px}#settings{display:flex}article,footer{padding:12px}#bodyStage{min-height:350px}#sectionStage{min-height:300px}.tabs{flex-wrap:wrap}nav{gap:5px}button,select,.button{font-size:13px;padding:7px 9px}.amp{grid-template-columns:86px 1fr 55px}}
+
+@media(min-width:1121px) and (max-height:1150px){
+ main{margin-top:10px}h1{font-size:24px}.grid{margin:9px 0 10px;gap:10px}
+ article,footer{padding:12px}article{gap:8px}
+ #bodyStage{min-height:clamp(280px,calc(100vh - 445px),560px)}
+ #sectionStage{min-height:225px}#settings{gap:6px}.rule{padding-top:6px}
+ #line{height:42px}footer{gap:3px}#amplitudes{gap:2px}
+}
+@media(min-width:1121px) and (max-height:935px){
+ body{font-size:13px}.brand{font-size:10px}
+ main{margin-top:6px}h1{font-size:21px}.grid{margin:6px 0;gap:8px}
+ article,footer{padding:9px}article,#settings{gap:5px}
+ #amplitudes{gap:1px}input[type=number]{padding:1px 4px}
+ .amp button{padding:1px 3px}input[type=range]{height:17px}
+ #line{height:34px}#bodyStage{min-height:clamp(259px,calc(100vh - 384px),512px)}
+ #sectionStage{min-height:198px}button,select{padding:5px 9px}
+}
+</style>
+<div id="cover">Загрузка геометрии Anny S…</div>
+<main>
+<header><div><div class="brand"><b>TRP</b>　 /　 SF7　 ·　 ANNY S　 ·　 60 ГЦ</div>
+<h1>Настройка мягких тканей</h1></div>
+<nav><button id="reset">Рекомендованные</button><button id="load">Загрузить</button><input hidden type="file" accept=".json,application/json" id="file"><button class="primary" id="save">Сохранить JSON ↓</button></nav></header>
+<div class="grid">
+<article>
+<div class="row"><h2>Модель</h2><button class="slim" id="fit">Всё тело</button></div>
+<div class="tabs" id="layers"><button>Кожа</button><button>Ядро</button><button>Смещение</button></div>
+<div class="stage" id="bodyStage"><canvas id="body"></canvas><small id="orient"></small><div class="tabs"><button id="front">Спереди</button><button id="sideView">Сбоку</button><button id="backView">Сзади</button></div></div>
+<div class="row"><label class="check"><input type="checkbox" checked id="plane">Плоскость среза</label><button id="focus" class="slim">К области</button></div>
+<small>Поворот — ЛКМ · Масштаб — колесо<br>Перемещение — зажатое колесо</small>
+</article>
+<article>
+<div class="row"><h2>Сечение</h2><select id="zone" aria-label="Часть тела"></select><select aria-label="Сторона" id="side"><option>Слева</option><option>Справа</option></select></div>
+<div class="tabs" id="cuts"><button>Поперечное</button><button>Продольное</button><button>Фронтальное</button></div>
+<div class="stage" id="sectionStage"><canvas id="section"></canvas><small id="scale"></small></div>
+<div class="legend"><label class="green"><input type="checkbox" checked id="skin">Кожа</label><label class="blue"><input type="checkbox" checked id="core">Ядро</label><label class="amber"><input type="checkbox" checked id="showRef">Сравнить</label><select aria-label="Сравнение" id="ref"><option>Без динамики</option><option>До поправок</option><option>Рекомендованные</option><option>Снимок A</option></select></div>
+<div class="row"><label for="offset">Смещение среза <output id="mm"></output></label><button id="center" class="slim">В центр</button><button id="snapshot" class="slim">Запомнить A</button></div>
+<input type="range" id="offset" min="-200" max="200" step="1" value="0">
+<div class="row"><small>Колесо — масштаб · Потяните для сдвига</small><button id="split" aria-pressed="false" class="slim">Рядом</button></div>
+<div id="stats" class="rule"><span>Сейчас <strong id="now" class="green"></strong></span><button type="button" class="slim" title="Перейти к кадру с максимальным смещением">Пик в клипе <strong id="peak"></strong></button></div>
+</article>
+<article id="settings">
+<div class="row"><h2>Параметры</h2><select id="preset" aria-label="Набор параметров"><option>Основной</option><option>До поправок</option><option>Без усиления</option><option>Долгий отклик</option><option>Без динамики</option><option disabled>Свои значения</option></select></div>
+<fieldset id="primary"></fieldset>
+<div class="row"><label class="check"><input type="checkbox" id="knee">Поправка коленей</label><label class="check"><input type="checkbox" id="cap">Лимит рук</label></div>
+<div id="limit"></div>
+<div id="zones" class="rule"><div class="row"><strong>Размах по областям</strong><button class="slim" id="ones">Все ×1</button></div><div id="amplitudes"></div></div>
+<div class="rule"><span id="mode"></span><br><small id="hint"></small></div>
+</article>
+</div>
+<footer>
+<div class="row"><div id="controls"><button class="primary" id="play">▶ Пуск</button><button id="prev" title="На кадр назад" aria-label="На кадр назад">‹</button><button id="next" title="На кадр вперёд" aria-label="На кадр вперёд">›</button>
+<select id="clip" aria-label="Движение"><option>Вся серия</option><option>Стойка и усадка</option><option>Три приседа</option><option>Развороты</option><option>Затухание</option></select>
+<select id="speed" aria-label="Скорость"><option value=".1">×0,1</option><option value=".25">×0,25</option><option value=".5" selected>×0,5</option><option value="1">×1</option></select>
+<label class="check"><input type="checkbox" id="loop" checked>Цикл</label></div>
+<div class="tabs"><button id="toKnee">Колено · 138</button><button id="toArm">Запястье · 276</button></div><div class="time"><span id="phase" class="sub"></span>　<output id="frame"></output></div></div>
+<canvas id="line"></canvas>
+<input id="seek" type="range" step="1" aria-label="Кадр">
+<div class="row"><small id="chartLabel"></small><small>Клавиши ← → · Пробел</small></div>
+</footer>
+<details><summary>Как пользоваться и что рассчитано в Vellum</summary>
+<p>Откройте нужную область или нажмите на её название в списке размахов. Плоскость движется вместе с костью. «Всё тело» в меню сечений задаёт общий срез. Кнопка «Пик в клипе» переводит на кадр с наибольшим смещением. Положение среза, масштаб и ориентация 3D-вида не меняют расчёт. Двойной щелчок возвращает исходный вид.</p>
+<p>На графике и в строке под сечением показано наибольшее смещение вершины в выбранной области относительно скелетной позы. Это значение для области целиком. Цвет «Смещение» меняется от синего при 0 мм через мятный к оранжевому при 40 мм и выше. Серо-синий контур — внутренний ограничитель.</p>
+<p>Основной вариант — проверенный кеш SF7 с совместной поправкой коленей и плавным ограничением рук. Инерция задаёт усиление на корпусе и тазе. Для разворота добавка к единице вчетверо меньше. Затухание действует после 100 мс остановки. Параметр рук в миллиметрах задаёт масштаб мягкого ограничения и ослабевает у локтя. Размах умножает отклонение от скелетной позы, включая провисание от веса. Коэффициенты общие для обеих сторон.</p>
+<p>Vellum рассчитан заранее. Слайдеры инерции и затухания смешивают разности траекторий с основным вариантом. Сочетания и значения вне рассчитанных точек дают приблизительный показ. Они могут создавать пересечения. В браузере повторная проверка столкновений не выполняется. Множители областей и лимит рук меняют готовые смещения без обратного влияния на расчёт.</p>
+<p>«Запомнить A» сохраняет параметры для сравнения до закрытия страницы. Для передачи выбранных значений сохраните JSON. Файл загружается кнопкой «Загрузить». Данные не отправляются в сеть.</p></details>
+</main><div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const source=/*SCENE*/;
+/*MODEL*/
+/*RENDER*/
+/*APP*/
+</script></html>

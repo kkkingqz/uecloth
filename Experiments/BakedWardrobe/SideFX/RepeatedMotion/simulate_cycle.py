@@ -34,7 +34,7 @@ class Cycle(Decay):
         active = " || ".join(f"($FF > {i} && $FF <= {j})" for i, j in blocks)
         if active:
             node.parm("dampingratio").setExpression(
-                f"if({active}, 0.06, 0.01)", hou.exprLanguage.Hscript
+                f"if({active}, {self.ratio:.8f}, 0.01)", hou.exprLanguage.Hscript
             )
         else:
             node.parm("dampingratio").set(0.01)
