@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 689" width="864" height="413" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W08 · Бюстгальтер на косточках с двухшовной чашкой</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(0.0,521.4)">
+<path d="M0.0,0.0C57.4,-10.0 106.6,-10.0 164.0,0.0C155.8,57.2 8.2,57.2 0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0C60.3,-10.0 111.9,-10.0 172.2,0.0C163.6,60.1 8.6,60.1 0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0C63.1,-10.0 117.3,-10.0 180.4,0.0C171.4,62.9 9.0,62.9 0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="30.2" y1="19.8" x2="150.2" y2="19.8" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-19.5" font-size="15">lower_cup_L · Поролон для чашек</text>
+<text x="90.2" y="-7.5" font-size="10" fill="#777">top</text>
+<text x="90.2" y="47.2" font-size="10" fill="#777">wire</text>
+</g>
+<g transform="translate(144.0,172.4)">
+<path d="M0.0,0.0L4.0,-38.0C55.2,-66.1 66.8,-104.7 121.9,-124.0L133.9,-124.0C150.1,-83.5 137.0,-42.4 147.6,0.0C103.3,42.6 44.3,42.6 0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L4.0,-38.0C57.8,-67.6 70.3,-107.9 128.3,-128.2L140.3,-128.2C157.1,-86.3 144.0,-43.8 155.0,0.0C108.5,44.6 46.5,44.6 0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L4.0,-38.0C60.5,-69.1 73.8,-111.1 134.7,-132.4L146.7,-132.4C164.0,-89.1 151.0,-45.3 162.4,0.0C113.7,46.6 48.7,46.6 0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="21.2" y1="-48.7" x2="141.2" y2="-48.7" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-144.4" font-size="15">upper_cup_L · Поролон для чашек</text>
+<text x="4.0" y="-38.0" font-size="10" fill="#777">inner</text>
+<text x="67.7" y="-88.9" font-size="10" fill="#777">neck</text>
+<text x="146.7" y="-132.4" font-size="10" fill="#777">strap</text>
+<text x="156.8" y="-66.9" font-size="10" fill="#777">outer</text>
+<text x="81.2" y="35.0" font-size="10" fill="#777">bottom</text>
+</g>
+<g transform="translate(420.8,521.4)">
+<path d="M-0.0,0.0C-8.2,57.2 -155.8,57.2 -164.0,0.0C-106.6,-10.0 -57.4,-10.0 -0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-0.0,0.0C-8.6,60.1 -163.6,60.1 -172.2,0.0C-111.9,-10.0 -60.3,-10.0 -0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-0.0,0.0C-9.0,62.9 -171.4,62.9 -180.4,0.0C-117.3,-10.0 -63.1,-10.0 -0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="-30.2" y1="19.8" x2="-150.2" y2="19.8" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-180.4" y="-19.5" font-size="15">lower_cup_R · Поролон для чашек</text>
+<text x="-90.2" y="47.2" font-size="10" fill="#777">wire</text>
+<text x="-90.2" y="-7.5" font-size="10" fill="#777">top</text>
+</g>
+<g transform="translate(528.7,172.4)">
+<path d="M-0.0,0.0C-44.3,42.6 -103.3,42.6 -147.6,0.0C-137.0,-42.4 -150.1,-83.5 -133.9,-124.0L-121.9,-124.0C-66.8,-104.7 -55.2,-66.1 -4.0,-38.0L-0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-0.0,0.0C-46.5,44.6 -108.5,44.6 -155.0,0.0C-144.0,-43.8 -157.1,-86.3 -140.3,-128.2L-128.3,-128.2C-70.3,-107.9 -57.8,-67.6 -4.0,-38.0L-0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-0.0,0.0C-48.7,46.6 -113.7,46.6 -162.4,0.0C-151.0,-45.3 -164.0,-89.1 -146.7,-132.4L-134.7,-132.4C-73.8,-111.1 -60.5,-69.1 -4.0,-38.0L-0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="-21.2" y1="-48.7" x2="-141.2" y2="-48.7" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-162.4" y="-144.4" font-size="15">upper_cup_R · Поролон для чашек</text>
+<text x="-81.2" y="35.0" font-size="10" fill="#777">bottom</text>
+<text x="-156.8" y="-66.9" font-size="10" fill="#777">outer</text>
+<text x="-134.7" y="-132.4" font-size="10" fill="#777">strap</text>
+<text x="-67.7" y="-88.9" font-size="10" fill="#777">neck</text>
+<text x="-0.0" y="0.0" font-size="10" fill="#777">inner</text>
+</g>
+<g transform="translate(588.7,40.0)">
+<path d="M0.0,59.5L12.0,56.5C86.0,41.7 127.3,38.8 192.0,0.0C192.0,85.5 316.0,85.5 316.0,0.0L332.0,0.0C332.0,85.5 456.0,85.5 456.0,0.0C520.7,38.8 562.0,41.7 636.0,56.5L648.0,59.5L648.0,99.5L0.0,99.5L0.0,59.5Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,63.8L12.0,60.8C90.9,45.0 134.8,41.4 203.8,0.0C203.8,89.8 334.0,89.8 334.0,0.0L350.0,0.0C350.0,89.8 480.2,89.8 480.2,0.0C549.2,41.4 593.1,45.0 672.0,60.8L684.0,63.8L684.0,103.8L0.0,103.8L0.0,63.8Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,68.0L12.0,65.0C95.8,48.3 142.3,44.0 215.6,0.0C215.6,94.0 352.0,94.0 352.0,0.0L368.0,0.0C368.0,94.0 504.4,94.0 504.4,0.0C577.7,44.0 624.2,48.3 708.0,65.0L720.0,68.0L720.0,108.0L0.0,108.0L0.0,68.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="300.0" y1="54.0" x2="420.0" y2="54.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">frame · Сетка высокой упругости · ×2</text>
+<text x="12.0" y="65.0" font-size="10" fill="#777">strap_R</text>
+<text x="117.7" y="42.7" font-size="10" fill="#777">wing_R</text>
+<text x="283.8" y="70.5" font-size="10" fill="#777">wire_R</text>
+<text x="368.0" y="0.0" font-size="10" fill="#777">gore</text>
+<text x="436.2" y="70.5" font-size="10" fill="#777">wire_L</text>
+<text x="602.3" y="42.7" font-size="10" fill="#777">wing_L</text>
+<text x="720.0" y="68.0" font-size="10" fill="#777">strap_L</text>
+<text x="720.0" y="108.0" font-size="10" fill="#777">end_b</text>
+<text x="0.0" y="108.0" font-size="10" fill="#777">bottom</text>
+<text x="0.0" y="68.0" font-size="10" fill="#777">end_a</text>
+</g>
+<g transform="translate(0.0,40.0)">
+<path d="M0.0,0.0L12.0,0.0L12.0,345.8L0.0,345.8L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L12.0,0.0L12.0,359.8L0.0,359.8L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L12.0,0.0L12.0,373.9L0.0,373.9L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="6.0" y1="126.9" x2="6.0" y2="246.9" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">strap_L · Бельевая резинка</text>
+<text x="12.0" y="0.0" font-size="10" fill="#777">end_back</text>
+<text x="12.0" y="373.9" font-size="10" fill="#777">side_a</text>
+<text x="0.0" y="373.9" font-size="10" fill="#777">end_front</text>
+<text x="0.0" y="0.0" font-size="10" fill="#777">side_b</text>
+</g>
+<g transform="translate(72.0,40.0)">
+<path d="M0.0,0.0L12.0,0.0L12.0,345.8L0.0,345.8L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L12.0,0.0L12.0,359.8L0.0,359.8L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L12.0,0.0L12.0,373.9L0.0,373.9L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="6.0" y1="126.9" x2="6.0" y2="246.9" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">strap_R · Бельевая резинка</text>
+<text x="12.0" y="0.0" font-size="10" fill="#777">end_back</text>
+<text x="12.0" y="373.9" font-size="10" fill="#777">side_a</text>
+<text x="0.0" y="373.9" font-size="10" fill="#777">end_front</text>
+<text x="0.0" y="0.0" font-size="10" fill="#777">side_b</text>
+</g>
+</svg>

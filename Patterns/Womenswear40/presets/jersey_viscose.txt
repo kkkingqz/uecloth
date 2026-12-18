@@ -1,0 +1,20 @@
+TRP_PRESET_1
+fabric jersey_viscose
+warp=100
+weft=42.9
+bias=24
+bend=0.185
+density_g_m2=190
+damping=0.08
+spring_damping=0.1
+friction=0.38
+thickness_mm=1.6
+pressure=0.86
+depth_scale=1
+volume=0.55
+attack=0.32
+recovery=0.16
+gain=1
+frequency=1
+drag=1
+travel=1

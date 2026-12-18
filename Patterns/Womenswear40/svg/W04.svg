@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 450" width="864" height="270" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W04 · Трусы-шорты</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(744.8,40.0)">
+<path d="M8.0,0.0L168.6,0.0C176.3,50.9 200.0,105.8 205.6,150.0C211.2,194.2 202.5,226.7 202.5,265.0L-26.5,265.0C-26.5,246.6 -28.6,228.3 -29.6,210.0C-16.3,210.0 0.0,183.0 0.0,150.0L8.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M8.0,0.0L177.4,0.0C185.1,50.9 208.8,105.0 214.4,150.0C220.0,195.0 211.2,230.0 211.2,270.0L-27.7,270.0C-27.7,251.6 -29.8,233.3 -30.9,215.0C-17.0,215.0 0.0,185.8 0.0,150.0L8.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M8.0,0.0L186.2,0.0C194.1,52.5 217.6,109.2 223.2,155.0C228.8,200.8 220.0,235.0 220.0,275.0L-28.8,275.0C-28.8,256.6 -31.0,238.3 -32.1,220.0C-17.6,220.0 0.0,190.8 0.0,155.0L8.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="96.5" y1="77.5" x2="96.5" y2="197.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-32.1" y="-12.0" font-size="15">front_L · Бельевой хлопок-модал</text>
+<text x="186.2" y="0.0" font-size="10" fill="#777">waist</text>
+<text x="223.2" y="155.0" font-size="10" fill="#777">side</text>
+<text x="-28.8" y="275.0" font-size="10" fill="#777">hem</text>
+<text x="-30.0" y="247.5" font-size="10" fill="#777">inseam</text>
+<text x="-8.4" y="196.3" font-size="10" fill="#777">cf</text>
+</g>
+<g transform="translate(1255.0,40.0)">
+<path d="M-8.0,0.0L-0.0,150.0C-0.0,183.0 16.3,210.0 29.6,210.0C28.6,228.3 26.5,246.6 26.5,265.0L-202.5,265.0C-202.5,226.7 -211.2,194.2 -205.6,150.0C-200.0,105.8 -176.3,50.9 -168.6,0.0L-8.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-8.0,0.0L-0.0,150.0C-0.0,185.8 17.0,215.0 30.9,215.0C29.8,233.3 27.7,251.6 27.7,270.0L-211.2,270.0C-211.2,230.0 -220.0,195.0 -214.4,150.0C-208.8,105.0 -185.1,50.9 -177.4,0.0L-8.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-8.0,0.0L-0.0,155.0C-0.0,190.8 17.6,220.0 32.1,220.0C31.0,238.3 28.8,256.6 28.8,275.0L-220.0,275.0C-220.0,235.0 -228.8,200.8 -223.2,155.0C-217.6,109.2 -194.1,52.5 -186.2,0.0L-8.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="-96.5" y1="77.5" x2="-96.5" y2="197.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-225.1" y="-12.0" font-size="15">front_R · Бельевой хлопок-модал</text>
+<text x="10.6" y="200.9" font-size="10" fill="#777">cf</text>
+<text x="30.0" y="247.5" font-size="10" fill="#777">inseam</text>
+<text x="-220.0" y="275.0" font-size="10" fill="#777">hem</text>
+<text x="-223.2" y="155.0" font-size="10" fill="#777">side</text>
+<text x="-8.0" y="0.0" font-size="10" fill="#777">waist</text>
+</g>
+<g transform="translate(51.3,55.0)">
+<path d="M25.0,-15.0L188.6,0.0C196.3,50.9 219.9,105.8 225.6,150.0C231.3,194.2 222.7,226.7 222.7,265.0L-44.5,265.0C-44.5,247.0 -46.4,229.0 -47.4,211.0C-23.7,211.0 0.0,186.0 0.0,150.0L25.0,-15.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M25.0,-15.0L197.4,0.0C205.1,50.9 228.8,105.0 234.4,150.0C240.0,195.0 231.3,230.0 231.3,270.0L-46.3,270.0C-46.3,252.0 -48.3,234.0 -49.4,216.0C-24.7,216.0 0.0,189.0 0.0,150.0L25.0,-15.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M25.0,-15.0L206.2,0.0C214.1,52.5 237.6,109.2 243.2,155.0C248.8,200.8 240.0,235.0 240.0,275.0L-48.1,275.0C-48.1,257.0 -50.2,239.0 -51.3,221.0C-25.7,221.0 0.0,194.0 0.0,155.0L25.0,-15.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="96.9" y1="70.0" x2="96.9" y2="190.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-51.3" y="-27.0" font-size="15">back_R · Бельевой хлопок-модал</text>
+<text x="206.2" y="0.0" font-size="10" fill="#777">waist</text>
+<text x="243.2" y="155.0" font-size="10" fill="#777">side</text>
+<text x="-48.1" y="275.0" font-size="10" fill="#777">hem</text>
+<text x="-49.3" y="248.0" font-size="10" fill="#777">inseam</text>
+<text x="-12.6" y="198.0" font-size="10" fill="#777">cb</text>
+</g>
+<g transform="translate(601.5,55.0)">
+<path d="M-25.0,-15.0L-0.0,150.0C-0.0,186.0 23.7,211.0 47.4,211.0C46.4,229.0 44.5,247.0 44.5,265.0L-222.7,265.0C-222.7,226.7 -231.3,194.2 -225.6,150.0C-219.9,105.8 -196.3,50.9 -188.6,0.0L-25.0,-15.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-25.0,-15.0L-0.0,150.0C-0.0,189.0 24.7,216.0 49.4,216.0C48.3,234.0 46.3,252.0 46.3,270.0L-231.3,270.0C-231.3,230.0 -240.0,195.0 -234.4,150.0C-228.8,105.0 -205.1,50.9 -197.4,0.0L-25.0,-15.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-25.0,-15.0L-0.0,155.0C-0.0,194.0 25.7,221.0 51.3,221.0C50.2,239.0 48.1,257.0 48.1,275.0L-240.0,275.0C-240.0,235.0 -248.8,200.8 -243.2,155.0C-237.6,109.2 -214.1,52.5 -206.2,0.0L-25.0,-15.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="-96.9" y1="70.0" x2="-96.9" y2="190.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-245.1" y="-27.0" font-size="15">back_L · Бельевой хлопок-модал</text>
+<text x="16.0" y="202.6" font-size="10" fill="#777">cb</text>
+<text x="49.3" y="248.0" font-size="10" fill="#777">inseam</text>
+<text x="-240.0" y="275.0" font-size="10" fill="#777">hem</text>
+<text x="-243.2" y="155.0" font-size="10" fill="#777">side</text>
+<text x="-25.0" y="-15.0" font-size="10" fill="#777">waist</text>
+</g>
+</svg>

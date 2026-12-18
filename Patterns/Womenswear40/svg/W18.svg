@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 345" width="864" height="207" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W18 · Бикини: плавки</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(886.1,40.0)">
+<path d="M-194.4,0.0L-0.0,0.0L194.4,0.0L190.4,50.0C108.7,80.1 38.7,31.3 30.0,118.0L0.0,118.0L-30.0,118.0C-38.7,31.3 -108.7,80.1 -190.4,50.0L-194.4,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-203.2,0.0L-0.0,0.0L203.2,0.0L199.2,50.0C113.2,81.7 39.1,29.3 30.0,120.5L0.0,120.5L-30.0,120.5C-39.1,29.3 -113.2,81.7 -199.2,50.0L-203.2,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-212.0,0.0L-0.0,0.0L212.0,0.0L208.0,50.0C117.8,83.3 39.6,27.3 30.0,123.0L0.0,123.0L-30.0,123.0C-39.6,27.3 -117.8,83.3 -208.0,50.0L-212.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="1.5" x2="0.0" y2="121.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-212.0" y="-12.0" font-size="15">front · Бифлекс</text>
+<text x="-0.0" y="0.0" font-size="10" fill="#777">top</text>
+<text x="208.0" y="50.0" font-size="10" fill="#777">side_L</text>
+<text x="88.8" y="63.1" font-size="10" fill="#777">leg_L</text>
+<text x="0.0" y="123.0" font-size="10" fill="#777">bottom</text>
+<text x="-88.8" y="63.1" font-size="10" fill="#777">leg_R</text>
+<text x="-212.0" y="0.0" font-size="10" fill="#777">side_R</text>
+</g>
+<g transform="translate(242.0,40.0)">
+<path d="M-224.4,0.0L-0.0,0.0L224.4,0.0L220.4,50.0C208.1,173.3 98.8,71.7 35.0,178.0L0.0,178.0L-35.0,178.0C-98.8,71.7 -208.1,173.3 -220.4,50.0L-224.4,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-233.2,0.0L-0.0,0.0L233.2,0.0L229.2,50.0C216.4,178.4 101.4,70.9 35.0,181.5L0.0,181.5L-35.0,181.5C-101.4,70.9 -216.4,178.4 -229.2,50.0L-233.2,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-242.0,0.0L-0.0,0.0L242.0,0.0L238.0,50.0C224.7,183.4 104.0,70.0 35.0,185.0L0.0,185.0L-35.0,185.0C-104.0,70.0 -224.7,183.4 -238.0,50.0L-242.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="32.5" x2="0.0" y2="152.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-242.0" y="-12.0" font-size="15">back · Бифлекс</text>
+<text x="-0.0" y="0.0" font-size="10" fill="#777">top</text>
+<text x="238.0" y="50.0" font-size="10" fill="#777">side_R</text>
+<text x="157.4" y="124.4" font-size="10" fill="#777">leg_R</text>
+<text x="0.0" y="185.0" font-size="10" fill="#777">bottom</text>
+<text x="-157.4" y="124.4" font-size="10" fill="#777">leg_L</text>
+<text x="-242.0" y="0.0" font-size="10" fill="#777">side_L</text>
+</g>
+<g transform="translate(579.1,40.0)">
+<path d="M-30.0,0.0L30.0,0.0C22.0,43.8 29.0,87.5 35.0,125.0L-35.0,125.0C-29.0,87.5 -22.0,43.8 -30.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-30.0,0.0L30.0,0.0C22.0,43.8 29.0,87.5 35.0,125.0L-35.0,125.0C-29.0,87.5 -22.0,43.8 -30.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-30.0,0.0L30.0,0.0C22.0,43.8 29.0,87.5 35.0,125.0L-35.0,125.0C-29.0,87.5 -22.0,43.8 -30.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="2.5" x2="0.0" y2="122.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-35.0" y="-12.0" font-size="15">gusset · Подкладочное трико для купальников · ×2</text>
+<text x="30.0" y="0.0" font-size="10" fill="#777">front_end</text>
+<text x="27.2" y="64.8" font-size="10" fill="#777">leg_L</text>
+<text x="-35.0" y="125.0" font-size="10" fill="#777">back_end</text>
+<text x="-27.2" y="64.8" font-size="10" fill="#777">leg_R</text>
+</g>
+</svg>

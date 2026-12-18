@@ -1,0 +1,20 @@
+TRP_PRESET_1
+fabric denim_stretch
+warp=1500
+weft=120
+bias=80
+bend=0.809
+density_g_m2=330
+damping=0.12
+spring_damping=0.1
+friction=0.4
+thickness_mm=1.9
+pressure=0.86
+depth_scale=1
+volume=0.55
+attack=0.32
+recovery=0.16
+gain=1
+frequency=1
+drag=1
+travel=1

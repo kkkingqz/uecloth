@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 1480" width="864" height="888" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W22 · Водолазка</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(251.8,40.0)">
+<path d="M-58.7,0.0C-58.7,31.8 -32.3,63.7 -0.0,63.7C32.3,63.7 58.7,31.8 58.7,0.0L185.0,45.0C171.0,117.1 188.3,189.2 202.4,189.2C206.0,260.5 159.4,338.2 164.5,400.0C169.6,461.8 210.0,506.9 232.8,560.3C143.4,590.8 94.4,600.0 0.0,600.0C-94.4,600.0 -143.4,590.8 -232.8,560.3C-210.0,506.9 -169.6,461.8 -164.5,400.0C-159.4,338.2 -206.0,260.5 -202.4,189.2C-188.3,189.2 -171.0,117.1 -185.0,45.0L-58.7,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-60.3,0.0C-60.3,32.7 -33.2,65.3 -0.0,65.3C33.2,65.3 60.3,32.7 60.3,0.0L190.0,45.0C176.0,121.4 195.6,197.8 211.6,197.8C215.1,267.9 168.8,343.5 173.9,405.0C179.0,466.5 219.5,512.7 242.2,566.6C149.1,598.0 98.3,607.5 0.0,607.5C-98.3,607.5 -149.1,598.0 -242.2,566.6C-219.5,512.7 -179.0,466.5 -173.9,405.0C-168.8,343.5 -215.1,267.9 -211.6,197.8C-195.6,197.8 -176.0,121.4 -190.0,45.0L-60.3,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-62.0,0.0C-62.0,33.5 -34.1,67.0 -0.0,67.0C34.1,67.0 62.0,33.5 62.0,0.0L195.0,45.0C181.0,125.7 202.9,206.4 220.8,206.4C224.2,275.3 178.1,348.9 183.3,410.0C188.5,471.1 228.9,518.6 251.8,573.0C154.9,605.3 102.1,615.0 0.0,615.0C-102.1,615.0 -154.9,605.3 -251.8,573.0C-228.9,518.6 -188.5,471.1 -183.3,410.0C-178.1,348.9 -224.2,275.3 -220.8,206.4C-202.9,206.4 -181.0,125.7 -195.0,45.0L-62.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="247.5" x2="0.0" y2="367.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-251.8" y="-12.0" font-size="15">front · Вискозный трикотаж</text>
+<text x="-0.0" y="67.0" font-size="10" fill="#777">neck</text>
+<text x="195.0" y="45.0" font-size="10" fill="#777">shoulder_L</text>
+<text x="195.9" y="156.0" font-size="10" fill="#777">armhole_L</text>
+<text x="183.3" y="410.0" font-size="10" fill="#777">side_L</text>
+<text x="0.0" y="615.0" font-size="10" fill="#777">hem</text>
+<text x="-183.3" y="410.0" font-size="10" fill="#777">side_R</text>
+<text x="-195.9" y="156.0" font-size="10" fill="#777">armhole_R</text>
+<text x="-62.0" y="0.0" font-size="10" fill="#777">shoulder_R</text>
+</g>
+<g transform="translate(815.2,40.0)">
+<path d="M-58.7,0.0C-55.7,6.0 -29.3,15.0 -0.0,15.0C29.3,15.0 55.7,6.0 58.7,0.0L185.0,45.0C177.0,117.1 191.0,189.2 202.4,189.2C206.0,260.5 159.4,338.2 164.5,400.0C169.6,461.8 210.0,506.9 232.8,560.3C143.4,590.8 94.4,600.0 0.0,600.0C-94.4,600.0 -143.4,590.8 -232.8,560.3C-210.0,506.9 -169.6,461.8 -164.5,400.0C-159.4,338.2 -206.0,260.5 -202.4,189.2C-191.0,189.2 -177.0,117.1 -185.0,45.0L-58.7,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-60.3,0.0C-57.3,6.0 -30.2,15.0 -0.0,15.0C30.2,15.0 57.3,6.0 60.3,0.0L190.0,45.0C182.0,121.4 198.3,197.8 211.6,197.8C215.1,267.9 168.8,343.5 173.9,405.0C179.0,466.5 219.5,512.7 242.2,566.6C149.1,598.0 98.3,607.5 0.0,607.5C-98.3,607.5 -149.1,598.0 -242.2,566.6C-219.5,512.7 -179.0,466.5 -173.9,405.0C-168.8,343.5 -215.1,267.9 -211.6,197.8C-198.3,197.8 -182.0,121.4 -190.0,45.0L-60.3,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-62.0,0.0C-58.9,6.0 -31.0,15.0 -0.0,15.0C31.0,15.0 58.9,6.0 62.0,0.0L195.0,45.0C187.0,125.7 205.6,206.4 220.8,206.4C224.2,275.3 178.1,348.9 183.3,410.0C188.5,471.1 228.9,518.6 251.8,573.0C154.9,605.3 102.1,615.0 0.0,615.0C-102.1,615.0 -154.9,605.3 -251.8,573.0C-228.9,518.6 -188.5,471.1 -183.3,410.0C-178.1,348.9 -224.2,275.3 -220.8,206.4C-205.6,206.4 -187.0,125.7 -195.0,45.0L-62.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="247.5" x2="0.0" y2="367.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-251.8" y="-12.0" font-size="15">back · Вискозный трикотаж</text>
+<text x="-0.0" y="15.0" font-size="10" fill="#777">neck</text>
+<text x="195.0" y="45.0" font-size="10" fill="#777">shoulder_R</text>
+<text x="199.2" y="156.0" font-size="10" fill="#777">armhole_R</text>
+<text x="183.3" y="410.0" font-size="10" fill="#777">side_R</text>
+<text x="0.0" y="615.0" font-size="10" fill="#777">hem</text>
+<text x="-183.3" y="410.0" font-size="10" fill="#777">side_L</text>
+<text x="-199.2" y="156.0" font-size="10" fill="#777">armhole_L</text>
+<text x="-62.0" y="0.0" font-size="10" fill="#777">shoulder_L</text>
+</g>
+<g transform="translate(140.1,755.0)">
+<path d="M0.0,0.0C56.6,0.0 78.0,68.0 125.9,73.9L78.8,595.0L-78.8,595.0L-125.9,73.9C-78.0,68.0 -56.6,0.0 0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0C59.9,0.0 82.5,73.9 133.0,80.3L81.4,600.0L-81.4,600.0L-133.0,80.3C-82.5,73.9 -59.9,0.0 0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0C63.1,0.0 86.9,79.9 140.1,86.8L84.0,605.0L-84.0,605.0L-140.1,86.8C-86.9,79.9 -63.1,0.0 0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="242.5" x2="0.0" y2="362.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-140.1" y="-12.0" font-size="15">sleeve_L · Вискозный трикотаж</text>
+<text x="73.7" y="40.8" font-size="10" fill="#777">cap_back</text>
+<text x="84.0" y="605.0" font-size="10" fill="#777">under_back</text>
+<text x="-84.0" y="605.0" font-size="10" fill="#777">hem</text>
+<text x="-140.1" y="86.8" font-size="10" fill="#777">under_front</text>
+<text x="-73.7" y="40.8" font-size="10" fill="#777">cap_front</text>
+</g>
+<g transform="translate(480.4,755.0)">
+<path d="M0.0,0.0C56.6,0.0 78.0,68.0 125.9,73.9L78.8,595.0L-78.8,595.0L-125.9,73.9C-78.0,68.0 -56.6,0.0 0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0C59.9,0.0 82.5,73.9 133.0,80.3L81.4,600.0L-81.4,600.0L-133.0,80.3C-82.5,73.9 -59.9,0.0 0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0C63.1,0.0 86.9,79.9 140.1,86.8L84.0,605.0L-84.0,605.0L-140.1,86.8C-86.9,79.9 -63.1,0.0 0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="242.5" x2="0.0" y2="362.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-140.1" y="-12.0" font-size="15">sleeve_R · Вискозный трикотаж</text>
+<text x="73.7" y="40.8" font-size="10" fill="#777">cap_front</text>
+<text x="84.0" y="605.0" font-size="10" fill="#777">under_front</text>
+<text x="-84.0" y="605.0" font-size="10" fill="#777">hem</text>
+<text x="-140.1" y="86.8" font-size="10" fill="#777">under_back</text>
+<text x="-73.7" y="40.8" font-size="10" fill="#777">cap_back</text>
+</g>
+<g transform="translate(680.5,755.0)">
+<path d="M0.0,0.0L283.0,0.0L283.0,90.0L0.0,90.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L290.6,0.0L290.6,90.0L0.0,90.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L298.1,0.0L298.1,90.0L0.0,90.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="149.1" y1="-15.0" x2="149.1" y2="105.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">collar · Вискозный трикотаж · ×2</text>
+<text x="298.1" y="0.0" font-size="10" fill="#777">top</text>
+<text x="298.1" y="90.0" font-size="10" fill="#777">end_b</text>
+<text x="0.0" y="90.0" font-size="10" fill="#777">bottom_neck</text>
+<text x="0.0" y="0.0" font-size="10" fill="#777">end_a</text>
+</g>
+</svg>
