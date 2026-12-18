@@ -1,5 +1,7 @@
 # SF7 · Воспроизведение настроек Anny S из Studio
 
+[Следующая проверка двустороннего контакта с юбкой и футболкой](../SF7_CoupledWardrobe/README.md)
+
 18 декабря 2026 · [Код и повторение](../../../../Experiments/BakedWardrobe/SideFX/StudioPlayback/README.md) · [Сохранённый JSON](../SF7_Preset_347/SF7_Anny_S_347.json) · [Опыт с тремя объёмами](../SF7_MovingChambers/README.md)
 
 ## Почему движение отличалось

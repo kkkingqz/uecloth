@@ -18,10 +18,10 @@ from simulate import yup
 
 
 class Moving(Dense):
-    def __init__(self, name):
+    def __init__(self, name, poses="../targets.npz"):
         cfg = read_preset(os.environ["SF7_PRESET"])
         assert cfg["knee"]
-        a = np.load("../targets.npz")
+        a = np.load(poses)
         self.name = name
         self.pressure_count = 1 if name == "common" else 3
         self.variant = "active"

@@ -11,16 +11,24 @@ args = sys.argv[sys.argv.index("--") + 1 :]
 studio = "--studio" in args
 if studio:
     args.remove("--studio")
+coupled = "--coupled" in args
+if coupled:
+    args.remove("--coupled")
+    assert not studio
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "CoupledWardrobe"))
+    from display import View
 test = args[0] == "test"
 root = Path(os.environ["CONTACT"]) / "tape" if test else Path(args[0])
 rig = np.load(Path(os.environ["DENSE"]) / "rig.npz")
-track = np.load("targets.npz")
+track = np.load("lift_targets.npz" if coupled and root.name == "tee" else "targets.npz")
 garment = np.load(root / "garment.npz")
 run = np.load(root / "trajectory.npz")
 ids = None if studio else run["ids"]
 body = rig["vertices_cm"].astype("f") / 100
 sheet = garment["rest"]
 frames = run["x"]
+view = View(root.name, track, garment, frames) if coupled else None
+tee = coupled and view.tee
 if studio:
     ref = np.memmap("skin_mm.f32", "<f4", "r", shape=(437, 68558, 3))
     np.testing.assert_array_equal(np.fromfile("triangles.u32", "<u4").reshape(-1, 3), rig["faces"])
@@ -41,7 +49,7 @@ for device in pref.devices:
     device.use = device.type == "OPTIX"
 assert any(d.use for d in pref.devices)
 s.cycles.device = "GPU"
-s.cycles.samples = 16
+s.cycles.samples = 8 if coupled else 16
 s.cycles.use_denoising = False
 s.cycles.use_adaptive_sampling = False
 s.render.use_persistent_data = True
@@ -188,7 +196,11 @@ rect("Floor line", -1.86, -0.868, 1.54, 0.002, stroke, 2.4)
 label("SF7", -1.85, 1.01, 0.070, accent, True)
 label("Anny S     /     347", -1.64, 1.01, 0.053, white, True)
 label(
-    "Движение из SF7 Studio    /    Юбка Vellum" if studio else "Подвижные объёмы   +   свободная юбка",
+    view.title
+    if coupled
+    else "Движение из SF7 Studio    /    Юбка Vellum"
+    if studio
+    else "Подвижные объёмы   +   свободная юбка",
     -0.194,
     1.01,
     0.054,
@@ -218,10 +230,19 @@ a = np.arange(len(sheet)) % 104
 pattern = np.c_[
     np.cos(2 * np.pi * a / 104), np.sin(2 * np.pi * a / 104), np.arange(len(sheet)) // 104 / 25
 ]
-for close, yaw, scale in [(False, -0.33 if studio else 0.23, 1.0), (True, -0.90, 2.15)]:
+if tee:
+    pattern = view.pattern
+for close, yaw, scale in [
+    (False, -0.33 if studio or coupled else 0.23, 1.0),
+    (True, 2.34 if tee else -0.90, 2.15),
+]:
     item = mesh("Anny", body, rig["faces"], surface("Suit", (0.078, 0.285, 0.39), close, False), body)
     skirt = mesh(
-        "Skirt", sheet, garment["f"], surface("Fabric", (1.0, 0.296, 0.068), close, True), pattern
+        "Tee" if tee else "Skirt",
+        sheet,
+        garment["f"],
+        surface("Fabric", (1.0, 0.296, 0.068), close, True),
+        pattern,
     )
     for obj in (item, skirt):
         obj.rotation_euler.z = yaw
@@ -247,7 +268,13 @@ def update(scene):
                 obj.data.vertices.foreach_get("co", coordinates.ravel())
                 np.testing.assert_array_equal(coordinates, p)
                 checks[k] = np.max(np.abs(coordinates.astype(float) * 1000 - ref[k]))
-            if i and studio:
+            if coupled:
+                actual = np.empty_like(source, dtype="f")
+                obj.data.vertices.foreach_get("co", actual.ravel())
+                np.testing.assert_array_equal(actual, source)
+            if i and tee:
+                obj.location = (0.84, 0, -0.54)
+            elif i and (studio or coupled):
                 root = mat[k, 0]
                 yaw = -0.90 - np.arctan2(root[1, 0], root[0, 0])
                 obj.rotation_euler.z = yaw
@@ -258,6 +285,11 @@ def update(scene):
                 obj.location = (0.84 - 2.15 * 0.7833 * center[1], 0, -0.10 - 2.15 * center[2])
             else:
                 obj.location = (-1.09, 0, -0.046)
+    if coupled:
+        phase.body, info.body = view.text(k)
+        number.body = f"Кадр  {k:03}"
+        progress.scale.x = 3.84 * (k + 1) / view.count
+        return
     if studio:
         phase.body = next(
             title
@@ -291,7 +323,7 @@ def update(scene):
 
 bpy.app.handlers.frame_change_pre.append(update)
 s.frame_start, s.frame_end = 0, len(frames) - 1 if not test else 556
-s.render.filepath = str(Path.cwd() / "frames") + "/"
+s.render.filepath = str((root if coupled else Path.cwd()) / "frames") + "/"
 if test or len(args) > 1:
     for k in [120] if test else map(int, args[1:]):
         s.frame_set(k)
@@ -299,6 +331,9 @@ if test or len(args) > 1:
         bpy.ops.render.render(write_still=True)
 else:
     bpy.ops.render.render(animation=True)
+    if coupled:
+        assert view.seen.all()
+        print("Verified Vellum frames", view.count, flush=True)
     if studio:
         assert np.isfinite(checks).all() and checks.max() < 0.0001
         np.savetxt("vertices.csv", checks, header="max_coordinate_error_mm", comments="")
