@@ -137,5 +137,5 @@ function drawBody(section){
   c.lineWidth=1.6;c.strokeStyle=mint;c.stroke();
   const o=point(0,0);c.beginPath();c.arc(o[0],o[1],3,0,Math.PI*2);c.fillStyle='#ecfff9';c.fill()
  }
- $('orient').textContent=['Кожа','Ядро','0 → 40+ мм'][layer]+' · '+(layer===1?'8 500':outer===fineSkin?'137 100':'27 420')+' △'
+ $('orient').textContent=['Кожа','Ядро','0 → 40+ мм'][layer]+' · '+(layer===1?'8 500':outerTri===D.highTri?'137 100':'27 420')+' △'
 }

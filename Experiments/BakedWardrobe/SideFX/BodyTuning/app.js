@@ -11,14 +11,14 @@ function adjust(parent,key,title,min,max,step,hint){
  slider.type='range';field.type='number';slider.id='param-'+key;
  if(local)label.onclick=()=>choose(key);else label.htmlFor=slider.id;
  const get=o=>local?o.amp[key]:o[key];
- function change(v){
+ function change(v,dragging=false){
   if(local)cfg.amp[key]=v;else cfg[key]=v;
-  update()
+  update(dragging)
  }
  for(const el of [slider,field]){
   Object.assign(el,{min,max,step});el.setAttribute('aria-label',title+(el===field?' числом':''));
  }
- slider.oninput=()=>change(slider.valueAsNumber);
+ slider.oninput=()=>change(slider.valueAsNumber,Boolean(source.material));
  slider.ondblclick=()=>change(get(best));
  field.onchange=()=>change(Number.isFinite(field.valueAsNumber)?clamp(field.valueAsNumber,min,max):get(cfg));
  field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
@@ -32,14 +32,14 @@ function adjust(parent,key,title,min,max,step,hint){
 }
 function pressed(el,on){el.setAttribute('aria-pressed',String(on))}
 function tabs(id,i){Array.from($(id).children).forEach((b,j)=>pressed(b,i===j))}
-function update(){
+function update(dragging=false){
  inputs.forEach(fn=>fn());
  for(const key of ['cap','knee'])$(key).checked=cfg[key];
  $('zone').selectedIndex=zone;$('side').selectedIndex=side;$('side').disabled=[1,4].includes(zone);
  $('offset').min=zone===10?-950:-220;$('offset').max=zone===10?950:220;
  const [lo,hi]=interval();Object.assign($('seek'),{min:lo,max:hi});
  f=clamp(f,lo,hi);
- recalc();paint()
+ recalc(dragging===true);paint()
 }
 function choose(i){
  zone=i;cut=zone===10?2:[0,2,9].includes(zone)?1:0;
@@ -48,6 +48,12 @@ function choose(i){
 function center(){pan={...startPan};$('offset').value=0}
 function chart(){
  const [c,w,h]=canvas('line'),[a,b]=interval(),x=t=>(t-a)*w/(b-a);
+ $('peak').parentElement.disabled=curvePending;
+ if(curvePending){
+  $('now').textContent=num(residual(f,cfg,factor,null,selected))+' мм';
+  $('peak').textContent='…';
+  c.fillStyle=blue;c.fillText('Обновление графика…',8,h/2+4);return
+ }
  const peak=Math.max(...curve.subarray(a,b+1)),pts=[];
  for(let t=a;t<=b;t++){
   if(D.tail[t]){c.fillStyle='#1c2b41';c.fillRect(x(t),0,w/(b-a)+.5,h)}
@@ -166,7 +172,7 @@ function toast(msg){
 }
 function files(){
  $('save').onclick=()=>{
-  const obj={format:'TRP-SF7-1',body:'Anny S',...cfg,view:{f,zone,side,cut,layer,offset:Number($('offset').value),clip:$('clip').selectedIndex}};
+  const obj={format:source.material?'TRP-SF7-2':'TRP-SF7-1',body:'Anny S',...cfg,view:{f,zone,side,cut,layer,offset:Number($('offset').value),clip:$('clip').selectedIndex}};
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
   a.download='SF7_Anny_S_'+f+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
@@ -177,7 +183,7 @@ function files(){
   try{
    if(file.size>65536)throw Error();
    const o=JSON.parse(await file.text()),settings=validate(o),v=o.view;
-   if(o.format!=='TRP-SF7-1'||o.body!=='Anny S')throw Error();
+   if((o.format!=='TRP-SF7-1'&&!(source.material&&o.format==='TRP-SF7-2'))||o.body!=='Anny S')throw Error();
    if(v){
     for(const [k,max] of Object.entries({f:F-1,zone:10,side:1,cut:2,layer:2,clip:4}))
      if(!Number.isInteger(v[k])||v[k]<0||v[k]>max)throw Error();
@@ -192,6 +198,7 @@ function files(){
 }
 async function init(){
  await decode();
+ if(source.material)materialUI();
  labels.forEach(n=>$('zone').add(new Option(n)));
  adjust('primary','gain','Инерция',1,11,.1,'Усиление при приседе. При развороте усиление над единицей делится на четыре.');
  adjust('primary','tail','Затухание после остановки',0,.12,.001,'Демпфирование через 100 мс покоя. Увеличение быстрее гасит колебания.');

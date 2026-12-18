@@ -1,0 +1,13 @@
+#material{display:grid;gap:2px}
+#material .row{margin-bottom:4px}
+#regional{margin:0;padding:7px 10px}
+#regional[open] summary{margin-bottom:7px}
+#regional summary{font-weight:550;color:var(--green)}
+#regional #zones{border-top:none;padding:0}
+#regional .amp{grid-template-columns:87px 1fr 53px;gap:6px}
+#material label{cursor:help}
+#strain,#bodyVolume{font-weight:600}
+#stats + .rule{font-size:13px}
+@media(min-width:741px) and (max-width:1120px){
+ #regional{grid-area:1/2/7/3;align-self:start}
+}

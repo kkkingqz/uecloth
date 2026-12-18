@@ -84,7 +84,7 @@ def run(case, fixture=None):
             "pinrotation": "none",
             "matchanimation": 1,
             "stretchstiffness": 1.0,
-            "stretchstiffnessexp": "1",
+            "stretchstiffnessexp": str(getattr(fixture, "membrane_exp", 1)),
             "stretchdampingratio": 0.025,
             "bendstiffness": 1.0,
             "bendstiffnessexp": "-4",
@@ -113,6 +113,7 @@ def run(case, fixture=None):
     scale = 0.025 if case.startswith("strong") else 0.012
     if getattr(fixture, "variant", None) == "panel":
         scale = 0.012
+    scale *= getattr(fixture, "support_travel", 1.0)
     k = mass * 9.81 / np.maximum(0.00001, scale * m**1.5)
     hou.session.k = k
     mapped = code(
@@ -134,7 +135,7 @@ for p in g.prims():
                 "constrainttype": "pressure",
                 "piecemode": "connectivity",
                 "stretchstiffness": 1.0,
-                "stretchstiffnessexp": "9",
+                "stretchstiffnessexp": str(getattr(fixture, "volume_exp", 9)),
                 "stretchdampingratio": 0.01,
             },
             inputs,
