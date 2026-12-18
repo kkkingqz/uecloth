@@ -1,5 +1,7 @@
 # SF7 · Подвижные объёмы и свободная юбка на Anny S
 
+**Уточнение.** Движение в Moving_Skirt отличается от выбранного в SF7_Studio.html. Для визуальной сверки с JSON использовать [воспроизведение Studio 347](../SF7_StudioPlayback/README.md).
+
 18 декабря 2026 · [Стенд и повторение](../../../../Experiments/BakedWardrobe/SideFX/MovingChambers/README.md) · [Контроль в стойке](../SF7_ContactResponse/README.md) · [Пресет 347](../SF7_Preset_347/SF7_Anny_S_347.json)
 
 [Сравнение четырёх расчётов](results.csv) · [Подол](hem.csv) · [Отклонения по фазам](effects_by_phase.csv)

@@ -8,17 +8,27 @@ import bpy
 import numpy as np
 
 args = sys.argv[sys.argv.index("--") + 1 :]
+studio = "--studio" in args
+if studio:
+    args.remove("--studio")
 test = args[0] == "test"
 root = Path(os.environ["CONTACT"]) / "tape" if test else Path(args[0])
 rig = np.load(Path(os.environ["DENSE"]) / "rig.npz")
 track = np.load("targets.npz")
 garment = np.load(root / "garment.npz")
 run = np.load(root / "trajectory.npz")
-ids = run["ids"]
+ids = None if studio else run["ids"]
 body = rig["vertices_cm"].astype("f") / 100
 sheet = garment["rest"]
 frames = run["x"]
-ref = track["p"]
+if studio:
+    ref = np.memmap("skin_mm.f32", "<f4", "r", shape=(437, 68558, 3))
+    np.testing.assert_array_equal(np.fromfile("triangles.u32", "<u4").reshape(-1, 3), rig["faces"])
+    assert len(frames) == len(ref) and int(garment["n"]) == 0
+    checks = np.full(len(ref), np.nan)
+    peaks = np.genfromtxt("preview.csv", delimiter=",", names=True)["chest_mm"]
+else:
+    ref = track["p"]
 index = track["index"]
 mat = track["m"]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -177,11 +187,26 @@ rect("Foot", -1.92, -1.08, 3.84, 0.15, dark)
 rect("Floor line", -1.86, -0.868, 1.54, 0.002, stroke, 2.4)
 label("SF7", -1.85, 1.01, 0.070, accent, True)
 label("Anny S     /     347", -1.64, 1.01, 0.053, white, True)
-label("Подвижные объёмы   +   свободная юбка", -0.194, 1.01, 0.054, white, True)
-label("VELLUM    /    60 Гц", 1.85, 1.01, 0.041, grey, False, "RIGHT")
+label(
+    "Движение из SF7 Studio    /    Юбка Vellum" if studio else "Подвижные объёмы   +   свободная юбка",
+    -0.194,
+    1.01,
+    0.054,
+    white,
+    True,
+)
+label(
+    "ИСХОДНИК    /    60 Гц" if studio else "VELLUM    /    60 Гц",
+    1.85,
+    1.01,
+    0.041,
+    grey,
+    False,
+    "RIGHT",
+)
 phase = label("", -1.85, -1, 0.055, white, True)
 number = label("", -0.334, -1, 0.044, grey, False, "RIGHT")
-label("Пояс 800 мм     /     520 связей     /     Без креплений к телу", -0.194, -1, 0.046, grey)
+info = label("Пояс 800 мм     /     520 связей     /     Без креплений к телу", -0.194, -1, 0.046, grey)
 label("× 2,15", 1.85, -1, 0.044, accent, True, "RIGHT")
 progress = rect("Playhead", -1.92, -1.08, 1, 0.009, accent)
 progress.data.vertices.foreach_set(
@@ -193,7 +218,7 @@ a = np.arange(len(sheet)) % 104
 pattern = np.c_[
     np.cos(2 * np.pi * a / 104), np.sin(2 * np.pi * a / 104), np.arange(len(sheet)) // 104 / 25
 ]
-for close, yaw, scale in [(False, 0.23, 1.0), (True, -0.90, 2.15)]:
+for close, yaw, scale in [(False, -0.33 if studio else 0.23, 1.0), (True, -0.90, 2.15)]:
     item = mesh("Anny", body, rig["faces"], surface("Suit", (0.078, 0.285, 0.39), close, False), body)
     skirt = mesh(
         "Skirt", sheet, garment["f"], surface("Fabric", (1.0, 0.296, 0.068), close, True), pattern
@@ -206,19 +231,48 @@ for close, yaw, scale in [(False, 0.23, 1.0), (True, -0.90, 2.15)]:
 
 def update(scene):
     k = scene.frame_current
-    p = body.copy() if test else ref[index[k]].copy()
     data = frames[-1 if test else k]
-    p[ids] = data[: len(ids)]
+    if studio:
+        p = ref[k] / np.float32(1000.0)
+    else:
+        p = body.copy() if test else ref[index[k]].copy()
+        p[ids] = data[: len(ids)]
     z = data[int(garment["n"]) :]
     for i, (person, fabric) in enumerate(objects):
         for obj, source in [(person, p), (fabric, z)]:
             obj.data.vertices.foreach_set("co", np.ascontiguousarray(source, "f").ravel())
             obj.data.update()
-            if i:
+            if studio and obj is person:
+                coordinates = np.empty_like(p)
+                obj.data.vertices.foreach_get("co", coordinates.ravel())
+                np.testing.assert_array_equal(coordinates, p)
+                checks[k] = np.max(np.abs(coordinates.astype(float) * 1000 - ref[k]))
+            if i and studio:
+                root = mat[k, 0]
+                yaw = -0.90 - np.arctan2(root[1, 0], root[0, 0])
+                obj.rotation_euler.z = yaw
+                x, y, z0 = root[:, 3] / 100
+                obj.location = (0.84 - 2.15 * (np.cos(yaw) * x - np.sin(yaw) * y), 0, -0.10 - 2.15 * z0)
+            elif i:
                 center = mat[k, 0, :, 3] / 100 if not test else np.zeros(3)
                 obj.location = (0.84 - 2.15 * 0.7833 * center[1], 0, -0.10 - 2.15 * center[2])
             else:
                 obj.location = (-1.09, 0, -0.046)
+    if studio:
+        phase.body = next(
+            title
+            for end, title in [
+                (121, "Стойка"),
+                (261, "Приседания"),
+                (367, "Развороты"),
+                (437, "Остановка"),
+            ]
+            if k < end
+        )
+        number.body = f"Кадр  {k:03}"
+        progress.scale.x = 3.84 * (k + 1) / len(ref)
+        info.body = f"В системе таза     /     Смещение груди до {peaks[k]:.1f} мм".replace(".", ",")
+        return
     phase.body = next(
         title
         for stop, title in [
@@ -236,7 +290,7 @@ def update(scene):
 
 
 bpy.app.handlers.frame_change_pre.append(update)
-s.frame_start, s.frame_end = 0, 556
+s.frame_start, s.frame_end = 0, len(frames) - 1 if not test else 556
 s.render.filepath = str(Path.cwd() / "frames") + "/"
 if test or len(args) > 1:
     for k in [120] if test else map(int, args[1:]):
@@ -245,3 +299,6 @@ if test or len(args) > 1:
         bpy.ops.render.render(write_still=True)
 else:
     bpy.ops.render.render(animation=True)
+    if studio:
+        assert np.isfinite(checks).all() and checks.max() < 0.0001
+        np.savetxt("vertices.csv", checks, header="max_coordinate_error_mm", comments="")

@@ -25,15 +25,13 @@ def colliders(trial, core):
     return node("merge", "combined_collision", inputs=[(core, 0), (pose, 0)])
 
 
-def dress(trial, parts, target, locked):
+def make_skirt(n):
     with np.load(REFERENCE / "garment.npz") as data:
         grip = data["grip"]
         f = data["f"]
         rest = data["rest"]
         start = data["path"][0]
     assert not grip.any() and len(rest) == 26 * 104
-    n = len(locked)
-    trial.fabric_start = n
     np.savez("garment.npz", grip=grip, f=f, rest=rest, n=n, start=start)
     params = json.loads((REFERENCE / "audit.json").read_text())["settings"]["garment"]
     hou.session.skirt = geometry(yup(rest), f, grip)
@@ -71,6 +69,13 @@ g.addAttrib(hou.attribType.Point,'trp_amp',0.)
 """,
         [(op, 0)],
     )
+    return opened, tape, start, grip
+
+
+def dress(trial, parts, target, locked):
+    n = len(locked)
+    trial.fabric_start = n
+    opened, tape, start, grip = make_skirt(n)
     points = node("merge", "body_and_skirt", inputs=[parts[0], (opened, 0)])
     merged = node("merge", "coupled_constraints", inputs=[parts[1], (tape, 0)])
     hou.session.merged = merged.geometry().freeze()

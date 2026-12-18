@@ -1,0 +1,6 @@
+clip,frames,peak_mm,drop_end_mm,contact_frames,cloth_self_frames,new_self_frames,core_frames
+standing,121,7.713117,-19.82011,0,0,0,0
+squats,140,66.982368,-30.858635,18,0,77,0
+turns,106,39.471111,-28.185727,0,0,3,0
+rest,70,18.374205,-26.607336,0,0,0,0
+all,437,66.982368,-26.607336,18,0,80,0
