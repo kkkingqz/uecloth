@@ -13,7 +13,7 @@ async function decode(){
   for(let i=0;i<s.length;i++)bytes[i]=s.charCodeAt(i);
   delete source.blobs[key];
   const raw=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const A=['weights','frames','mask'].includes(key)?Float32Array:['live','tri','innerTri','poses','tail'].includes(key)?Uint16Array:Int16Array;
+  const A=['start','highTri'].includes(key)?Uint32Array:['blend','weights','frames','mask'].includes(key)?Float32Array:['control','live','tri','innerTri','poses','tail'].includes(key)?Uint16Array:Int16Array;
   const a=D[key]=new A(raw);
   const stride=key==='pose'?N*3:key==='inner'?C*3:['knees','gated','natural','long'].includes(key)?D.live.length*3:0;
   if(stride)for(let i=stride;i<a.length;i++)a[i]+=a[i-stride];
@@ -95,4 +95,28 @@ function calculate(){
  const [h,v,n]=[[1,2,3],[2,3,1],[1,3,2]][cut];
  const normal=vec(n),origin=vec(0).map((x,i)=>x+normal[i]*Number($('offset').value));
  plane={origin,normal,h:vec(h),v:vec(v)};
+}
+
+// Evaluate the same exterior on the active and reference poses. The core stays on Reserve.
+const fineSkin=new Float32Array(source.nh*3),fineRef=new Float32Array(source.nh*3),fineHeat=new Float32Array(source.nh);
+let outer,baselineSkin,outerTri,outerHeat;
+function updateExterior(){
+ if(!$('dense').checked){
+  outer=skin;baselineSkin=ref;outerTri=D.tri;outerHeat=heat;return
+ }
+ outer=fineSkin;baselineSkin=fineRef;outerTri=D.highTri;outerHeat=fineHeat;
+ const {start,control,blend}=D;
+ for(let i=0;i<source.nh;i++){
+  let x=0,y=0,z=0,u=0,v=0,w=0,a=0;
+  for(let j=start[i];j<start[i+1];j++){
+   const t=blend[j],id=control[j],k=3*id;
+   x+=skin[k]*t;y+=skin[k+1]*t;z+=skin[k+2]*t;
+   u+=ref[k]*t;v+=ref[k+1]*t;w+=ref[k+2]*t;
+   a+=heat[id]*t
+  }
+  const k=i*3;
+  outer[k]=x;outer[k+1]=y;outer[k+2]=z;
+  baselineSkin[k]=u;baselineSkin[k+1]=v;baselineSkin[k+2]=w;
+  outerHeat[i]=a
+ }
 }

@@ -59,7 +59,7 @@ function chart(){
  $('chartLabel').textContent=labels[zone]+' · максимум смещения, мм · фон отмечает фазу затухания'
 }
 function paint(){
- calculate();drawBody(drawSection());chart();
+ calculate();updateExterior();drawBody(drawSection());chart();
  tabs('layers',layer);tabs('cuts',cut);pressed($('split'),split);pressed($('focus'),camera.focus);
  $('mm').textContent=$('offset').value+' мм';
  $('seek').value=f;
@@ -119,7 +119,7 @@ function views(){
   split=!split;if(split)$('skin').checked=$('showRef').checked=true;
   pan={...startPan};paint()
  };
- for(const id of ['plane','skin','core','showRef'])$(id).onchange=()=>{
+ for(const id of ['dense','plane','skin','core','showRef'])$(id).onchange=()=>{
   if(!$('skin').checked||!$('showRef').checked)split=false;
   paint()
  };

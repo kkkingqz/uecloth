@@ -67,7 +67,7 @@ details{margin-top:12px;padding:11px 16px}summary{cursor:pointer}details p{max-w
 <nav><button id="reset">Рекомендованные</button><button id="load">Загрузить</button><input hidden type="file" accept=".json,application/json" id="file"><button class="primary" id="save">Сохранить JSON ↓</button></nav></header>
 <div class="grid">
 <article>
-<div class="row"><h2>Модель</h2><button class="slim" id="fit">Всё тело</button></div>
+<div class="row"><h2>Модель</h2><label class="check" title="Плотная поверхность в 3D и на обоих срезах"><input id="dense" type="checkbox" checked>Сетка ×5</label><button class="slim" id="fit">Всё тело</button></div>
 <div class="tabs" id="layers"><button>Кожа</button><button>Ядро</button><button>Смещение</button></div>
 <div class="stage" id="bodyStage"><canvas id="body"></canvas><small id="orient"></small><div class="tabs"><button id="front">Спереди</button><button id="sideView">Сбоку</button><button id="backView">Сзади</button></div></div>
 <div class="row"><label class="check"><input type="checkbox" checked id="plane">Плоскость среза</label><button id="focus" class="slim">К области</button></div>
@@ -103,6 +103,7 @@ details{margin-top:12px;padding:11px 16px}summary{cursor:pointer}details p{max-w
 <div class="row"><small id="chartLabel"></small><small>Клавиши ← → · Пробел</small></div>
 </footer>
 <details><summary>Как пользоваться и что рассчитано в Vellum</summary>
+<p>«Сетка ×5» включает сглаженную кожу из 137 100 треугольников в 3D и на обоих срезах. Отключите её для сравнения с исходной сеткой. Ядро остаётся прежним. Движение, график и значения смещений опираются на исходные точки Vellum. Пересечения новой поверхности требуют отдельной проверки.</p>
 <p>Откройте нужную область или нажмите на её название в списке размахов. Плоскость движется вместе с костью. «Всё тело» в меню сечений задаёт общий срез. Кнопка «Пик в клипе» переводит на кадр с наибольшим смещением. Положение среза, масштаб и ориентация 3D-вида не меняют расчёт. Двойной щелчок возвращает исходный вид.</p>
 <p>На графике и в строке под сечением показано наибольшее смещение вершины в выбранной области относительно скелетной позы. Это значение для области целиком. Цвет «Смещение» меняется от синего при 0 мм через мятный к оранжевому при 40 мм и выше. Серо-синий контур — внутренний ограничитель.</p>
 <p>Основной вариант — проверенный кеш SF7 с совместной поправкой коленей и плавным ограничением рук. Инерция задаёт усиление на корпусе и тазе. Для разворота добавка к единице вчетверо меньше. Затухание действует после 100 мс остановки. Параметр рук в миллиметрах задаёт масштаб мягкого ограничения и ослабевает у локтя. Размах умножает отклонение от скелетной позы, включая провисание от веса. Коэффициенты общие для обеих сторон.</p>

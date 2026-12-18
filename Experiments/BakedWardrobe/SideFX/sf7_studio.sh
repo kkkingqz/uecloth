@@ -20,14 +20,14 @@ export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 export INERTIA="${INERTIA:-$base/2026-12-18_06-17-37Z_SF7_Anny_S_Free_Oscillation}"
 export JOINTS="${JOINTS:-$base/2026-12-18_07-11-51Z_SF7_Anny_S_Reversals_and_Joints}"
 anchors="${ANCHORS:-$base/2026-12-18_13-40-49Z_SF7_Interactive_Body_Sections}"
-if [[ $# -gt 1 || ( $# == 1 && $1 != --solve ) ]]; then
-    echo "usage: $0 [--solve]" >&2
+if [[ $# -gt 1 || ( $# == 1 && $1 != --solve && $1 != --surface ) ]]; then
+    echo "usage: $0 [--solve | --surface]" >&2
     exit 2
 fi
 out=$(trp_result_directory "$base" SF7_Anny_S_Body_Tuning)
 echo "$out"
 cd "$out"
-if [[ $# == 1 ]]; then
+if [[ ${1:-} == --solve ]]; then
     cmp "$d/hython-trp" "$HOME/bin/sidefx/hython-trp"
     mkdir icd
     printf '%s\n' libnvidia-opencl.so.1 >icd/nvidia.icd
@@ -43,4 +43,13 @@ sha256sum "$SF70/rig.npz" "$AC/S/Reserve.npz" "$PREV/series.npz" \
     "$JOINTS"/{knees,gated}/{trajectory,actual}.npz {natural,long}/{trajectory,actual}.npz >inputs.sha256
 "$py" "$d/BodyTuning/scene.py" >pack.log 2>&1
 sha256sum --quiet -c inputs.sha256
-sha256sum SF7_Studio.html >SHA256SUMS
+outputs=(SF7_Studio.html)
+if [[ ${1:-} == --surface ]]; then
+    sha256sum "$JOINTS/baked.npz" >>inputs.sha256
+    g++ -O3 -std=c++17 -shared -fopenmp -fPIC -I"$d/../../../Automation" -I"$d/../../GarmentRelease" \
+        "$d/RepeatedMotion/contacts_by_area.cpp" -o areas.so >compile.log 2>&1
+    "$py" "$d/BodyTuning/surface.py" >surface.log 2>&1
+    "$py" "$d/BodyTuning/audit_surface.py" >audit.log 2>&1
+    outputs+=(rig.npz surface.npz baked.npz surface_contacts.csv)
+fi
+sha256sum "${outputs[@]}" >SHA256SUMS

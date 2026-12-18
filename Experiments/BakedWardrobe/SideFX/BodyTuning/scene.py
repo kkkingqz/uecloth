@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from surface import refine
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parent / "RepeatedMotion"))
@@ -136,6 +137,12 @@ def build():
         blobs[key] = base64.b64encode(gzip.compress(a.tobytes(), compresslevel=4, mtime=0)).decode()
         print(key, a.shape, len(blobs[key]), flush=True)
 
+    (start, control, blend), mesh = refine(rig)
+    assert len(p[0]) < 65536
+    add("highTri", mesh["faces"], "u4")
+    add("start", start, "u4")
+    add("control", control, "u2")
+    add("blend", blend, "f4")
     add("tri", rig["faces"], "u2")
     add("innerTri", reserve["f"], "u2")
     add("poses", index, "u2")
@@ -159,7 +166,14 @@ def build():
         else:
             delta -= base
         add(name, delta, scale=20, temporal=True)
-    data = {"n": len(p[0]), "nc": len(c[0]), "steps": len(index), "names": groups, "blobs": blobs}
+    data = {
+        "nh": len(mesh["vertices_cm"]),
+        "n": len(p[0]),
+        "nc": len(c[0]),
+        "steps": len(index),
+        "names": groups,
+        "blobs": blobs,
+    }
     html = (here / "studio.html").read_text()
     for marker, file in [("/*MODEL*/", "model.js"), ("/*RENDER*/", "render.js"), ("/*APP*/", "app.js")]:
         html = html.replace(marker, (here / file).read_text())
