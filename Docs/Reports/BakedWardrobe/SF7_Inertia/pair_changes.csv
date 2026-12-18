@@ -1,0 +1,7 @@
+case,baseline,total,common,added,removed,frames_added
+pulse_5,0,0,0,0,0,0
+pulse_9,0,0,0,0,0,0
+pulse_11,0,0,0,0,0,0
+slow_9,891,894,870,24,21,13
+fast_2,780,790,771,19,9,7
+fast_9,780,809,756,53,24,9

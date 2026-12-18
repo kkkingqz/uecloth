@@ -45,13 +45,17 @@ input{accent-color:var(--mint);width:100%;margin:12px 0;cursor:pointer}
 <p id="help"></p>
 <div class="row"><span id="caption"></span><b id="metric"></b></div>
 <canvas id="chart"></canvas>
-<div class="row"><small>Грудь слева · среднее по области</small><small id="peak"></small></div>
+<div class="row"><small id="origin">Грудь слева · среднее по области</small>
+<select id="zone" aria-label="Область на графике" hidden>
+<option>Грудь слева</option><option>Живот</option><option>Ягодица слева</option><option>Бедро слева</option>
+</select><small id="peak"></small></div>
 </article>
 </section>
 <footer>
 <div class="row"><div class="row"><button id="play">▶ Пуск</button><select id="speed" aria-label="Скорость"><option value=".25">¼ скорости</option><option value=".5" selected>½ скорости</option><option value="1">В реальном времени</option></select></div>
 <span id="event"></span><output id="time"></output></div>
 <input id="frame" type="range" aria-label="Кадр" min="0" step="1">
+<small id="quality" hidden></small>
 </footer>
 <aside>В точках расчёта показаны данные Houdini. Между ними профиль и график интерполируются отдельно. Сохранённый JSON задаёт один опыт для повторного расчёта. Все опыты проведены без одежды.</aside>
 </main>
@@ -63,14 +67,29 @@ for(const d of tracks){
  const bytes=Uint8Array.from(atob(d.coords),s=>s.charCodeAt(0));
  d.q=new Int16Array(bytes.buffer);
 }
+const inertia=tracks[0].stop!==undefined;
+if(inertia){
+ document.title='SF7 · Свободные колебания';
+ if(tracks[0].samples.length>1){
+  const info=document.querySelector('aside');
+  info.textContent='Пунктир на графике показывает отклик при коэффициенте 1,00. '+info.textContent;
+ }
+ document.querySelector('h1').textContent='Свободные колебания';
+ el('origin').hidden=true;
+ el('zone').hidden=el('quality').hidden=false;
+ el('zone').onchange=()=>update();
+}
 const labels={
+ pulse:['Толчок на 16 мм','Усиление инерции','Подъём за 0,17 с. Единица сохраняет исходную инерцию. После остановки действует обычная гравитация.'],
+ slow:['Медленный присед','Усиление инерции','Присед за 0,90 с. Вертикальное ускорение таза меняет нагрузку на всё тело. Отметка на графике показывает остановку.'],
+ fast:['Быстрый присед','Усиление инерции','Присед за 0,30 с. Дополнительное ускорение ограничено до 30 м/с² в каждую сторону. Отметка показывает остановку.'],
  shoulder_transfer:['Подъём рук','Передача подъёма плеча','Карта с коротким переходом. При сильном подъёме сверху образуется складка. Передача скорости 0,98.'],
  ramp_transfer:['Подъём рук · длинный переход','Передача подъёма плеча','Передача плавнее уменьшается к ключице. Сравните верх профиля на той же фазе подъёма. Передача скорости 0,98.'],
  velocity_blend:['Толчок · скорость','Передача скорости','Всё тело поднимается на 16 мм. Демпфирование 0,20. После остановки амплитуда слабо зависит от передачи скорости.'],
  pin_damping:['Толчок · затухание','Демпфирование связей','Тот же подъём на 16 мм с выключенной передачей скорости. Положительное смещение направлено вверх.']
 };
-const values=tracks.map(d=>d.arms?d.samples.at(-1).value:d.samples[0].value);
-const frames=tracks.map(d=>d.arms?231:130);
+const values=tracks.map(d=>inertia?(d.samples.find(s=>s.value===9)??d.samples.at(-1)).value:d.arms?d.samples.at(-1).value:d.samples[0].value);
+const frames=tracks.map(d=>d.stop??(d.arms?231:130));
 let tab=0,timer=0;
 function canvas(id){
  const can=el(id), w=can.clientWidth,h=can.clientHeight,r=devicePixelRatio;
@@ -109,17 +128,33 @@ function section(d,k,a,b,u){
  }
  draw(0,0,0,'#f7be79'); draw(a+1,b+1,u,'#63e1c8');
 }
+function series(sample){
+ return inertia?sample.areas[el('zone').selectedIndex]:sample.line;
+}
 function plot(d,k,line){
  const [c,w,h]=canvas('chart'),x=i=>40+(w-54)*i/(d.count-1);
- const all=d.samples.flatMap(o=>o.line);
- let step=d.arms?10:2,lo=Math.floor(Math.min(...all)/step)*step,hi=Math.ceil(Math.max(...all)/step)*step;
+ const all=d.samples.flatMap(series);
+ const span=Math.max(...all)-Math.min(...all);
+ const step=inertia?([0.2,0.5,1,2,5,10,20,50,100].find(v=>span<=v*5)??200):(d.arms?10:2);
+ const lo=Math.floor(Math.min(...all)/step)*step,hi=Math.max(lo+step,Math.ceil(Math.max(...all)/step)*step);
  const y=v=>h-27-(h-45)*(v-lo)/(hi-lo);
  for(let i=lo;i<=hi;i+=step){
   path(c,i?'#28394c':'#506375',1,[[40,y(i)],[w-14,y(i)]]);
-  c.fillText(i,4,y(i)+4);
+  c.fillText(+i.toFixed(1),4,y(i)+4);
  }
- for(const i of !d.arms?[120,130,160,200]:[135,189,231,285,330]){
+ if(inertia){
+  const at=x(d.stop-d.first);
+  c.fillStyle='#63e1c80a';c.fillRect(at,7,w-14-at,h-32);
+  path(c,'#82a6cd',1,[[at,7],[at,h-25]]);
+  c.fillStyle='#adc0d2';
+ }
+ for(const i of inertia?[120,d.stop,d.stop+30,d.stop+70]:!d.arms?[120,130,160,200]:[135,189,231,285,330]){
   c.fillText(i,x(i-d.first)-12,h-4);
+ }
+ if(inertia&&d.samples.length>1){
+  c.setLineDash([4,4]);
+  path(c,'#c9ced9',1.5,series(d.samples[0]).map((v,i)=>[x(i),y(v)]));
+  c.setLineDash([]);
  }
  path(c,'#63e1c8',2.5,line.map((v,i)=>[x(i),y(v)]));
  path(c,'#f7be79',1,[[x(k),7],[x(k),h-25]]);
@@ -129,14 +164,25 @@ function update(){
  const d=tracks[tab],s=d.samples,v=values[tab]=+slider.value,k=+frame.value,f=frames[tab]=k+d.first;
  let b=s.findIndex(o=>o.value>=v),a=Math.max(0,b-1);
  const u=a===b?0:(v-s[a].value)/(s[b].value-s[a].value);
- const line=s[a].line.map((x,i)=>x+(s[b].line[i]-x)*u);
+ const low=series(s[a]),high=series(s[b]);
+ const line=low.map((x,i)=>x+(high[i]-x)*u);
+ if(inertia){
+  const actual=s.find(o=>o.value===v);
+  const alert=actual&&(actual.chest[k]||actual.issues[k]);
+  el('quality').style.color=alert?'#ffb095':'';
+  el('quality').textContent=actual?
+   (actual.chest[k]?'В груди есть пересечение или перегиб. ':alert?'Есть пересечение на теле. ':'В этом кадре пересечений не найдено. ')+
+   'Кадров с пересечениями за показанный отрезок — '+actual.issues.filter(Boolean).length+'.':
+   'Для промежуточного значения пересечения не проверены.';
+ }
  el('mode').textContent=s.some(o=>o.value===v)?'Расчёт Vellum':'Интерполяция';
  el('amount').textContent=fmt(v);
  el('event').textContent=!d.arms?(f<120?'Покой':f<130?'Подъём на 16 мм':'Свободный отклик'):
   (f<135?'Покой':f<189?'Подъём':f<=231?'Удержание':f<285?'Опускание':'Покой');
+ if(inertia)el('event').textContent=f<120?'Покой':f<d.stop?(d.key==='pulse'?'Подъём':'Присед'):'После остановки · '+Math.round((f-d.stop)*1000/60)+' мс';
  el('time').textContent='Кадр '+f+' / '+(d.first+d.count-1);
  el('metric').textContent=fmt(line[k])+' мм';
- el('peak').textContent=!d.arms?'Размах после остановки  '+fmt(Math.max(...line.slice(20))-Math.min(...line.slice(20)))+' мм':'Пик  '+fmt(Math.max(...line))+' мм';
+ el('peak').textContent=!d.arms?'Размах после остановки  '+fmt(Math.max(...line.slice((d.stop??130)-d.first))-Math.min(...line.slice((d.stop??130)-d.first)))+' мм':'Пик  '+fmt(Math.max(...line))+' мм';
  section(d,k,a,b,u);plot(d,k,line);
 }
 function stop(){clearInterval(timer);timer=0;el('play').textContent='▶ Пуск'}
@@ -148,7 +194,7 @@ function select(i){
  frame.max=d.count-1;frame.value=frames[i]-d.first;
  el('label').textContent=labels[d.key][1];
  el('help').textContent=labels[d.key][2];
- el('caption').textContent=d.arms?'Относительно анимации':'По вертикали от равновесия';
+ el('caption').textContent=inertia?'По локальной вертикали':d.arms?'Относительно анимации':'По вертикали от равновесия';
  const box=el('anchors');box.replaceChildren();
  for(const {value} of d.samples){
   const button=document.createElement('button');button.textContent=fmt(value);
@@ -164,10 +210,10 @@ el('play').onclick=()=>{
  timer=setInterval(()=>{at=(at+Number(el('speed').value))%(+frame.max+1);frame.value=Math.floor(at);update()},1000/60)
 };
 el('save').onclick=()=>{
- const config={[tracks[tab].key]:values[tab]};
+ const config=inertia?{action:tracks[tab].key,inertia_gain:values[tab]}:{[tracks[tab].key]:values[tab]};
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(config)],{type:'application/json'}));
- a.download='SF7_'+Object.keys(config)[0]+'_'+values[tab]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ a.download='SF7_'+(inertia?'inertia_'+config.action:Object.keys(config)[0])+'_'+values[tab]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 };
 tracks.forEach((d,i)=>{
  const btn=document.createElement('button');btn.textContent=labels[d.key][0];btn.onclick=()=>select(i);el('tabs').append(btn)

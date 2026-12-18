@@ -58,7 +58,7 @@ else
     mkdir icd
     printf '%s\n' libnvidia-opencl.so.1 >icd/nvidia.icd
     export OCL_ICD_VENDORS="$PWD/icd" HOUDINI_OCL_DEVICETYPE=GPU HOUDINI_OCL_DEVICENUMBER=0 HOUDINI_USE_HFS_OCL=0
-    (cd "$HOME/bin/sidefx/hfs22.0.508";set +u;source ./houdini_setup_bash -q;hgpuinfo -c) >gpu.log 2>&1
+    (cd "$HOME/bin/sidefx/hfs22.0.508";set +u;source ./houdini_setup_bash -q || exit 1;hgpuinfo -c) >gpu.log 2>&1
     grep -Eq 'OpenCL Type +GPU' gpu.log
     python3 "$a/batch.py" "${cases[@]}" >solver.log 2>&1
     unset OCL_ICD_VENDORS

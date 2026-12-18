@@ -18,6 +18,21 @@ def clip(key, runs):
         p, _, m = profile()
         first = 110
 
+    def rows():
+        for value, folder in runs:
+            points, q = read(folder, len(p))
+            world = weights(points)[:, 1] @ (q - p[:, points])
+            if arms:
+                trace = np.linalg.norm(world - world[135], axis=1)
+            else:
+                trace = world[:, 2] - world[-6:, 2].mean()
+            yield points, q, {"value": value, "line": trace[first:].round(4).tolist()}
+
+    return pack(key, arms, first, p, m, rows())
+
+
+def pack(key, arms, first, p, m, rows):
+    """Share one subset of indexed triangles between all samples of one pose track."""
     n = len(p)
     pivot = list(rig["labels"]).index("spine02")
     trans = m[first:, pivot]
@@ -33,14 +48,8 @@ def clip(key, runs):
     f = f.reshape(-1, 3)
     shapes = [local(p[first:, ids])]
     samples = []
-    for value, folder in runs:
-        points, q = read(folder, n)
-        world = weights(points)[:, 1] @ (q - p[:, points])
-        if arms:
-            trace = np.linalg.norm(world - world[135], axis=1)
-        else:
-            trace = world[:, 2] - world[-6:, 2].mean()
-        samples.append({"value": value, "line": trace[first:].round(4).tolist()})
+    for points, q, sample in rows:
+        samples.append(sample)
         skin = p[first:].copy()
         skin[:, points] = q[first:]
         shapes.append(local(skin[:, ids]))

@@ -176,6 +176,8 @@ for p in g.prims():
     if hasattr(fixture, "animate"):
         inputs, targets, fixed = fixture.animate(inputs, settings, ids, t, x, fixed)
     op = node("vellumsolver", "solve", settings, [*inputs, (core, 0)])
+    if hasattr(fixture, "configure_solver"):
+        fixture.configure_solver(op)
     print(counts, mass.sum(), k.max(), flush=True)
     path = []
     start = time.monotonic()
