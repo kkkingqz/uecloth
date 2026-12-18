@@ -47,6 +47,9 @@ class Test:
         )
         return code("rigid", "g.merge(hou.session.colliders)")
 
+    def garment(self):
+        return sheet("strip" if self.case in ("local", "capcheck", "cap", "single") else self.case)
+
     def animate(self, inputs, settings, ids, t, x, fixed):
         settings.update(veldamping=0.0)
         if not self.full:
@@ -65,7 +68,7 @@ class Test:
                 self.volume_scale,
                 self.volume_exp,
             )
-        path, rest, tri, grip = sheet("strip" if chamber else self.case)
+        path, rest, tri, grip = self.garment()
         hou.session.cover = geometry(yup(rest), tri, grip)
         cloth = constraints(
             code("rest_garment", "g.merge(hou.session.cover)"),
@@ -99,7 +102,7 @@ class Test:
             inspect_constraints(acquire(*inputs[1]))
         # Preserve lengths from rest. Position targets are kinematic only on gripped edges.
         targets = np.concatenate([np.broadcast_to(x, (len(path), *x.shape)), yup(path)], axis=1)
-        if self.case in BELTS:
+        if self.case in BELTS or getattr(self, "settled_start", False):
             # Start the free belt on a gravity-settled body. Keep all original skin rest constraints.
             with np.load("../strip_fast/trajectory.npz") as relaxed:
                 np.testing.assert_array_equal(relaxed["ids"], ids)

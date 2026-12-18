@@ -52,6 +52,23 @@ g.setPointFloatAttribValuesFromString('trp_region',hou.session.weights_trp)
         )
         parts[0] = (src, 0)
         force = field(self.mat, ids, scalar, self.action)
+        if hasattr(self, "inertia_weights"):
+            factor = np.zeros(len(x), "f")
+            factor[: len(ids)] = self.inertia_weights[ids]
+            hou.session.inertia_factor = factor.tobytes()
+            op = code(
+                "inertia_factor",
+                """
+g.addAttrib(hou.attribType.Point,"trp_amp",0.)
+g.setPointFloatAttribValuesFromString("trp_amp",hou.session.inertia_factor)
+""",
+                [parts[0]],
+            )
+            np.testing.assert_allclose(acquire(op).pointFloatAttribValues("trp_amp"), factor)
+            parts[0] = (op, 0)
+            force *= factor[None, : len(ids), None]
+            force /= np.maximum(1, np.linalg.norm(force, axis=2, keepdims=True) / 30)
+            np.save("inertia_factor.npy", factor)
         assert not force[:121].any() and not force[-71:].any()
         np.savez_compressed("drive.npz", acc=force.astype("f"), attrs=attrs)
         return parts, targets, locked
@@ -72,6 +89,15 @@ vector lo = (rootacc[i]+ex[i]*w.x+ey[i]*w.y)*w.z;
 vector hi = (rootacc[i+1]+ex[i+1]*w.x+ey[i+1]*w.y)*w.z;
 lo /= max(1.0,length(lo)/30.0);
 hi /= max(1.0,length(hi)/30.0);
+"""
+        if hasattr(self, "inertia_weights"):
+            body += """
+lo *= f@trp_amp;
+hi *= f@trp_amp;
+lo /= max(1.0,length(lo)/30.0);
+hi /= max(1.0,length(hi)/30.0);
+"""
+        body += """
 v@trp_drive = lerp(lo, hi, t-i);
 v@force += f@mass * v@trp_drive;
 """

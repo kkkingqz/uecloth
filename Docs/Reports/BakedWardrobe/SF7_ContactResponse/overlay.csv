@@ -1,0 +1,10 @@
+run,phase,frames,hits,peak,pairs
+pulse,before,67,0,0,0
+pulse,load,36,0,0,0
+pulse,release,66,0,0,0
+display/pulse,before,67,24,190,3413
+display/pulse,load,36,36,217,4433
+display/pulse,release,66,22,171,2328
+weighted,before,67,0,0,0
+weighted,load,36,0,0,0
+weighted,release,66,0,0,0

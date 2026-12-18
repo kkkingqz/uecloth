@@ -63,6 +63,8 @@ def run(case, fixture=None):
     sf.obj = hou.node("/obj").createNode("geo", "standing", run_init_scripts=False)
     rig = np.load(src / "rig.npz")
     ids, x, t, m = shell(rig if fixture is None else fixture.skin(rig))
+    if hasattr(fixture, "partition"):
+        x, t, m = fixture.partition(x, t, m)
     fixed = m == 0
     skin = geometry(x, t, fixed)
     skin.createPointGroup("moving").add([skin.point(int(i)) for i in np.flatnonzero(~fixed)])
@@ -143,7 +145,8 @@ for p in g.prims():
         inputs = [(vol, 0), (vol, 1)]
     cons = acquire(*inputs[1])
     counts = Counter(p.attribValue("type") for p in cons.prims())
-    assert counts["pin"] == sum(~fixed) and counts["pressure"] == int("vent" not in case)
+    assert counts["pin"] == sum(~fixed)
+    assert counts["pressure"] == getattr(fixture, "pressure_count", int("vent" not in case))
     stiffness = np.zeros(len(x))
     for p in cons.prims():
         if p.attribValue("type") == "pin":

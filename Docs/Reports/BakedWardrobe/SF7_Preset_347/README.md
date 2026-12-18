@@ -1,6 +1,6 @@
 # SF7 · Пересчёт настроек Anny S 347
 
-18 декабря 2026 · [Входной JSON](SF7_Anny_S_347.json) · [Стенд](../../../../Experiments/BakedWardrobe/SideFX/DenseCompression/README.md) · [Базовое сжатие](../SF7_Compression/README.md)
+18 декабря 2026 · [Входной JSON](SF7_Anny_S_347.json) · [Стенд](../../../../Experiments/BakedWardrobe/SideFX/DenseCompression/README.md) · [Базовое сжатие](../SF7_Compression/README.md) · [Инерция, локальное сжатие и свободная юбка](../SF7_ContactResponse/README.md)
 
 [Сводка движений](motion_summary.csv) · [Сжатие до обработки](solver.csv) · [Сжатие после обработки](display.csv)
 

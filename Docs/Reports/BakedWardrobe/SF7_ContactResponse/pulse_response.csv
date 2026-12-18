@@ -1,0 +1,3 @@
+run,skin_accel_peak,cloth_accel_peak,min_near_points,max_closest_mm,before_peak_mm,driven_peak_mm,driven_p95_mm,release_peak_mm,last_mm,new_self_peak,new_self_frames,core_peak,core_frames,contact_peak,contact_frames,cloth_self_peak,cloth_self_frames
+pulse,46.4861,16.4861,61,1.1716,0.0,76.2603,66.8881,31.3467,0.5027,0,0,0,0,0,0,0,0
+weighted,40.4861,16.4861,74,1.1187,0.0,52.1776,48.324,20.2803,0.321,0,0,0,0,0,0,0,0

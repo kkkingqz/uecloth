@@ -25,8 +25,9 @@ def surface(v, f, x0, z0):
     return out
 
 
-def sections(folder):
-    case = folder.name.split("_")[0]
+def sections(folder, case=None, *, released=False):
+    case = case or folder.name.split("_")[0]
+    released = released or case in ("cap", "single")
     belt = case in BELTS
     side = case == "front"
     x0, z0 = (0, 80) if belt else (90, 250)
@@ -38,7 +39,7 @@ def sections(folder):
         np.testing.assert_array_equal(ids, settled["ids"])
         free = settled["x"][120, : len(ids)].astype(float) * 1000
     global_rest = free
-    if case in ("cap", "single"):
+    if released:
         # Compare the local chamber against its own unloaded stance after recovery.
         free = y[END]
     p[ids] = free
@@ -175,14 +176,14 @@ def sections(folder):
     print(folder, {k: round(float(v), 2) if v != "" else "-" for k, v in loaded.items()}, flush=True)
     return dict(
         run=folder.name,
-        reference="released" if case in ("cap", "single") else "main120",
+        reference="released" if released else "main120",
         **loaded,
         hold_delta_mm=""
         if belt
         else loaded["center_mm"] - next(r["center_mm"] for r in rows if r["frame"] == FIT),
         from_start_mm=loaded["center_mm"] - rows[0]["center_mm"],
         last_cloth_z_mm=rows[-1]["cloth_z_mm"] - rows[-2]["cloth_z_mm"],
-        release_max_mm="" if belt or case in ("cap", "single") else rows[-1]["moved_max_mm"],
+        release_max_mm="" if belt or released else rows[-1]["moved_max_mm"],
         free_vs_global_mm=np.linalg.norm(free - global_rest, axis=1).max(),
         last_6_frames_mm=np.linalg.norm(y[END] - y[END - 6], axis=1).max(),
         skin_cloth_peak=pairs["contact"].max(),
