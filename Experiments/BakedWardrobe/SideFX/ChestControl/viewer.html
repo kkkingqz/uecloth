@@ -11,6 +11,10 @@ small,aside,p,span{color:var(--dim)}
 small,aside{font-size:14px}p{margin:6px 0 14px}
 b,output{color:var(--mint)}strong{color:var(--gold);font-weight:500}
 h1{font-size:clamp(23px,3vw,34px);font-weight:650;letter-spacing:-.04em;margin:3px 0 18px}
+details{padding:12px 0}summary{cursor:pointer;color:var(--mint)}
+#controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
+#controls label{display:flex;justify-content:space-between}
+#controls input{margin:0;width:64px;background:#172637;color:white;border:1px solid #395871}
 h2{font-size:18px;margin:0;font-weight:550}
 nav{justify-content:flex-start;margin-bottom:18px}
 button,select{background:#1d2c3c;color:inherit;border-radius:8px;padding:9px 15px;font:inherit;border:1px solid #35495d;cursor:pointer}
@@ -33,14 +37,14 @@ input{accent-color:var(--mint);width:100%;margin:12px 0;cursor:pointer}
 <h1>Движение мягких тканей</h1>
 <nav id="tabs"></nav>
 <section>
-<article><div class="row"><h2>Профиль грудной области</h2><small>Сетка 20 мм</small></div>
+<article><div class="row"><h2 id="sectionTitle">Профиль грудной области</h2><small>Сетка 20 мм</small></div>
 <canvas id="section"></canvas>
-<div class="row"><b>━ Кожа</b><strong>━ Без динамики</strong><small>Слева от центра на 80 мм</small></div>
+<div class="row"><b>━ Кожа</b><strong>━ Без динамики</strong><small id="sliceTitle">Слева от центра на 80 мм</small></div>
 </article>
 <article>
 <div class="row"><h2 id="label"></h2><output id="amount"></output></div>
 <input type="range" id="slider" aria-labelledby="label" min="0" step="0.01">
-<div class="row"><small>Точки расчёта</small><span id="mode"></span></div>
+<div class="row"><small id="sampleTitle">Точки расчёта</small><span id="mode"></span></div>
 <div id="anchors" class="row"></div>
 <p id="help"></p>
 <div class="row"><span id="caption"></span><b id="metric"></b></div>
@@ -57,6 +61,9 @@ input{accent-color:var(--mint);width:100%;margin:12px 0;cursor:pointer}
 <input id="frame" type="range" aria-label="Кадр" min="0" step="1">
 <small id="quality" hidden></small>
 </footer>
+<details id="next" hidden><summary>Коэффициенты для следующего расчёта</summary>
+<p>Изменения попадут в JSON. График и срез показывают уже рассчитанный вариант. Выбор другого варианта загрузит его коэффициенты.</p>
+<div id="controls"></div></details>
 <aside>В точках расчёта показаны данные Houdini. Между ними профиль и график интерполируются отдельно. Сохранённый JSON задаёт один опыт для повторного расчёта. Все опыты проведены без одежды.</aside>
 </main>
 <script>
@@ -79,7 +86,28 @@ if(inertia){
  el('zone').hidden=el('quality').hidden=false;
  el('zone').onchange=()=>update();
 }
+const regional=tracks[0].regional;
+const axisTitles={fast:'По локальной вертикали',side:'Вдоль смещения',turn:'По касательной'};
+const controls={chest:'Грудь',abdomen:'Живот',glute:'Ягодицы',flank:'Бока',back:'Спина',thigh:'Бёдра',calf:'Голени',upperarm:'Плечи',forearm:'Предплечья'};
+if(regional){
+ document.title='SF7 · Региональное усиление';
+ document.querySelector('h1').textContent='Инерция по областям тела';
+ for(const name of ['Грудь справа','Плечо слева','Предплечье слева','Голень слева','Спина'])el('zone').add(new Option(name));
+ el('slider').hidden=true;el('next').hidden=false;
+ el('sampleTitle').textContent='Где усиливаем движение';
+ document.querySelector('aside').textContent='Показаны расчёты Vellum на Anny S без одежды. В серии с несколькими вариантами пунктир показывает контроль без усиления. Меню под графиком меняет область измерения. Срез всегда проходит через грудную область.';
+}
+function regionSettings(sample){
+ el('controls').replaceChildren();
+ for(const [key,text] of Object.entries(controls)){
+  const input=document.createElement('input'),label=document.createElement('label');
+  Object.assign(input,{type:'number',min:1,max:11,step:0.01,required:true,value:sample.gain[key],name:key});
+  label.append(text,input);el('controls').append(label)
+ }
+}
 const labels={
+ side:['Боковой толчок','Коэффициент','Перемещение на 16 мм за 0,17 с. Срез сверху в системе координат корпуса. Передняя часть тела внизу.'],
+ turn:['Разворот на 180°','Коэффициент','Пол-оборота за 0,50 с. Срез поворачивается вместе с телом. На графике положительное направление совпадает с поворотом.'],
  pulse:['Толчок на 16 мм','Усиление инерции','Подъём за 0,17 с. Единица сохраняет исходную инерцию. После остановки действует обычная гравитация.'],
  slow:['Медленный присед','Усиление инерции','Присед за 0,90 с. Вертикальное ускорение таза меняет нагрузку на всё тело. Отметка на графике показывает остановку.'],
  fast:['Быстрый присед','Усиление инерции','Присед за 0,30 с. Дополнительное ускорение ограничено до 30 м/с² в каждую сторону. Отметка показывает остановку.'],
@@ -88,7 +116,8 @@ const labels={
  velocity_blend:['Толчок · скорость','Передача скорости','Всё тело поднимается на 16 мм. Демпфирование 0,20. После остановки амплитуда слабо зависит от передачи скорости.'],
  pin_damping:['Толчок · затухание','Демпфирование связей','Тот же подъём на 16 мм с выключенной передачей скорости. Положительное смещение направлено вверх.']
 };
-const values=tracks.map(d=>inertia?(d.samples.find(s=>s.value===9)??d.samples.at(-1)).value:d.arms?d.samples.at(-1).value:d.samples[0].value);
+if(regional)labels.fast=['Быстрый присед','Коэффициент','Спуск за 0,30 с. Добавочное ускорение направлено вертикально. Сравните корпус и таз с усилением на всём теле.'];
+const values=tracks.map(d=>regional?(d.samples.find(s=>s.selected)??d.samples.at(-1)).value:inertia?(d.samples.find(s=>s.value===9)??d.samples.at(-1)).value:d.arms?d.samples.at(-1).value:d.samples[0].value);
 const frames=tracks.map(d=>d.stop??(d.arms?231:130));
 let tab=0,timer=0;
 function canvas(id){
@@ -103,8 +132,9 @@ function path(c,color,width,pts){
  pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();
 }
 function section(d,k,a,b,u){
- const [c,w,h]=canvas('section'),s=Math.min(w/280,h/370),cx=w/2,cy=h/2;
- const X=y=>cx+(y+160)*s, Y=z=>cy-(z-240)*s;
+ const [c,w,h]=canvas('section'),s=d.horizontal?Math.min(w/410,h/350):Math.min(w/280,h/370),cx=w/2,cy=h/2;
+ const level=d.horizontal?255:80;
+ const X=y=>cx+(y+(d.horizontal?0:160))*s, Y=z=>cy-(z-(d.horizontal?-50:240))*s;
  for(let i=-20;i<=20;i++){
   path(c,'#243442',1,[[X(i*20),0],[X(i*20),h]]);
   path(c,'#243442',1,[[0,Y(i*20)],[w,Y(i*20)]]);
@@ -117,8 +147,8 @@ function section(d,k,a,b,u){
    let hits=[];
    for(let r=0;r<3;r++){
     let A=3*d.faces[l+r],B=3*d.faces[l+(r+1)%3];
-    if((q[A]<80)===(q[B]<80))continue;
-    let t=(80-q[A])/(q[B]-q[A]);
+    if((q[A]<level)===(q[B]<level))continue;
+    let t=(level-q[A])/(q[B]-q[A]);
     const hit=m=>q[A+m]+t*(q[B+m]-q[A+m]);
     hits.push([X(hit(1)),Y(hit(2))]);
    }
@@ -176,10 +206,11 @@ function update(){
    'Для промежуточного значения пересечения не проверены.';
  }
  el('mode').textContent=s.some(o=>o.value===v)?'Расчёт Vellum':'Интерполяция';
- el('amount').textContent=fmt(v);
+ el('amount').textContent=regional?(s[b].title==='Свои значения'?'JSON':fmt(Math.max(...Object.values(s[b].gain)))):fmt(v);
+ if(regional)for(const [i,btn] of Array.from(el('anchors').children).entries())btn.setAttribute('aria-pressed',i===b);
  el('event').textContent=!d.arms?(f<120?'Покой':f<130?'Подъём на 16 мм':'Свободный отклик'):
   (f<135?'Покой':f<189?'Подъём':f<=231?'Удержание':f<285?'Опускание':'Покой');
- if(inertia)el('event').textContent=f<120?'Покой':f<d.stop?(d.key==='pulse'?'Подъём':'Присед'):'После остановки · '+Math.round((f-d.stop)*1000/60)+' мс';
+ if(inertia)el('event').textContent=f<120?'Покой':f<d.stop?(d.key==='pulse'?'Подъём':d.key==='side'?'Смещение':d.key==='turn'?'Поворот':'Присед'):'После остановки · '+Math.round((f-d.stop)*1000/60)+' мс';
  el('time').textContent='Кадр '+f+' / '+(d.first+d.count-1);
  el('metric').textContent=fmt(line[k])+' мм';
  el('peak').textContent=!d.arms?'Размах после остановки  '+fmt(Math.max(...line.slice((d.stop??130)-d.first))-Math.min(...line.slice((d.stop??130)-d.first)))+' мм':'Пик  '+fmt(Math.max(...line))+' мм';
@@ -195,10 +226,16 @@ function select(i){
  el('label').textContent=labels[d.key][1];
  el('help').textContent=labels[d.key][2];
  el('caption').textContent=inertia?'По локальной вертикали':d.arms?'Относительно анимации':'По вертикали от равновесия';
+ if(regional){
+  el('caption').textContent=axisTitles[d.key];
+  el('sectionTitle').textContent=d.horizontal?'Поперечный срез':'Профиль грудной области';
+  el('sliceTitle').textContent=d.horizontal?'Высота 255 мм':'Слева от центра на 80 мм';
+  regionSettings(d.samples[values[i]]);
+ }
  const box=el('anchors');box.replaceChildren();
- for(const {value} of d.samples){
-  const button=document.createElement('button');button.textContent=fmt(value);
-  button.onclick=()=>{slider.value=value;update()};box.append(button);
+ for(const {value,title} of d.samples){
+  const button=document.createElement('button');button.textContent=title??fmt(value);
+  button.onclick=()=>{slider.value=value;if(regional)regionSettings(d.samples[value]);update()};box.append(button);
  }
  update();
 }
@@ -210,10 +247,15 @@ el('play').onclick=()=>{
  timer=setInterval(()=>{at=(at+Number(el('speed').value))%(+frame.max+1);frame.value=Math.floor(at);update()},1000/60)
 };
 el('save').onclick=()=>{
- const config=inertia?{action:tracks[tab].key,inertia_gain:values[tab]}:{[tracks[tab].key]:values[tab]};
+ const gain={};
+ if(regional)for(const input of el('controls').querySelectorAll('input')){
+  if(!input.checkValidity()){el('next').open=true;input.reportValidity();return}
+  gain[input.name]=input.valueAsNumber;
+ }
+ const config=regional?{action:tracks[tab].key,gain}:inertia?{action:tracks[tab].key,inertia_gain:values[tab]}:{[tracks[tab].key]:values[tab]};
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(config)],{type:'application/json'}));
- a.download='SF7_'+(inertia?'inertia_'+config.action:Object.keys(config)[0])+'_'+values[tab]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ a.download='SF7_'+(regional?'regional_'+config.action:inertia?'inertia_'+config.action:Object.keys(config)[0])+'_'+values[tab]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 };
 tracks.forEach((d,i)=>{
  const btn=document.createElement('button');btn.textContent=labels[d.key][0];btn.onclick=()=>select(i);el('tabs').append(btn)

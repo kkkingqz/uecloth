@@ -184,7 +184,10 @@ for p in g.prims():
     with open("progress.jsonl", "x") as stream:
         for frame in range(steps + 1):
             hou.setFrame(frame + 1)
-            y = np.frombuffer(acquire(op).pointFloatAttribValuesAsString("P"), "f").reshape(-1, 3)
+            geo = acquire(op)
+            if hasattr(fixture, "record"):
+                fixture.record(geo)
+            y = np.frombuffer(geo.pointFloatAttribValuesAsString("P"), "f").reshape(-1, 3)
             target = x if targets is None else targets[frame]
             if frame == 0:
                 np.testing.assert_allclose(y, target, atol=1e-7)

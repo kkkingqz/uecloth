@@ -45,8 +45,8 @@ def load(name):
     return p, c, m, ids, x, dz, expected
 
 
-def measure(name):
-    p, c, _, ids, x, dz, field = load(name)
+def measure(name, loader=load):
+    p, c, _, ids, x, dz, field = loader(name)
     stop = len(p) - 71
     free = dz[stop:]
     print(name, stop, free[:20, 0].round(2), flush=True)

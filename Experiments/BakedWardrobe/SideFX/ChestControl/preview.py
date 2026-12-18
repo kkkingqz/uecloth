@@ -31,18 +31,22 @@ def clip(key, runs):
     return pack(key, arms, first, p, m, rows())
 
 
-def pack(key, arms, first, p, m, rows):
+def pack(key, arms, first, p, m, rows, horizontal=False):
     """Share one subset of indexed triangles between all samples of one pose track."""
     n = len(p)
     pivot = list(rig["labels"]).index("spine02")
     trans = m[first:, pivot]
 
     def local(q):
-        return np.einsum("tnj,tjk->tnk", q - trans[:, None, :, 3] * 10, trans[:, :, :3])
+        coords = np.einsum("tnj,tjk->tnk", q - trans[:, None, :, 3] * 10, trans[:, :, :3])
+
+        return coords[:, :, [2, 0, 1]] if horizontal else coords
 
     f = rig["faces"]
     x, y, z = rig["vertices_cm"].T * 10
     mask = (x > 0) & (x < 180) & (z > 10) & (z < 455) & (y < 0)
+    if horizontal:
+        mask = (z > 135) & (z < 370) & (abs(x) < 205)
     f = f[mask[f].any(1)]
     ids, f = np.unique(f, return_inverse=True)
     f = f.reshape(-1, 3)
@@ -57,7 +61,8 @@ def pack(key, arms, first, p, m, rows):
     stack = np.array(shapes)
     lo = stack[:, :, :, 0].min((0, 1))
     hi = stack[:, :, :, 0].max((0, 1))
-    keep = (lo[f].min(1) < 80.1) & (hi[f].max(1) > 79.9)
+    level = 255 if horizontal else 80
+    keep = (lo[f].min(1) < level + 0.1) & (hi[f].max(1) > level - 0.1)
     used, faces = np.unique(f[keep], return_inverse=True)
     packed = np.rint(stack[:, :, used] * 10).astype("<i2")
     print(first, n, len(used), packed.shape, packed.min((0, 1, 2)), packed.max((0, 1, 2)))

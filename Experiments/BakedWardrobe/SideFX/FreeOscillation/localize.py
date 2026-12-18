@@ -11,13 +11,13 @@ from metrics import load, rig, table
 from diagnose import ptr
 
 
-def locate(name):
+def locate(name, loader=load):
     with open(name + ".csv") as stream:
         counts = np.array([int(r["added_self"]) for r in csv.DictReader(stream)])
     indices = np.flatnonzero(counts)
     if not len(indices):
         return []
-    p, _, _, ids, x, _, _ = load(name)
+    p, _, _, ids, x, _, _ = loader(name)
     f = np.ascontiguousarray(rig["faces"], "i")
     lib = ct.CDLL("./contact.so")
     out = []

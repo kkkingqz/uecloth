@@ -1,0 +1,10 @@
+case,total,shared,added,removed,arm,arm_frames
+fast_base,780,780,0,0,0,0
+fast_global,809,756,53,24,19,5
+fast_all,812,763,49,17,20,5
+fast_body,786,771,15,9,0,0
+side_base,0,0,0,0,0,0
+side_chest,0,0,0,0,0,0
+side_body,0,0,0,0,0,0
+turn_base,530,530,0,0,530,24
+turn_body,656,267,389,263,656,20
