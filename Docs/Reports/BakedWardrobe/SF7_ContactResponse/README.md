@@ -1,6 +1,6 @@
 # SF7 · Инерция, локальное сжатие и удержание свободной юбки
 
-18 декабря 2026 · [Стенд](../../../../Experiments/BakedWardrobe/SideFX/ContactResponse/README.md) · [Контроль 347](../SF7_Preset_347/README.md) · [Настройки владельца](../SF7_Preset_347/SF7_Anny_S_347.json)
+18 декабря 2026 · [Стенд](../../../../Experiments/BakedWardrobe/SideFX/ContactResponse/README.md) · [Контроль 347](../SF7_Preset_347/README.md) · [Настройки владельца](../SF7_Preset_347/SF7_Anny_S_347.json) · [Движение камер и юбки](../SF7_MovingChambers/README.md)
 
 Полная Anny S, 137 100 треугольников кожи. Houdini 22.0.508, Vellum, OpenCL на RTX 3060, 60 Гц, три подшага и 45 итераций. Взяты физические настройки пересчёта 347. Три серии отвечают на разные вопросы. Сочетание камер, анимации скелета и свободной одежды в одном расчёте пока не проверялось.
 

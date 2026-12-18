@@ -73,9 +73,12 @@ class Motion:
         return node("merge", "colliders", inputs=[(base, 0), (obj, 0)])
 
     def animate(self, inputs, settings, ids, t, x, fixed):
-        targets = yup(self.p[:, ids])
-        caps = [targets[:, t[t[:, 2] == i, 0]].mean(1) for i in range(len(ids), len(x))]
-        targets = np.concatenate([targets, np.stack(caps, axis=1)], axis=1)
+        if hasattr(self, "shell_targets"):
+            targets = self.shell_targets(ids)
+        else:
+            targets = yup(self.p[:, ids])
+            caps = [targets[:, t[t[:, 2] == i, 0]].mean(1) for i in range(len(ids), len(x))]
+            targets = np.concatenate([targets, np.stack(caps, axis=1)], axis=1)
         np.testing.assert_allclose(targets[0], x, atol=1.0e-7)
         if self.variant == "carry":
             from reference import frames
