@@ -59,9 +59,17 @@ class Moving(Dense):
         if self.name == "combined":
             self.inertia_weights[ids] *= self.ramp[: len(ids)]
         skin = yup(self.p[:, ids])
-        caps = [
-            skin[:, self.original[self.original[:, 2] == i, 0]].mean(1) for i in range(len(ids), self.n)
-        ]
+        caps = []
+        for i in range(len(ids), self.n):
+            ring = skin[:, self.original[self.original[:, 2] == i, 0]]
+            center = ring.mean(1)
+            # On taller rigs, float32 summation can disagree with the rest cap.
+            # Keep prior captures stable if the initial center already agrees.
+            if hasattr(self, "rest_shell") and not np.allclose(
+                center[0], self.rest_shell[i], atol=1e-7, rtol=1e-7
+            ):
+                center = ring.mean(1, dtype=np.float64).astype(skin.dtype)
+            caps.append(center)
         base = np.concatenate([skin, np.stack(caps, axis=1)], axis=1)
         self.expected = np.count_nonzero(region_map(gains(self.action, "body"))[ids])
         if self.pressure_count == 1:

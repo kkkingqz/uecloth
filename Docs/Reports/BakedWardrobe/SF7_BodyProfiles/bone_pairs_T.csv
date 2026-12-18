@@ -1,0 +1,16 @@
+body,first,second,pairs,frames,peak
+T,lowerarm02.L,lowerarm02.L,3351,92,151
+T,lowerarm02.L,wrist.L,1734,53,161
+T,lowerarm02.R,lowerarm02.R,839,73,51
+T,upperarm02.R,lowerarm01.R,440,21,41
+T,lowerarm02.R,wrist.R,355,32,48
+T,upperarm01.R,upperarm01.R,85,10,14
+T,lowerarm01.R,lowerarm01.R,60,20,8
+T,wrist.R,wrist.R,57,25,6
+T,upperarm02.R,upperarm02.R,52,9,11
+T,spine01,spine01,51,7,10
+T,lowerarm01.L,lowerarm02.L,36,10,9
+T,wrist.L,wrist.L,28,17,2
+T,foot.L,foot.L,25,11,11
+T,lowerleg02.L,foot.L,13,11,3
+T,lowerarm01.L,wrist.L,6,6,1

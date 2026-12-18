@@ -112,6 +112,19 @@ def run(case, fixture=None):
     )
     mass = np.asarray(acquire(pin).pointFloatAttribValues("mass"))
     assert np.all(mass[fixed] == 0) and np.all(mass[~fixed] > 0)
+    pin_geometry = pin
+    if "mass_scale" in rig:
+        # Scale the point masses before pressure and compute the support from the same masses.
+        factors = np.ones(len(mass))
+        factors[: len(ids)] = rig["mass_scale"][ids]
+        assert np.isfinite(factors).all() and np.all(factors > 0)
+        mass = (mass * factors).astype("f").astype(float)
+        hou.session.regional_mass = mass.astype("f").tobytes()
+        pin_geometry = code(
+            "regional_mass",
+            'g.setPointFloatAttribValuesFromString("mass",hou.session.regional_mass)',
+            [(pin, 0)],
+        )
     scale = 0.025 if case.startswith("strong") else 0.012
     if getattr(fixture, "variant", None) == "panel":
         scale = 0.012
@@ -128,7 +141,7 @@ for p in g.prims():
 """,
         [(pin, 1)],
     )
-    inputs = [(pin, 0), (mapped, 0)]
+    inputs = [(pin_geometry, 0), (mapped, 0)]
     if "vent" not in case:
         vol = node(
             "vellumconstraints",
@@ -143,6 +156,8 @@ for p in g.prims():
             inputs,
         )
         inputs = [(vol, 0), (vol, 1)]
+    if "mass_scale" in rig:
+        np.testing.assert_array_equal(acquire(*inputs[0]).pointFloatAttribValues("mass"), mass)
     cons = acquire(*inputs[1])
     counts = Counter(p.attribValue("type") for p in cons.prims())
     assert counts["pin"] == sum(~fixed)
@@ -183,6 +198,7 @@ for p in g.prims():
     if hasattr(fixture, "configure_solver"):
         fixture.configure_solver(op)
     print(counts, mass.sum(), k.max(), flush=True)
+    high_mobility = m > (0.9 * m.max() if "mass_scale" in rig else 0.9)
     path = []
     start = time.monotonic()
     with open("progress.jsonl", "x") as stream:
@@ -202,7 +218,7 @@ for p in g.prims():
                 json.dumps(
                     {
                         "frame": frame,
-                        "down_mm": float(-delta[m > 0.9, 1].mean()),
+                        "down_mm": float(-delta[high_mobility, 1].mean()),
                         "max_mm": float(np.linalg.norm(delta, axis=1).max()),
                         "locked_mm": float(err * 1000),
                     }

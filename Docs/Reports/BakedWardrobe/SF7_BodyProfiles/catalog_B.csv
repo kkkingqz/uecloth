@@ -1,0 +1,12 @@
+clip,frames,core_frames,core_self_frames,reference_peak
+stand,61,0,0,714
+walk,241,0,0,714
+wide_step,181,0,0,714
+bend,181,0,0,714
+turn,181,0,0,714
+arms_up,181,0,0,714
+elbow,181,0,0,810
+leg_out,181,0,0,714
+squat,181,0,0,762
+sit,181,0,0,1108
+bend_arms,181,0,0,714

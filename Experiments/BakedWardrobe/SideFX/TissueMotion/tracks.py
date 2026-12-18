@@ -1,4 +1,4 @@
-"""Anny S. Cache skinned targets and Reserve once. Z up in metres."""
+"""Anny. Cache skinned targets and Reserve once. Z up in metres."""
 
 import os
 import sys
@@ -9,9 +9,14 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from motions import Z, rotation, skinner
 
-src = Path(os.environ["P0"]) / "S"
 rig = dict(np.load(Path(os.environ["SF70"]) / "rig.npz"))
-reserve = dict(np.load(Path(os.environ["AC"]) / "S/Reserve.npz"))
+# The untagged historical rigs were all built from S.
+body_id = str(rig.get("body_id", "S"))
+if body_id not in ("S", "B", "T"):
+    raise ValueError(body_id)
+src = Path(os.environ["P0"]) / body_id
+reserve = dict(np.load(Path(os.environ["AC"]) / body_id / "Reserve.npz"))
+np.testing.assert_array_equal(rig["labels"], reserve["labels"])
 
 
 def clip(name):
