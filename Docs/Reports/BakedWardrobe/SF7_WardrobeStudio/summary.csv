@@ -1,0 +1,7 @@
+body,item,frames,pattern_sha256,skin_error_mm,cloth_error_mm,contact_frames,contact_pairs,cloth_self_frames,cloth_self_pairs,skin_core_frames,skin_core_pairs,skin_self_added_frames,skin_self_added_pairs,uv_frames,uv_peak_faces
+S,tee,271,17bdb4c9f15e1b254ce61c7f1dcecd388d754720da3553e77e33b32008b61a6a,0.05,0.025,0,0,0,0,0,0,24,52,270,317
+S,skirt,437,fd9fda824ab70435cd4c257349fc1cb3b02ca5c126801c4e71b8cc0bc73438ee,0.04999,0.025,0,0,0,0,0,0,111,1966,,
+B,tee,271,17bdb4c9f15e1b254ce61c7f1dcecd388d754720da3553e77e33b32008b61a6a,0.05,0.025,0,0,0,0,0,0,31,166,270,110
+B,skirt,437,fd9fda824ab70435cd4c257349fc1cb3b02ca5c126801c4e71b8cc0bc73438ee,0.05001,0.025,124,2164,0,0,0,0,137,5540,,
+T,tee,271,17bdb4c9f15e1b254ce61c7f1dcecd388d754720da3553e77e33b32008b61a6a,0.05002,0.025,0,0,0,0,0,0,14,46,270,411
+T,skirt,437,fd9fda824ab70435cd4c257349fc1cb3b02ca5c126801c4e71b8cc0bc73438ee,0.05,0.025,0,0,0,0,16,643,159,18049,,

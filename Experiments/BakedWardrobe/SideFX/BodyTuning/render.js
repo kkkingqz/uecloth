@@ -34,6 +34,7 @@ function drawSection(){
  const [c,w,h]=canvas('section'),count=split?2:1,W=w/count;
  const bounds=[440,420,460,420,470,300,240,230,150,300,cut===0?1150:1850];
  const s=Math.min(W,h)*pan.zoom/bounds[zone],step=[1,2,5,10,20,25,50,100,200,500,1000,2000].find(v=>v*s>=19)??5000;
+ const garment=D.cloth&&$('showCloth').checked?cutsOf(wardrobe.vertices(),D.clothTri):null;
  const actual=cutsOf(outer,outerTri),baseline=cutsOf(baselineSkin,outerTri),inner=cutsOf(core,D.innerTri);
  for(let j=0;j<count;j++){
   const cx=W/2+pan.x,cy=h/2+pan.y;
@@ -54,6 +55,7 @@ function drawSection(){
   if($('core').checked)draw(split&&!j?cutsOf(refCore,D.innerTri):inner,blue,1.7);
   if((split&&!j)||(!split&&$('showRef').checked))draw(baseline,amber,1.8);
   if((!split||j)&&$('skin').checked)draw(actual,mint,2.15);
+  if(garment&&(!split||j))draw(garment,'#fa8abd',2.6);
   c.textAlign='center';
   if(split){
    c.fillStyle=j?mint:amber;c.fillText(j?'Текущая':$('ref').selectedOptions[0].textContent,W/2,h-12);
@@ -68,13 +70,16 @@ function drawSection(){
 // Depth-buffered orthographic scan. The standalone viewer also runs with WebGL disabled.
 const raster=document.createElement('canvas'),rc=raster.getContext('2d'),projected=new Float32Array(3*source.nh);
 let pic,depth;
-function surface(c,w,h,p,tri,project){
+function surface(c,w,h,p,tri,project,cloth=false){
  const d=Math.min(1.5,Math.max(1,devicePixelRatio)),W=Math.round(w*d),H=Math.round(h*d);
  if(!pic||W!==raster.width||H!==raster.height){
   raster.width=W;raster.height=H;pic=rc.createImageData(W,H);depth=new Float32Array(W*H)
  }
- depth.fill(-Infinity);const data=pic.data;data.fill(0);
+ const data=pic.data;
+ if(!cloth){depth.fill(-Infinity);data.fill(0)}
  const V=projected;
+ const violations=cloth&&wardrobe.violations;
+ const strain=cloth&&wardrobe.strain;
  for(let i=0;i<p.length;i+=3){
   const q=project(p[i],p[i+1],p[i+2]);V[i]=q[0]*d;V[i+1]=q[1]*d;V[i+2]=q[2]*d
  }
@@ -89,8 +94,17 @@ function surface(c,w,h,p,tri,project){
   const dot=(-.38*nx-.57*ny+.72)/Math.sqrt(1+nx*nx+ny*ny);
   const light=.32+.64*Math.max(0,dot)+.04*Math.min(1,(nx*nx+ny*ny)/12);
   let R=151,G=195,B=210;
-  if(layer===1){R=135;G=157;B=243}
-  if(layer===2){
+  if(cloth){
+   R=247;G=121;B=171;
+   if(violations){
+    const bad=D.overUV[(f*tri.length+i)/3];
+    R=bad?255:113;G=bad?61:168;B=bad?55:194;
+   }else if(strain){
+    const hot=clamp(strain[i/3]*4,0,1);
+    R=66+189*hot;G=205-131*hot;B=202-122*hot;
+   }
+  }else if(layer===1){R=135;G=157;B=243}
+  else if(layer===2){
    const amount=Math.min(2,(outerHeat[tri[i]]+outerHeat[tri[i+1]]+outerHeat[tri[i+2]])/60);
    R=amount<1?72:72+184*(amount-1);G=amount<1?119+129*amount:248-127*(amount-1);B=amount<1?210:210-146*(amount-1)
   }
@@ -106,6 +120,9 @@ function surface(c,w,h,p,tri,project){
    }
   }
  }
+ if(!cloth&&D.cloth&&$('showCloth').checked&&layer!==1){
+  surface(c,w,h,wardrobe.vertices(),D.clothTri,project,true);return
+ }
  rc.putImageData(pic,0,0);c.drawImage(raster,0,0,w,h)
 }
 function drawBody(section){
@@ -117,7 +134,8 @@ function drawBody(section){
   const ix=((20)*F+f)*12;
   my=D.frames[ix+1]-75*D.frames[ix+4]+10*D.frames[ix+7];mx=D.frames[ix]-75*D.frames[ix+3]+10*D.frames[ix+6];
  }
- const size=camera.focus?[640,630,650,550,700,660,620,520,330,580,1770][zone]:1820;
+ if(source.wardrobe&&!camera.focus)mz=wardrobe.cameraZ;
+ const size=source.wardrobe&&!camera.focus?wardrobe.cameraSize:camera.focus?[640,630,650,550,700,660,620,520,330,580,1770][zone]:1820;
  const s=Math.min(w*1.42,h)/size*camera.zoom;
  function project(X,Y,Z){
   const x=X-mx,y=Y-my,z=Z-mz,u=ca*x+sa*y,v=sa*x-ca*y;

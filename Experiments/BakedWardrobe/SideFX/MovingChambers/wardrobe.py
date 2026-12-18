@@ -31,6 +31,9 @@ def make_skirt(n):
         f = data["f"]
         rest = data["rest"]
         start = data["path"][0]
+    if str(rig.get("body_id", "S")) in ("B", "T"):
+        start = np.load("../opened_skirt.npy")
+        assert start.shape == rest.shape and np.isfinite(start).all()
     assert not grip.any() and len(rest) == 26 * 104
     np.savez("garment.npz", grip=grip, f=f, rest=rest, n=n, start=start)
     params = json.loads((REFERENCE / "audit.json").read_text())["settings"]["garment"]

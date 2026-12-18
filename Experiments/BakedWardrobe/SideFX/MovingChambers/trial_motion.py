@@ -43,6 +43,7 @@ class Moving(Dense):
 
     def partition(self, x, t, m):
         self.original = t.copy()
+        self.rest_shell = x
         self.n = len(x)
         parts = split(x, t, m, self.pressure_count == 3)
         if self.name == "combined":

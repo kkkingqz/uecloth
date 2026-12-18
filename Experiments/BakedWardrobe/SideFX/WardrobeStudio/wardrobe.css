@@ -1,0 +1,29 @@
+#wardrobe,.pick{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+#wardrobe{margin:10px 0;background:#101c27;border:1px solid var(--edge);padding:10px 14px;border-radius:12px;gap:12px 26px}
+#recipe{margin-left:auto;display:grid;text-align:right}
+#product{font-size:13px}
+#garments button[aria-pressed=true]:not([data-item=free]){border-color:#b9638a;color:#ffbcda;background:#422738}
+#fabricPanel{display:grid;gap:8px}
+#fabricFacts{display:grid;grid-template-columns:auto auto;gap:4px 10px}
+#fabricFacts output{font-variant-numeric:tabular-nums;text-align:right}
+#fabricFacts span{color:var(--sub)}
+#clothKey{color:#fa8abd}
+#strainKey{background:linear-gradient(to right,#42cdca,#ff4a50);height:5px;border-radius:10px;margin-top:5px}
+#fabricPanel label{cursor:pointer}
+#physical{font-size:12px;color:var(--sub)}
+#wardrobe button:disabled{opacity:.4}
+#settings{justify-content:flex-start}
+#mode{font-weight:600}
+#wardrobe+.grid article{overflow:hidden}
+#bodyStage{min-height:350px}
+@media(min-width:1121px) and (max-height:1150px){
+ #wardrobe{margin:6px 0;padding:6px 10px;gap:7px 18px}
+ #wardrobe .tabs button{padding:5px 8px}
+ #fabricPanel{gap:5px}
+ #bodyStage{min-height:clamp(255px,calc(100vh - 505px),550px)}
+}
+@media(max-width:1220px){#recipe{margin:0;text-align:left;display:flex;align-items:center;flex-wrap:wrap;gap:8px}#wardrobe{gap:7px 18px}}
+@media(max-width:740px){#wardrobe{display:grid}#wardrobe .tabs{flex-wrap:wrap}#wardrobe .pick{display:grid;gap:4px}#wardrobe button{padding:7px 5px}#recipe{display:grid}#bodyStage{min-height:380px}}
+#angles{gap:4px;flex-wrap:wrap}
+#angles button{font-size:12px;padding:5px 6px}
+@media(min-width:1121px) and (max-width:1340px){#angles button{font-size:11px;padding:5px 3px}}

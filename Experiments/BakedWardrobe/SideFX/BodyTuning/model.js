@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id),clamp=(x,l,h)=>Math.max(l,Math.min(h,x)),num=(v,d=1)=>v.toFixed(d).replace('.',',');
-const D={},N=source.n,C=source.nc,F=source.steps;
+const D={},N=source.n,C=source.nc;
+let F=source.steps;
 const labels=['Грудь','Живот','Ягодицы','Бока','Спина','Бёдра','Голени','Плечи','Предплечья','Колени','Всё тело'];
 const best={gain:9,tail:.06,knee:true,cap:true,limit:6,amp:Array(9).fill(1)};
 if(source.material)Object.assign(best,{stretch:100,mobility:100,volume:100});
@@ -47,7 +48,11 @@ function eligible(){
   const x=D.pose[k]/20,y=D.pose[k+1]/20,z=D.pose[k+2]/20;
   if(zone===10){selected.push(i);continue}
   if(![1,4].includes(zone)&&x*sign<0)continue;
-  if(zone===9?Math.hypot(x-130*sign,y+46,z+350)<140:D.weights[i*9+zone]>.35)selected.push(i)
+  if(zone===9){
+   const offset=(18+side)*F*12;
+   if(Math.hypot(x-(source.wardrobe?D.frames[offset]+35*sign:130*sign),
+      y-(source.wardrobe?D.frames[offset+1]:-46),z-(source.wardrobe?D.frames[offset+2]:-350))<140)selected.push(i)
+  }else if(D.weights[i*9+zone]>.35)selected.push(i)
  }
 }
 // Additive differences between measured trajectories. The post-bake controls are applied last.
@@ -58,13 +63,16 @@ function residual(t,c,s,out,subset=null){
  const count=subset?subset.length:L;
  for(let j=0;j<count;j++){
   const i=subset?subset[j]:j,k=offset+i*3,w=s[i]*.05;
-  let x=w*(D.knees[k]+A*D.natural[k]+B*D.long[k]+H*D.gated[k]),
-      y=w*(D.knees[k+1]+A*D.natural[k+1]+B*D.long[k+1]+H*D.gated[k+1]),
-      z=w*(D.knees[k+2]+A*D.natural[k+2]+B*D.long[k+2]+H*D.gated[k+2]);
-  if(S||M||P){
-   x+=w*(S*D.stiff[k]+M*D.firm[k]+P*D.compress[k]);
-   y+=w*(S*D.stiff[k+1]+M*D.firm[k+1]+P*D.compress[k+1]);
-   z+=w*(S*D.stiff[k+2]+M*D.firm[k+2]+P*D.compress[k+2])
+  let x=w*D.knees[k],y=w*D.knees[k+1],z=w*D.knees[k+2];
+  if(D.natural){
+   x=w*(D.knees[k]+A*D.natural[k]+B*D.long[k]+H*D.gated[k]);
+   y=w*(D.knees[k+1]+A*D.natural[k+1]+B*D.long[k+1]+H*D.gated[k+1]);
+   z=w*(D.knees[k+2]+A*D.natural[k+2]+B*D.long[k+2]+H*D.gated[k+2]);
+   if(S||M||P){
+    x+=w*(S*D.stiff[k]+M*D.firm[k]+P*D.compress[k]);
+    y+=w*(S*D.stiff[k+1]+M*D.firm[k+1]+P*D.compress[k+1]);
+    z+=w*(S*D.stiff[k+2]+M*D.firm[k+2]+P*D.compress[k+2])
+   }
   }
   const d=x*x+y*y+z*z;
   const a=c.cap&&D.mask[i]?1+D.mask[i]*(1/Math.sqrt(1+d/(c.limit*c.limit))-1):1;
@@ -87,6 +95,7 @@ function positions(t,c,out,baseOnly=false){
  if(!baseOnly)residual(t,c,c===cfg?factor:scales(c),out);
 }
 function status(c){
+ if(source.wardrobe&&!D.natural)return wardrobe.status(c);
  if(source.material)return materialStatus(c);
  const base=c.amp.every(a=>a===1),known=presets.slice(0,4).some(p=>p.gain===c.gain&&p.tail===c.tail&&p.knee===c.knee);
  if(c.amp.every(a=>a===0))return ['Скелетная поза','Динамические отклонения отключены.',false];
@@ -115,7 +124,8 @@ function recalc(dragging){
 function calculate(){
  positions(f,cfg,skin);
  const choice=$('ref').selectedIndex;
- positions(f,[cfg,presets[1],best,snap??best][choice],ref,choice===0);
+ const base=source.wardrobe&&!D.natural?wardrobe.measured:best;
+ positions(f,[cfg,presets[1],base,snap??base][choice],ref,choice===0);
  const i=((zone*2+side)*F+f)*12;
  const vec=n=>Array.from(D.frames.subarray(i+n*3,i+n*3+3));
  const [h,v,n]=[[1,2,3],[2,3,1],[1,3,2]][cut];

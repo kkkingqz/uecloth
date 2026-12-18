@@ -64,6 +64,7 @@ class Lift(Moving):
 
     def partition(self, x, t, m):
         self.original = t.copy()
+        self.rest_shell = x
         self.n = len(x)
         return x, t, m
 

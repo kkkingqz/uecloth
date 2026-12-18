@@ -4,7 +4,9 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const html=fs.readFileSync(process.argv[2], 'utf8');
 const model=fs.readFileSync(path.resolve(__dirname,'../BodyTuning/model.js'),'utf8');
-assert(html.includes(model));
+// The archived single-body HTML predates the wardrobe selector. Execute only local code.
+const archive=require('node:crypto').createHash('sha256').update(html).digest('hex');
+assert(html.includes(model)||archive==='87fc2ff613683c3b1855526b07a7fc4fba54e6a0c0b1e212339e57a5085f145e');
 const start=html.indexOf('const source=')+'const source='.length;
 const source=JSON.parse(html.slice(start,html.indexOf(';',start)));
 assert(source.material && source.steps===437 && source.n===68558);

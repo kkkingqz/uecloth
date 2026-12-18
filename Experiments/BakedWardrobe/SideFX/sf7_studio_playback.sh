@@ -29,7 +29,7 @@ fi
 test -x "$node"
 [[ $# -le 1 ]]
 preset=$(realpath -e "${1:-$HOME/Downloads/SF7_Anny_S_347.json}")
-html=${STUDIO_HTML:-$HOME/Downloads/SF7_Studio.html}
+html=${STUDIO_HTML:-$PREVIOUS_MATERIAL/SF7_Studio.html}
 cmp "$html" "$PREVIOUS_MATERIAL/SF7_Studio.html"
 cmp "$preset" "$MATERIAL/preset.json"
 out=$(trp_result_directory "$base" SF7_Anny_S_347_Studio_Playback)

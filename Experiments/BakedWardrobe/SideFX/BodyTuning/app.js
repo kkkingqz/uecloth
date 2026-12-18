@@ -70,6 +70,7 @@ function paint(){
  $('mm').textContent=$('offset').value+' мм';
  $('seek').value=f;
  $('phase').textContent=f<120?'Усадка':f<261?'Приседы':f<366?'Развороты':'Затухание';
+ if(source.wardrobe)wardrobe.readout();
  $('frame').textContent='Кадр '+f+' / '+(F-1)+'　'+num(f/60,2)+' с';
 }
 let originTime,originFrame,request;
@@ -135,7 +136,7 @@ function views(){
   snap=copy(cfg);$('ref').options[3].disabled=false;$('ref').selectedIndex=3;
   $('ref').onchange();toast('Вариант A сохранён для сравнения')
  };
- window.addEventListener('resize',paint)
+ window.addEventListener('resize',()=>{if(document.body.dataset.ready==='1')paint()})
 }
 function inspect(i,t){
  stop();side=0;f=t;$('clip').selectedIndex=i===9?2:3;
@@ -157,7 +158,7 @@ function timeline(){
  $('clip').onchange=()=>{stop();f=interval()[0];update()};
  $('speed').onchange=()=>{if(playing){stop();start()}};
  window.onkeydown=e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select'))return;
+  if(document.body.dataset.ready!=='1'||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select'))return;
   if(e.code==='Space')$('play').click();
   else if(e.code==='ArrowLeft')jump(f-1);
   else if(e.code==='ArrowRight')jump(f+1);
@@ -197,7 +198,7 @@ function files(){
  }
 }
 async function init(){
- await decode();
+ if(!source.wardrobe)await decode();
  if(source.material)materialUI();
  labels.forEach(n=>$('zone').add(new Option(n)));
  adjust('primary','gain','Инерция',1,11,.1,'Усиление при приседе. При развороте усиление над единицей делится на четыре.');
@@ -208,6 +209,8 @@ async function init(){
  $('ones').onclick=()=>{cfg.amp.fill(1);update()};
  $('preset').onchange=e=>{cfg=copy(presets[e.target.selectedIndex]);update()};
  $('reset').onclick=()=>{cfg=copy(best);$('ref').selectedIndex=0;split=false;$('skin').checked=$('showRef').checked=true;update()};
- views();timeline();files();update();$('cover').hidden=true;document.body.dataset.ready='1'
+ views();timeline();
+ if(source.wardrobe){await wardrobe.init();return}
+ files();update();$('cover').hidden=true;document.body.dataset.ready='1'
 }
 init().catch(e=>{$('cover').textContent='Не удалось открыть модель. Используйте свежий Firefox или Chromium. '+e;console.error(e)});
