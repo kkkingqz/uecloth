@@ -5,7 +5,7 @@ import numpy as np
 from solve import acquire, code, geometry, node
 
 
-def local_pressure(inputs, t, x, fixed, include_cap, global_pressure):
+def local_pressure(inputs, t, x, fixed, include_cap, global_pressure, volume_scale, volume_exp):
     # X lateral, Y vertical, Z forward (m). Seal the virtual patch to one fixed point.
     a, h, d = x.T
     inside = (d > 0.100) & (abs(h - 0.250) < 0.100) & (abs(a) < 0.162)
@@ -49,8 +49,8 @@ def local_pressure(inputs, t, x, fixed, include_cap, global_pressure):
         {
             "constrainttype": "pressure",
             "piecemode": "connectivity",
-            "stretchstiffness": 1.0,
-            "stretchstiffnessexp": "9",
+            "stretchstiffness": volume_scale,
+            "stretchstiffnessexp": str(volume_exp),
             "stretchdampingratio": 0.01,
         },
         [(virtual, 0), (con, 0)],

@@ -1,0 +1,5 @@
+clip,solver_chest_strain95_pct,solver_abs_volume_change_pct,studio_chest_strain95_pct,studio_abs_volume_change_pct,solver_mm,solver_chest_mm,studio_mm,studio_chest_mm,preview_mm,preview_chest_mm,error_mm,error_chest_mm,solver_self_frames,solver_core_frames,studio_self_frames,studio_core_frames
+standing,3.557,0.0,2.683,0.004,7.385,7.385,5.722,5.722,5.413,5.413,0.383,0.383,0,0,0,0
+squats,52.201,0.551,37.977,4.215,89.25,89.25,67.03,67.03,66.982,66.982,17.777,17.777,71,0,76,0
+turns,31.001,2.39,21.703,0.475,57.029,57.029,40.75,40.75,39.471,39.471,8.364,8.364,81,11,6,0
+rest,10.141,0.496,8.641,0.246,23.166,23.166,17.938,17.938,18.374,18.374,3.222,2.581,70,0,0,0

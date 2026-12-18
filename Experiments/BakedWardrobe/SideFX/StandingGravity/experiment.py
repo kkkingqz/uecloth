@@ -83,7 +83,7 @@ def run(case, fixture=None):
             "pintype": "hard",
             "pinrotation": "none",
             "matchanimation": 1,
-            "stretchstiffness": 1.0,
+            "stretchstiffness": getattr(fixture, "membrane_scale", 1.0),
             "stretchstiffnessexp": str(getattr(fixture, "membrane_exp", 1)),
             "stretchdampingratio": 0.025,
             "bendstiffness": 1.0,
@@ -134,7 +134,7 @@ for p in g.prims():
             {
                 "constrainttype": "pressure",
                 "piecemode": "connectivity",
-                "stretchstiffness": 1.0,
+                "stretchstiffness": getattr(fixture, "volume_scale", 1.0),
                 "stretchstiffnessexp": str(getattr(fixture, "volume_exp", 9)),
                 "stretchdampingratio": 0.01,
             },

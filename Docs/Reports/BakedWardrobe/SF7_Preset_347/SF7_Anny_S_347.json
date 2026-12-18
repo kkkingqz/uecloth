@@ -1,0 +1,32 @@
+{
+  "format": "TRP-SF7-2",
+  "body": "Anny S",
+  "gain": 11,
+  "tail": 0.031,
+  "knee": true,
+  "cap": true,
+  "limit": 6,
+  "amp": [
+    0.8,
+    0.4,
+    0.7,
+    0.3,
+    0.2,
+    0.3,
+    0.2,
+    0.2,
+    0.2
+  ],
+  "stretch": 110,
+  "mobility": 91,
+  "volume": 75,
+  "view": {
+    "f": 347,
+    "zone": 0,
+    "side": 0,
+    "cut": 1,
+    "layer": 0,
+    "offset": 0,
+    "clip": 3
+  }
+}

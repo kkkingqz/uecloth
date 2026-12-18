@@ -1,5 +1,6 @@
 """Physical contact between a tensioned textile and a pressurised skin. Static skeleton."""
 
+import os
 import sys
 from pathlib import Path
 
@@ -23,6 +24,12 @@ class Test:
 
     def __init__(self, case, full):
         self.case = case
+        self.volume_exp, self.volume_scale = 9, 1.0
+        if "SF7_PRESET" in os.environ:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "DenseMaterial"))
+            from studio_preset import material, read_preset
+
+            material(self, read_preset(os.environ["SF7_PRESET"]))
         self.full = full
         if case == "capcheck":
             self.steps = SETTLE
@@ -49,7 +56,14 @@ class Test:
             from chamber import local_pressure
 
             inputs, x, fixed = local_pressure(
-                inputs, t, x, fixed, self.case != "local", self.case != "single"
+                inputs,
+                t,
+                x,
+                fixed,
+                self.case != "local",
+                self.case != "single",
+                self.volume_scale,
+                self.volume_exp,
             )
         path, rest, tri, grip = sheet("strip" if chamber else self.case)
         hou.session.cover = geometry(yup(rest), tri, grip)
@@ -78,6 +92,11 @@ class Test:
             node("merge", label, inputs=[src, (cloth, k)])
             for k, (label, src) in enumerate(zip(("layers", "constraints"), inputs))
         ]
+        if "SF7_PRESET" in os.environ:
+            from solve import acquire
+            from studio_preset import inspect_constraints
+
+            inspect_constraints(acquire(*inputs[1]))
         # Preserve lengths from rest. Position targets are kinematic only on gripped edges.
         targets = np.concatenate([np.broadcast_to(x, (len(path), *x.shape)), yup(path)], axis=1)
         if self.case in BELTS:

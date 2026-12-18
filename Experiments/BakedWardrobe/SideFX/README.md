@@ -382,3 +382,5 @@ SF7_Joints.html показывает срезы и графики. В baked.npz 
 [Стенд](DenseCompression/README.md) · [Запуск](sf7_compression.sh) · [Результаты на Anny S](../../../Docs/Reports/BakedWardrobe/SF7_Compression/README.md)
 
 Полотна с двумя захватами, свободные замкнутые пояса и проверка локального ограничения объёма. Профили сечений и пересечения вычисляются по траекториям Houdini. Настройки SF7 Studio в расчёты не подставляются.
+
+[Сравнение расчёта с параметрами SF7_Anny_S_347.json и предпросмотра Studio](../../../Docs/Reports/BakedWardrobe/SF7_Preset_347/README.md)
