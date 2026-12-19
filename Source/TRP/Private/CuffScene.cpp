@@ -64,15 +64,19 @@ static bool CheckCycle(const FSceneModel& Model, FCuffSimulation& Sim, const FSt
 }
 
 TSharedPtr<SWidget> AddFitPanel(UWorld*, FFitDisplay*);
+namespace CuffSceneState
+{
 static TSharedPtr<SWidget> Panel;
 static TWeakObjectPtr<UGameViewportClient> Viewport;
 static TUniquePtr<FFitDisplay> Display;
 static TUniquePtr<FSceneModel> Model;
 static TUniquePtr<FCuffSimulation> Sim;
+}
 
 bool RunWholeSkin(const FString& Dir);
 static bool CreateBand()
 {
+    using namespace CuffSceneState;
     const bool Zones=!Model->Regions.IsEmpty();
     const float Size=Zones ? Model->Regions[Model->Active].Length : 30.f;
     FString Unused;
@@ -86,6 +90,7 @@ bool CheckRegions(FSceneModel& M,const FString& Dir);
 
 bool StartScene(UWorld* World, const FString& File)
 {
+    using namespace CuffSceneState;
     Model = MakeUnique<FSceneModel>();
     if (!Model->Load(File)) return false;
     FString FileZones, CheckDir;
@@ -151,6 +156,7 @@ bool StartScene(UWorld* World, const FString& File)
 
 void TickScene(UWorld* World, float Seconds)
 {
+    using namespace CuffSceneState;
     if (!Panel || IsEngineExitRequested()) return;
     if (Display->Tuning)
     {
@@ -464,6 +470,7 @@ void TickScene(UWorld* World, float Seconds)
 
 void EndScene()
 {
+    using namespace CuffSceneState;
     if (Viewport.IsValid() && Panel) Viewport->RemoveViewportWidgetContent(Panel.ToSharedRef());
     Panel.Reset();
     Display.Reset();

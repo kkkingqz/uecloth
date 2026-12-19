@@ -24,6 +24,7 @@ struct FRecordedClip
     int32 Count, SourceFrame;
     float Angle;
     int64 Offset;
+    int32 Block;
 };
 
 struct FSurfacePlayback
@@ -33,6 +34,14 @@ struct FSurfacePlayback
     FString ExportDir, WardrobeRoot;
     TArray<FString> Items, Titles, BodyKeys, BodyNames;
     FString MatrixRoot, BodyKey, FitNote;
+    TSharedPtr<struct FStudioProfile> Profile;
+    FString ProfileDir;
+    bool PingPong=false, Reverse=false;
+    bool Live=false, Zones=false, ReplaceMesh=false, Pending=false;
+    double LastSolveMs=0., Speed=1., LoadMs=0., FrameMs=0., GpuMs=0., LastTick=0.;
+    void ToggleZones();
+    bool PrepareView();
+    bool Measure(UWorld* World);
     bool ChangePair(const FString& Figure, const FString& Key);
     bool ChangeItem(const FString& Key) { return ChangePair(BodyKey,Key); }
     FLinearColor Color{.11f,.41f,.91f};
@@ -67,6 +76,7 @@ struct FSurfacePlayback
     bool Draw();
     void Advance(double Seconds);
     bool CheckPlayback();
+    bool CheckHistory();
     bool Tick(UWorld* World, float Seconds);
     void Camera(UWorld* World, bool Matching);
 };

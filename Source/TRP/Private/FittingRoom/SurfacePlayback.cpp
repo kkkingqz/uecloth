@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Misc/FileHelper.h"
 #include "UnrealClient.h"
+#include "RHI.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
 #endif
@@ -109,7 +110,10 @@ bool FSurfacePlayback::ReadTrack(const FString& Root)
         if (Lines[I].ParseIntoArray(Tokens,TEXT("|"),false)!=5) return false;
         const int32 Count=FCString::Atoi(*Tokens[2]);
         if (Count<1 || Count>10000 || Count*Stride>Stream->TotalSize()-Offset) return false;
-        Clips.Add({Tokens[0],Tokens[1],Count,FCString::Atoi(*Tokens[3]),FCString::Atof(*Tokens[4]),Offset});
+        // SF7 source frame numbering restarts after each independently fitted block.
+        const int32 First=FCString::Atoi(*Tokens[3]);
+        const int32 Block=Clips.IsEmpty()?0:Clips.Last().Block+int32(First<Clips.Last().SourceFrame+Clips.Last().Count);
+        Clips.Add({Tokens[0],Tokens[1],Count,First,FCString::Atof(*Tokens[4]),Offset,Block});
         Offset+=Count*Stride;
     }
     if (Offset!=Stream->TotalSize()) return false;
@@ -117,6 +121,11 @@ bool FSurfacePlayback::ReadTrack(const FString& Root)
     {
         Hybrid=MakeUnique<FSurfaceChaos>();
         if (!Hybrid->Load(Root,Parts[1].Raw.Num(),Parts[0].Raw.Num())) return false;
+        for (int32 I=0;I<Parts[1].Weld.Num();++I)
+        {
+            const int32 Id=Parts[1].Weld[I];
+            Parts[1].Kind[I].Y=Hybrid->Pinned[Id]?0.:(Hybrid->Weight[Id]<1.f?1.:2.);
+        }
     }
     const FString Note=Root/TEXT("fit.txt");
     if (IFileManager::Get().FileExists(*Note))
@@ -163,14 +172,16 @@ bool FSurfacePlayback::ChangePair(const FString& Figure,const FString& Key)
     Stride=Next.Stride;
     Color=Next.Color;
     Material->SetVectorParameterValue(TEXT("ClothColor"),Color);
-    Display.Mesh->ClearAllMeshSections();
+    ReplaceMesh=true;
+    if (!Hybrid && Zones) ToggleZones();
     SetMode(PreferredMode);
     Seek(Frame);
-    return Draw();
+    return Live?PrepareView():Draw();
 }
 
 bool FSurfacePlayback::Load(const FString& Root)
 {
+    const double Begin=FPlatformTime::Seconds();
     FString Path=Root;
     const FString Figures=Root/TEXT("bodies.txt");
     if (IFileManager::Get().FileExists(*Figures))
@@ -221,16 +232,18 @@ bool FSurfacePlayback::Load(const FString& Root)
     if (!BodyKeys.IsEmpty() && Body!=BodyNames[BodyKeys.IndexOfByKey(BodyKey)]) return false;
     Audit=FParse::Param(FCommandLine::Get(),TEXT("TRPSurfaceCheck"));
     FParse::Value(FCommandLine::Get(),TEXT("TRPSurfaceCapture="),Capture);
+    FParse::Value(FCommandLine::Get(),TEXT("TRPStudioProfile="),ProfileDir);
+    Live=!Audit && Capture.IsEmpty() && ProfileDir.IsEmpty();
     FString Choice;
     if (FParse::Value(FCommandLine::Get(),TEXT("TRPSkirt="),Choice))
     {
-        if (!Hybrid) return false;
+        if (!Hybrid && !Live) return false;
         if (Choice==TEXT("sharp")) Mode=1;
         else if (Choice==TEXT("blend")) Mode=2;
         else if (Choice==TEXT("freeze")) Mode=3;
         else return false;
     }
-    PreferredMode=Mode;
+    SetMode(Mode);
     if (FParse::Value(FCommandLine::Get(),TEXT("TRPSkirtExport="),ExportDir) && !Audit) return false;
     auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/TRPGenerated/M_SF7.M_SF7"));
     if (!Base) return false;
@@ -254,12 +267,15 @@ bool FSurfacePlayback::Load(const FString& Root)
     }
     UE_LOG(LogTemp,Display,TEXT("TRP_SURFACE_READY %s %s clips=%d points=%d+%d"),*Body,*Item,Clips.Num(),
         Parts[0].Raw.Num(),Parts[1].Raw.Num());
-    return Draw();
+    if (!Draw()) return false;
+    LoadMs=(FPlatformTime::Seconds()-Begin)*1000.;
+    return true;
 }
 
 void FSurfacePlayback::Seek(int32 Position)
 {
     Clock=0;
+    Reverse=false;
     Playing=false;
     Frame=FMath::Clamp(Position,0,Current().Count-1);
 }
@@ -271,14 +287,38 @@ void FSurfacePlayback::Select(int32 Index,bool Play)
 }
 void FSurfacePlayback::Toggle()
 {
-    if (!Playing && Frame==Current().Count-1) Seek(0);
+    if (!Playing && Frame==Current().Count-1 && !PingPong) Seek(0);
     Playing=!Playing;
 }
 void FSurfacePlayback::ToggleGrid()
 {
+    Zones=false;
     Grid=!Grid;
     Material->SetScalarParameterValue(TEXT("Grid"),Grid?1.f:0.f);
 }
+void FSurfacePlayback::ToggleZones()
+{
+    Grid=false;
+    Zones=Hybrid && !Zones;
+    Material->SetScalarParameterValue(TEXT("Grid"),Zones?2.f:0.f);
+}
+
+bool FSurfacePlayback::PrepareView()
+{
+    // Integrate a distant seek over multiple viewport ticks. Never show a mixed pose.
+    Pending=false;
+    if (Mode)
+    {
+        const int32 Next=Hybrid->Clip==Clip?Hybrid->Ready:0;
+        if (Frame>Next)
+        {
+            Pending=true;
+            return Hybrid->Prepare(*this,Next);
+        }
+    }
+    return Draw();
+}
+
 bool FSurfacePlayback::Draw()
 {
     const int64 Position=Current().Offset+Frame*Stride;
@@ -287,7 +327,18 @@ bool FSurfacePlayback::Draw()
     if (Stream->IsError()) return false;
     for (auto& Part:Parts)
         if (!ReadSurfaceData(*Stream,Part.Raw,Part.Raw.Num())) return false;
-    if (Mode && !Hybrid->Apply(*this)) return false;
+    LastSolveMs=0.;
+    if (Mode)
+    {
+        const double Start=FPlatformTime::Seconds();
+        if (!Hybrid->Apply(*this)) return false;
+        LastSolveMs=(FPlatformTime::Seconds()-Start)*1000.;
+    }
+    if (ReplaceMesh)
+    {
+        Display.Mesh->ClearAllMeshSections();
+        ReplaceMesh=false;
+    }
     for (int32 I=0; I<2; ++I)
         if (!Parts[I].Submit(*Display.Mesh,I,Audit)) return false;
     Shown=Position;
@@ -316,6 +367,15 @@ void FSurfacePlayback::Advance(double Seconds)
     Clock+=Seconds*60.;
     const int32 Steps=FMath::FloorToInt(Clock);
     Clock-=Steps;
+    if (PingPong && Current().Count>1)
+    {
+        // Only the presentation clock reverses. The solver never receives a negative step.
+        const int32 End=Current().Count-1;
+        const int32 Phase=((Reverse?2*End-Frame:Frame)+Steps)%(2*End);
+        Reverse=Phase>=End;
+        Frame=Reverse?2*End-Phase:Phase;
+        return;
+    }
     Frame+=Steps;
     if (Frame>=Current().Count)
     {
@@ -405,6 +465,7 @@ bool FSurfacePlayback::CheckPlayback()
 
 bool FSurfacePlayback::Tick(UWorld* World,float Seconds)
 {
+    if (!ProfileDir.IsEmpty()) return Measure(World);
     // Automated shots use the same crop and object angles as reference.py.
     struct FShot {const TCHAR* Key; int32 Sample; const TCHAR* File; bool ShowGrid=false;};
     static const FShot Shots[]={
@@ -481,7 +542,18 @@ bool FSurfacePlayback::Tick(UWorld* World,float Seconds)
         }
     }
     // Bound catch-up on a slow real-time solve. Samples are still integrated at 60 Hz.
-    else Advance(Mode?FMath::Min(Seconds,2.f/60.f):Seconds);
+    else
+    {
+        const double Now=FPlatformTime::Seconds();
+        if (LastTick>0) FrameMs=FMath::Lerp(FrameMs,(Now-LastTick)*1000.,.08);
+        LastTick=Now;
+        GpuMs=FMath::Lerp(GpuMs,double(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())),.08);
+        // Do not skip the requested start, or try to catch up while a seek is preparing.
+        if (!Pending && Shown==Current().Offset+Frame*Stride)
+            Advance(Speed*(Mode?FMath::Min(Seconds,2.f/60.f):Seconds));
+        Camera(World,false);
+        return PrepareView();
+    }
     Camera(World,Matching);
     return Draw();
 }

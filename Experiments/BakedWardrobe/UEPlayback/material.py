@@ -36,7 +36,11 @@ if (Type.x > .5) {
     else if(min(abs(sin(z*62.83185)),abs(sin(u*62.83185)))<.066) rgb=float3(.15,.42,.51);
     if(abs(z-.113)<.0032 || abs(z-.414)<.0032) rgb=float3(.28,.78,.77);
 }
-if(Grid > .5) {
+if(Grid > 1.5 && Type.x > .5) {
+    rgb=Type.y < .5 ? float3(.12,.42,1.) :
+        (Type.y < 1.5 ? float3(1.,.62,.065) : float3(.055,.83,.48));
+}
+if(Grid > .5 && Grid < 1.5) {
     float2 q=frac(Tex*10.);
     rgb=lerp(float3(.065,.14,.2),float3(.32,.8,.7),fmod(abs(floor(Tex.x*10.)+floor(Tex.y*10.)),2.));
     if (min(q.x,q.y)<.035) rgb=1.;

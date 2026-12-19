@@ -183,7 +183,7 @@ struct FSurfaceSolve
     }
 };
 
-bool FSurfaceChaos::Apply(FSurfacePlayback& P)
+bool FSurfaceChaos::Prepare(FSurfacePlayback& P,int32 Target)
 {
     const auto& C=P.Current();
     const int32 B=P.Parts[0].Raw.Num(),N=Pinned.Num();
@@ -199,7 +199,7 @@ bool FSurfaceChaos::Apply(FSurfacePlayback& P)
         Active=MakeShared<FSurfaceSolve>();
         Active->Pose.SetNumUninitialized(B+N);
     }
-    while (Ready<=P.Frame)
+    while (Ready<=Target)
     {
         P.Stream->Seek(C.Offset+P.Stride*Ready);
         P.Stream->Serialize(Active->Pose.GetData(),P.Stride);
@@ -219,6 +219,14 @@ bool FSurfaceChaos::Apply(FSurfacePlayback& P)
         }
         ++Ready;
     }
+    return true;
+}
+
+bool FSurfaceChaos::Apply(FSurfacePlayback& P)
+{
+    if (!Prepare(P,P.Frame)) return false;
+    const auto& C=P.Current();
+    const int32 N=Pinned.Num();
     auto& Raw=P.Parts[1].Raw;
     for (int32 I=0;I<N;++I)
     {

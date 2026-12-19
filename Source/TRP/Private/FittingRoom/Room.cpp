@@ -368,7 +368,7 @@ bool Start(UWorld* World,const FString& Path)
         Viewport->EngineShowFlags.SetFog(false);
         Viewport->EngineShowFlags.SetTonemapper(false);
         Playback=MakeUnique<FSurfacePlayback>(Room->Display);
-        if (!Playback->Load(Path) || (!Playback->Capture.IsEmpty() && !Room->Hardware)) return false;
+        if (!Playback->Load(Path) || ((!Playback->Capture.IsEmpty() || !Playback->ProfileDir.IsEmpty()) && !Room->Hardware)) return false;
         Widget=SurfacePanel(*Playback);
     }
     else

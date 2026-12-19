@@ -19,6 +19,7 @@ struct FSurfaceChaos
     int32 Clip=INDEX_NONE;
     int32 Ready=0;
     bool Load(const FString& Root, int32 N, int32 B);
+    bool Prepare(FSurfacePlayback& P,int32 Target);
     bool Apply(FSurfacePlayback& P);
 };
 }
