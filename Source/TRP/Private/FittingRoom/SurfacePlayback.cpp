@@ -131,12 +131,15 @@ bool FSurfacePlayback::ReadTrack(const FString& Root)
     return true;
 }
 
-bool FSurfacePlayback::ChangeItem(const FString& Key)
+bool FSurfacePlayback::ChangePair(const FString& Figure,const FString& Key)
 {
-    if (!Items.Contains(Key)) return false;
+    const int32 Index=BodyKeys.IndexOfByKey(Figure);
+    if (!Items.Contains(Key) || (!BodyKeys.IsEmpty() && Index==INDEX_NONE)) return false;
+    const FString Root=BodyKeys.IsEmpty()?WardrobeRoot:MatrixRoot/Figure;
+    const FString Expected=BodyKeys.IsEmpty()?Body:BodyNames[Index];
     // Validate the replacement before releasing the current stream or its Chaos history.
     FSurfacePlayback Next(Display);
-    if (!Next.ReadTrack(WardrobeRoot/Key) || Next.Item!=Key || Next.Body!=Body ||
+    if (!Next.ReadTrack(Root/Key) || Next.Item!=Key || Next.Body!=Expected ||
         Next.Size!=Size || Next.Clips.Num()!=Clips.Num()) return false;
     for (int32 I=0;I<Clips.Num();++I)
         if (Next.Clips[I].Key!=Clips[I].Key || Next.Clips[I].Count!=Clips[I].Count ||
@@ -145,6 +148,9 @@ bool FSurfacePlayback::ChangeItem(const FString& Key)
     Hybrid=MoveTemp(Next.Hybrid);
     for (int32 I=0;I<2;++I) Parts[I]=MoveTemp(Next.Parts[I]);
     Clips=MoveTemp(Next.Clips);
+    WardrobeRoot=Root;
+    BodyKey=Figure;
+    Body=Next.Body;
     Item=Next.Item;
     Title=Next.Title;
     Stride=Next.Stride;
@@ -159,12 +165,36 @@ bool FSurfacePlayback::ChangeItem(const FString& Key)
 bool FSurfacePlayback::Load(const FString& Root)
 {
     FString Path=Root;
-    const FString Catalog=Root/TEXT("wardrobe.txt");
+    const FString Figures=Root/TEXT("bodies.txt");
+    if (IFileManager::Get().FileExists(*Figures))
+    {
+        MatrixRoot=Root;
+        TArray<FString> Entries;
+        if (!FFileHelper::LoadFileToStringArray(Entries,*Figures) || Entries.IsEmpty()) return false;
+        for (const auto& Entry:Entries)
+        {
+            FString Key,Label;
+            if (!Entry.Split(TEXT("|"),&Key,&Label) || Key.IsEmpty() || Label.IsEmpty() ||
+                BodyKeys.Contains(Key) || BodyNames.Contains(Label) ||
+                !Key.Equals(FPaths::GetCleanFilename(Key)) || Key.Contains(TEXT(".."))) return false;
+            BodyKeys.Add(Key);
+            BodyNames.Add(Label);
+        }
+        if (!FParse::Value(FCommandLine::Get(),TEXT("TRPBody="),BodyKey)) BodyKey=BodyKeys[0];
+        if (!BodyKeys.Contains(BodyKey)) return false;
+        Path=Root/BodyKey;
+    }
+    const FString Catalog=Path/TEXT("wardrobe.txt");
     if (IFileManager::Get().FileExists(*Catalog))
     {
-        WardrobeRoot=Root;
+        WardrobeRoot=Path;
         TArray<FString> Rows;
         if (!FFileHelper::LoadFileToStringArray(Rows,*Catalog) || Rows.IsEmpty()) return false;
+        for (const FString& Key:BodyKeys)
+        {
+            TArray<FString> Other;
+            if (!FFileHelper::LoadFileToStringArray(Other,*(Root/Key/TEXT("wardrobe.txt"))) || Other!=Rows) return false;
+        }
         for (const auto& Row:Rows)
         {
             FString Key,Label;
@@ -177,10 +207,11 @@ bool FSurfacePlayback::Load(const FString& Root)
         FString Arg;
         if (FParse::Value(FCommandLine::Get(),TEXT("TRPGarment="),Arg)) Requested=Arg;
         if (!Items.Contains(Requested)) return false;
-        Path=Root/Requested;
+        Path=WardrobeRoot/Requested;
         if (!ReadTrack(Path) || Item!=Requested) return false;
     }
-    else if (!ReadTrack(Path)) return false;
+    else if (!BodyKeys.IsEmpty() || !ReadTrack(Path)) return false;
+    if (!BodyKeys.IsEmpty() && Body!=BodyNames[BodyKeys.IndexOfByKey(BodyKey)]) return false;
     Audit=FParse::Param(FCommandLine::Get(),TEXT("TRPSurfaceCheck"));
     FParse::Value(FCommandLine::Get(),TEXT("TRPSurfaceCapture="),Capture);
     FString Choice;
@@ -261,13 +292,14 @@ void FSurfacePlayback::Camera(UWorld* World,bool Matching)
     int32 W=0,H=0;
     World->GetFirstPlayerController()->GetViewportSize(W,H);
     if (H<1 || W<1) return;
-    const double Height=Matching?200.:205.*Display.Zoom;
+    // One scale for the three figures, with clearance for the tallest raised hands.
+    const double Height=BodyKeys.IsEmpty()?(Matching?200.:205.*Display.Zoom):(Matching?226.:230.*Display.Zoom);
     Display.PixelScale=Height/H;
     Display.Camera->GetCameraComponent()->SetOrthoWidth(Height*W/H);
     const FRotator Rot(-Display.Elevation,Display.Angle,0);
     const auto Right=FRotationMatrix(Rot).GetUnitAxis(EAxis::Y);
     const auto Origin=Display.Mesh->GetComponentLocation();
-    const auto Focus=Origin+Display.PanOffset-Right*(Matching?0.:120*Height/H);
+    const auto Focus=Origin+FVector(0.,0.,BodyKeys.IsEmpty()?0.:21.)+Display.PanOffset-Right*(Matching?0.:120*Height/H);
     Display.Camera->SetActorLocationAndRotation(Focus-Rot.Vector()*500,Rot);
 }
 
@@ -288,23 +320,29 @@ void FSurfacePlayback::Advance(double Seconds)
 bool FSurfacePlayback::CheckWardrobe()
 {
     if (Items.IsEmpty()) return true;
-    const FString Original=Item;
+    const FString Original=Item, OriginalBody=BodyKey;
     Select(1,false);
     Seek(10);
     SetMode(0);
     if (!Draw()) return false;
     const auto Skin=Parts[0].Raw, Cloth=Parts[1].Raw;
     SetMode(2);
-    for (const auto& Key:Items)
+    const int32 Count=FMath::Max(1,BodyKeys.Num());
+    for (int32 I=0;I<Count;++I)
     {
-        if (!ChangeItem(Key) || Clip!=1 || Frame!=10 || Playing || Mode!=(Hybrid?2:0)) return false;
-        const auto Loaded=Parts[0].Raw;
-        SetMode(0);
-        if (!Draw() || Loaded!=Parts[0].Raw) return false;
-        SetMode(2);
+        const auto& Figure=BodyKeys.IsEmpty()?OriginalBody:BodyKeys[I];
+        for (const auto& Key:Items)
+        {
+            if (!ChangePair(Figure,Key) || Clip!=1 || Frame!=10 || Playing || Mode!=(Hybrid?2:0)) return false;
+            const auto Loaded=Parts[0].Raw;
+            SetMode(0);
+            if (!Draw() || Loaded!=Parts[0].Raw) return false;
+            SetMode(2);
+        }
     }
     SetMode(0);
-    if (!ChangeItem(Original) || Skin!=Parts[0].Raw || Cloth!=Parts[1].Raw) return false;
+    if (!ChangePair(OriginalBody,Original) || Skin!=Parts[0].Raw || Cloth!=Parts[1].Raw) return false;
+    if (!BodyKeys.IsEmpty()) UE_LOG(LogTemp,Display,TEXT("TRP_MATRIX_SWITCH_OK %d"),Count*Items.Num());
     UE_LOG(LogTemp,Display,TEXT("TRP_WARDROBE_SWITCH_OK %d"),Items.Num());
     return true;
 }

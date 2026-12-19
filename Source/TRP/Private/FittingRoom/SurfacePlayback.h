@@ -31,10 +31,12 @@ struct FSurfacePlayback
     TUniquePtr<FArchive> Stream, TrackOut;
     TUniquePtr<FSurfaceChaos> Hybrid;
     FString ExportDir, WardrobeRoot;
-    TArray<FString> Items, Titles;
+    TArray<FString> Items, Titles, BodyKeys, BodyNames;
+    FString MatrixRoot, BodyKey;
+    bool ChangePair(const FString& Figure, const FString& Key);
+    bool ChangeItem(const FString& Key) { return ChangePair(BodyKey,Key); }
     FLinearColor Color{.11f,.41f,.91f};
     bool ReadTrack(const FString& Root);
-    bool ChangeItem(const FString& Key);
     bool CheckWardrobe();
     int32 PreferredMode=0;
     int32 Mode=0;

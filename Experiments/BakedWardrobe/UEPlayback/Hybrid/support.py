@@ -2,12 +2,12 @@
 
 import numpy as np
 from scipy.spatial import cKDTree
-from prepare import frames
+from prepare import frames, figure
 
 
 def write_support(src, p0, room, code, depth, width, dense=False):
     rig = np.load(src / "rig.npz")
-    coarse = np.load(p0 / "S/topology.npz")["faces"]
+    coarse = np.load(p0 / figure(src) / "topology.npz")["faces"]
     # Subdivision keeps the original vertices first. Verify each stencil before reusing the P0 faces.
     surface = np.load((src / "rig.npz").resolve().parent / "surface.npz")
     assert np.array_equal(surface["faces"], rig["faces"])

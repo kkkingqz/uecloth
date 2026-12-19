@@ -58,6 +58,17 @@ public:
             List->AddSlot().Padding(0,1)[Button([this,I]{return P->Clips[I].Label;},
                 FString::Printf(TEXT("Воспроизвести с начала · %d кадров"),C.Count),[this,I]{P->Select(I,true);},I)];
         }
+        auto Figures=SNew(SHorizontalBox);
+        for (int32 I=0;I<P->BodyKeys.Num();++I)
+        {
+            Figures->AddSlot().FillWidth(1).Padding(0,4,2,0)[Button(
+                [this,I]{return (P->BodyKey==P->BodyKeys[I]?TEXT("●  "):TEXT(""))+P->BodyKeys[I];},
+                P->BodyNames[I]+TEXT(" · сменить фигуру в том же кадре, сохранив размер изделия"),
+                [this,I]{
+                    if (P->BodyKey!=P->BodyKeys[I] && !P->ChangePair(P->BodyKeys[I],P->Item))
+                        UE_LOG(LogTemp,Error,TEXT("TRP_BODY_FAILED %s"),*P->BodyKeys[I]);
+                })];
+        }
         auto Modes=SNew(SVerticalBox);
         Modes->SetVisibility(TAttribute<EVisibility>::CreateLambda([this]{
             return P->Hybrid?EVisibility::Visible:EVisibility::Collapsed;
@@ -82,6 +93,7 @@ public:
                 [
                     SNew(SVerticalBox)
                     +SVerticalBox::Slot().AutoHeight()[Text(TEXT("SF7    /    WARDROBE     •     60 Гц"),Mint,10)]
+                    +SVerticalBox::Slot().AutoHeight()[Figures]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,3)
                     [SAssignNew(Selector,SComboButton)
                         .Visibility(P->Items.IsEmpty()?EVisibility::Collapsed:EVisibility::Visible)

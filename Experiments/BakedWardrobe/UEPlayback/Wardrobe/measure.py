@@ -19,7 +19,7 @@ def heights(g):
     return h
 
 
-def measure(src, out):
+def measure(src, out, selected=()):
     lib = ct.CDLL(str(out / "gaps.so"))
     lib.distances.restype = None
     tri = np.ascontiguousarray(np.load(src / "rig.npz")["faces"], "i")
@@ -31,7 +31,7 @@ def measure(src, out):
         w = csv.writer(stream, lineterminator="\n")
         w.writerow(["item", "row_mm", "points", "median_mm", "near5_pct", "p90_mm", "stand_mm"])
         for code in items:
-            if len(sys.argv) > 3 and code not in sys.argv[3:]:
+            if selected and code not in selected:
                 continue
             g = np.load(src / (code + ".npz"))
             h = heights(g)
@@ -65,4 +65,4 @@ def measure(src, out):
 
 
 if __name__ == "__main__":
-    measure(*map(Path, sys.argv[1:3]))
+    measure(*map(Path, sys.argv[1:3]), sys.argv[3:])

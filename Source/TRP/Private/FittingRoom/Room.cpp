@@ -361,7 +361,8 @@ bool Start(UWorld* World,const FString& Path)
     FParse::Value(FCommandLine::Get(),TEXT("TRPProfiles="),Room->ProfileDir);
     if (!Viewport.IsValid() || !SetupTiming(*Room) || !Room->Display.SetupStudio(World,true)) return false;
     if (IFileManager::Get().FileExists(*(Path/TEXT("sf7.bin"))) ||
-        IFileManager::Get().FileExists(*(Path/TEXT("wardrobe.txt"))))
+        IFileManager::Get().FileExists(*(Path/TEXT("wardrobe.txt"))) ||
+        IFileManager::Get().FileExists(*(Path/TEXT("bodies.txt"))))
     {
         Viewport->EngineShowFlags.SetStaticMeshes(false);
         Viewport->EngineShowFlags.SetFog(false);
@@ -381,7 +382,7 @@ bool Start(UWorld* World,const FString& Path)
     Player->SetIgnoreMoveInput(true);
     Player->SetIgnoreLookInput(true);
     UE_LOG(LogTemp,Display,TEXT("TRP_ROOM_READY pairs=%d clips=%d"),
-        Playback?FMath::Max(1,Playback->Items.Num()):Room->Data.Pairs.Num(),Playback?Playback->Clips.Num():Room->Data.Clips.Num());
+        Playback?FMath::Max(1,Playback->Items.Num())*FMath::Max(1,Playback->BodyKeys.Num()):Room->Data.Pairs.Num(),Playback?Playback->Clips.Num():Room->Data.Clips.Num());
     return true;
 }
 bool CheckPanel(TSharedRef<SWidget> Widget);

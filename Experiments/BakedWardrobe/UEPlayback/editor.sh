@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 source Automation/ue-env.sh
 root=$(realpath "${1:?directory with sf7.bin}")
-test -s "$root/sf7.bin" || test -s "$root/wardrobe.txt"
+test -s "$root/sf7.bin" || test -s "$root/wardrobe.txt" || test -s "$root/bodies.txt"
 mode=${2:-play}
 shift
 if (($#)); then shift; fi

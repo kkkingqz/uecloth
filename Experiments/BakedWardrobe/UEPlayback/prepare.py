@@ -24,6 +24,14 @@ motions = {
 }
 
 
+def figure(src):
+    with np.load(src / "rig.npz") as rig:
+        key = str(rig.get("body_id", "S"))
+    if key not in ("B", "S", "T"):
+        raise ValueError(key)
+    return key
+
+
 def topology(src, code="W49"):
     rig, item = np.load(src / "rig.npz"), np.load(src / (code + ".npz"))
     start = item["start"]
@@ -85,7 +93,7 @@ def prepare(src, dst, code="W49", title="Джинсовая юбка"):
     assert [r["name"] for r in index] == list(motions)
     (dst / "frames.json").write_text(json.dumps(index, indent=2))
     with (dst / "clips.txt").open("w", encoding="utf-8") as out:
-        print("Anny S", code, title, "L", sep="|", file=out)
+        print("Anny " + figure(src), code, title, "L", sep="|", file=out)
         for c in index:
             title, angle = motions[c["name"]]
             print(c["name"], title, c["count"], c["first"], angle, sep="|", file=out)
