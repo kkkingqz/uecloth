@@ -21,7 +21,7 @@ main.large .original{clip-path:inset(0 calc(100% - var(--boundary)) 0 0)}
 [hidden]{display:none!important}
 @media(max-width:800px){body{padding:10px}button{font-size:13px;padding:6px}.row{font-size:13px;padding:7px 5px}main{gap:3px}}
 </style>
-<header><h1>UE1.3 · Одна выкройка размера L на трёх фигурах</h1><small>UE 5.9 · Vulkan · 60 Гц в записи</small></header>
+<header><h1>UE1.3 · Один размер L · пять вещей на трёх фигурах</h1><small>UE 5.9 · Vulkan · 60 Гц в записи</small></header>
 <nav id="items" aria-label="Одежда"></nav>
 <nav id="poses" aria-label="Поза"></nav>
 <header><nav id="views" aria-label="Фигура"></nav><span id="frame"></span></header>
@@ -45,9 +45,11 @@ function render(){
  mark("items",item);mark("poses",pose);mark("views",view);
  el("frame").textContent=label+" · кадр "+n+" (от нуля)";
  let scene=el("scene");scene.replaceChildren();scene.classList.toggle("large",view!=="all");
+ let hybrid=false;
  for(let key of ["B","S","T"]){
   if(view!=="all"&&view!==key)continue;
   let record=records[key+item],r=record.clips[clip],card=document.createElement("article");
+  hybrid=hybrid||Boolean(record.blend);
   let status=record.kind==="lost"?"Потеря опоры":record.blend?"Гибрид":"Плотный контроль";
   card.innerHTML='<div class="row"><b>Anny '+key+'</b><span class="'+(record.kind==="lost"?"warn":"tag")+'">'+status+'</span></div><div class="stage"></div><div class="row">Исходные · '+r.source_any+' / '+r.frames+'</div><div class="row">'+(record.blend?"С новыми парами · "+r.new_any+" / "+r.frames:"Только Houdini")+'</div>';
   let stage=card.querySelector(".stage");
@@ -59,6 +61,7 @@ function render(){
   if(record.blend)stage.appendChild(document.createElement("i"));
   scene.appendChild(card)
  }
+ for(const k of ["ref","split","mix"])el(k).disabled=!hybrid;
 }
 buttons("items",Object.entries(titles),k=>item=k);
 buttons("poses",shots.map((r,i)=>[i,r[1]]),k=>pose=k);
