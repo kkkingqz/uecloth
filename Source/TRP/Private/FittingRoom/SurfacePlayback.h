@@ -39,6 +39,16 @@ struct FSurfacePlayback
     bool PingPong=false, Reverse=false;
     bool Live=false, Zones=false, ReplaceMesh=false, Pending=false;
     double LastSolveMs=0., Speed=1., LoadMs=0., FrameMs=0., GpuMs=0., LastTick=0.;
+    struct FResume
+    {
+        FString Figure, Garment;
+        int32 Motion, Ready;
+        TArray<FVector3f> Cache;
+        TSharedPtr<FSurfaceSolve> Active;
+    };
+    TArray<FResume> Recent;
+    void SuspendMotion();
+    void ResumeMotion();
     void ToggleZones();
     bool PrepareView();
     bool Measure(UWorld* World);

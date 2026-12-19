@@ -159,6 +159,7 @@ bool FSurfacePlayback::ChangePair(const FString& Figure,const FString& Key)
     for (int32 I=0;I<Clips.Num();++I)
         if (Next.Clips[I].Key!=Clips[I].Key || Next.Clips[I].Count!=Clips[I].Count ||
             Next.Clips[I].SourceFrame!=Clips[I].SourceFrame) return false;
+    SuspendMotion();
     Stream=MoveTemp(Next.Stream);
     Hybrid=MoveTemp(Next.Hybrid);
     for (int32 I=0;I<2;++I) Parts[I]=MoveTemp(Next.Parts[I]);
@@ -303,12 +304,44 @@ void FSurfacePlayback::ToggleZones()
     Material->SetScalarParameterValue(TEXT("Grid"),Zones?2.f:0.f);
 }
 
+// A cold Chaos restart can diverge on the same pose. Keep the actual solver, including
+// velocities, alongside its cloth samples. Never retain another pair's skin stream.
+void FSurfacePlayback::SuspendMotion()
+{
+    if ((!Live && !Profile) || !Hybrid || Mode==3 || Hybrid->Clip==INDEX_NONE || !Hybrid->Active) return;
+    if (Recent.Num()>=12) Recent.RemoveAt(0);
+    Recent.Add({BodyKey,Item,Hybrid->Clip,Hybrid->Ready,MoveTemp(Hybrid->Cache),MoveTemp(Hybrid->Active)});
+    Hybrid->Clip=INDEX_NONE;
+    Hybrid->Ready=0;
+}
+
+void FSurfacePlayback::ResumeMotion()
+{
+    if ((!Live && !Profile) || Mode==3 || Hybrid->Clip==Clip) return;
+    const int32 Id=Recent.IndexOfByPredicate([this](const FResume& H){
+        return H.Motion==Clip && H.Figure==BodyKey && H.Garment==Item;
+    });
+    if (Id==INDEX_NONE)
+    {
+        SuspendMotion();
+        return;
+    }
+    auto H=MoveTemp(Recent[Id]);
+    Recent.RemoveAt(Id);
+    SuspendMotion();
+    Hybrid->Clip=H.Motion;
+    Hybrid->Ready=H.Ready;
+    Hybrid->Cache=MoveTemp(H.Cache);
+    Hybrid->Active=MoveTemp(H.Active);
+}
+
 bool FSurfacePlayback::PrepareView()
 {
     // Integrate a distant seek over multiple viewport ticks. Never show a mixed pose.
     Pending=false;
     if (Mode)
     {
+        ResumeMotion();
         const int32 Next=Hybrid->Clip==Clip?Hybrid->Ready:0;
         if (Frame>Next)
         {
@@ -331,6 +364,7 @@ bool FSurfacePlayback::Draw()
     if (Mode)
     {
         const double Start=FPlatformTime::Seconds();
+        ResumeMotion();
         if (!Hybrid->Apply(*this)) return false;
         LastSolveMs=(FPlatformTime::Seconds()-Start)*1000.;
     }

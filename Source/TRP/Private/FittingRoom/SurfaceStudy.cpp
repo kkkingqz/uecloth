@@ -45,6 +45,20 @@ bool FSurfacePlayback::CheckHistory()
     if (!ChangePair(BodyKeys[Alt],Code) || !ChangePair(Figure,Code)) return false;
     if (Playing || Frame!=Target || Skin!=Parts[0].Raw) return false;
     SetMode(2);
+    if (!PrepareView() || Pending || Skin!=Parts[0].Raw || Cloth!=Parts[1].Raw) return false;
+    // Recover the same clip again after selecting a second movement on this pair.
+    Select((Clip+1)%Clips.Num(),false);
+    if (!Draw()) return false;
+    Select((Clip+Clips.Num()-1)%Clips.Num(),false);
+    Seek(Target);
+    if (!PrepareView() || Pending || Skin!=Parts[0].Raw || Cloth!=Parts[1].Raw) return false;
+    UE_LOG(LogTemp,Display,TEXT("TRP_STUDIO_RESTORED %s %s clip=%s frame=%d"),*Figure,*Code,*Current().Key,Frame);
+    // Separately measure the result if a history is evicted.
+    SetMode(0);
+    if (!ChangePair(BodyKeys[Alt],Code)) return false;
+    Recent.Reset();
+    if (!ChangePair(Figure,Code)) return false;
+    SetMode(2);
     int32 Wait=0;
     do
     {
@@ -103,6 +117,7 @@ bool FSurfacePlayback::Measure(UWorld* World)
         {
             if (Zones) ToggleZones();
             if (Playing || Frame || !CheckWardrobe()) return false;
+            Recent.Reset();
             S.Phase=F::LoadPair;
         }
         return true;

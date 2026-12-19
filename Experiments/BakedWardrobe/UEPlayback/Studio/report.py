@@ -77,6 +77,8 @@ def report(folder, dest, partial=False):
             groups[group].append(data)
             peaks[group].append(size)
     if not partial:
+        restored = re.findall(r"TRP_STUDIO_RESTORED (\w+) (\w+) clip=(\w+) frame=(\d+)", text)
+        assert restored == [r[:4] for r in history]
         assert "TRP_STUDIO_COMPLETE pairs=15" in text and len(pairs) == len(history) == 15
         assert len(records) == len(set(x[0] for x in passes)) == 507
         assert sum(int(x[1]) for x in passes) == 87633
