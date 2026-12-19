@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 608" width="864" height="365" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W45 · Микро-юбка с разрезом спереди</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(0.0,48.0)">
+<path d="M0.0,0.0L74.7,0.8L97.0,80.9L118.6,0.6L214.3,-8.0C231.3,60.0 241.0,147.8 244.3,200.0C247.7,252.2 237.7,270.0 234.3,305.0C141.1,295.7 93.8,300.0 0.0,300.0L0.0,210.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L79.3,0.9L101.4,81.1L123.3,0.8L224.7,-8.0C241.6,60.0 251.3,147.8 254.7,200.0C258.0,252.2 248.0,270.0 244.7,305.0C147.3,295.3 97.9,300.0 0.0,300.0L0.0,210.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L83.9,1.1L105.8,81.3L128.0,1.1L234.9,-8.0C252.3,61.6 261.6,152.8 264.9,205.0C268.3,257.2 258.3,271.7 254.9,305.0C153.5,294.3 102.0,300.0 0.0,300.0L0.0,210.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="132.8" y1="88.5" x2="132.8" y2="208.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-20.0" font-size="15">front_L · Костюмная стрейч</text>
+<text x="42.0" y="0.5" font-size="10" fill="#777">waist_1</text>
+<text x="94.9" y="41.2" font-size="10" fill="#777">dart_a</text>
+<text x="116.9" y="41.2" font-size="10" fill="#777">dart_b</text>
+<text x="181.5" y="-3.4" font-size="10" fill="#777">waist_2</text>
+<text x="260.2" y="148.0" font-size="10" fill="#777">side</text>
+<text x="127.6" y="298.5" font-size="10" fill="#777">hem</text>
+<text x="0.0" y="255.0" font-size="10" fill="#777">slit</text>
+<text x="0.0" y="105.0" font-size="10" fill="#777">cf</text>
+</g>
+<g transform="translate(591.2,48.0)">
+<path d="M-0.0,0.0L-0.0,210.0L-0.0,300.0C-93.8,300.0 -141.1,295.7 -234.3,305.0C-237.7,270.0 -247.7,252.2 -244.3,200.0C-241.0,147.8 -231.3,60.0 -214.3,-8.0L-118.6,0.6L-97.0,80.9L-74.7,0.8L-0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-0.0,0.0L-0.0,210.0L-0.0,300.0C-97.9,300.0 -147.3,295.3 -244.7,305.0C-248.0,270.0 -258.0,252.2 -254.7,200.0C-251.3,147.8 -241.6,60.0 -224.7,-8.0L-123.3,0.8L-101.4,81.1L-79.3,0.9L-0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-0.0,0.0L-0.0,210.0L-0.0,300.0C-102.0,300.0 -153.5,294.3 -254.9,305.0C-258.3,271.7 -268.3,257.2 -264.9,205.0C-261.6,152.8 -252.3,61.6 -234.9,-8.0L-128.0,1.1L-105.8,81.3L-83.9,1.1L-0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="-132.8" y1="88.5" x2="-132.8" y2="208.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-265.6" y="-20.0" font-size="15">front_R · Костюмная стрейч</text>
+<text x="0.0" y="105.0" font-size="10" fill="#777">cf</text>
+<text x="0.0" y="255.0" font-size="10" fill="#777">slit</text>
+<text x="-127.6" y="298.5" font-size="10" fill="#777">hem</text>
+<text x="-260.2" y="148.0" font-size="10" fill="#777">side</text>
+<text x="-181.5" y="-3.4" font-size="10" fill="#777">waist_2</text>
+<text x="-116.9" y="41.2" font-size="10" fill="#777">dart_b</text>
+<text x="-94.9" y="41.2" font-size="10" fill="#777">dart_a</text>
+<text x="-42.0" y="0.5" font-size="10" fill="#777">waist_1</text>
+</g>
+<g transform="translate(932.8,48.0)">
+<path d="M0.0,0.0L81.9,1.0L103.9,101.2L125.8,1.0L230.4,-8.0C247.3,60.0 257.0,147.8 260.4,200.0C263.7,252.2 253.7,270.0 250.4,305.0C150.7,295.0 100.2,300.0 0.0,300.0C-100.2,300.0 -150.7,295.0 -250.4,305.0C-253.7,270.0 -263.7,252.2 -260.4,200.0C-257.0,147.8 -247.3,60.0 -230.4,-8.0L-125.8,1.0L-103.9,101.2L-81.9,1.0L-0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L86.5,1.1L108.2,101.4L130.5,1.3L240.7,-8.0C257.6,60.0 267.3,147.8 270.7,200.0C274.0,252.2 264.0,270.0 260.7,305.0C156.9,294.6 104.3,300.0 0.0,300.0C-104.3,300.0 -156.9,294.6 -260.7,305.0C-264.0,270.0 -274.0,252.2 -270.7,200.0C-267.3,147.8 -257.6,60.0 -240.7,-8.0L-130.5,1.3L-108.2,101.4L-86.5,1.1L-0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L91.1,1.3L112.7,101.6L135.2,1.5L250.9,-8.0C268.3,61.6 277.6,152.8 280.9,205.0C284.3,257.2 274.3,271.7 270.9,305.0C163.1,293.7 108.4,300.0 0.0,300.0C-108.4,300.0 -163.1,293.7 -270.9,305.0C-274.3,271.7 -284.3,257.2 -280.9,205.0C-277.6,152.8 -268.3,61.6 -250.9,-8.0L-135.2,1.5L-112.7,101.6L-91.1,1.3L-0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="88.5" x2="0.0" y2="208.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-281.6" y="-20.0" font-size="15">back · Костюмная стрейч</text>
+<text x="45.6" y="0.6" font-size="10" fill="#777">waist_1_R</text>
+<text x="101.9" y="51.4" font-size="10" fill="#777">dart_a_R</text>
+<text x="123.9" y="51.5" font-size="10" fill="#777">dart_b_R</text>
+<text x="193.1" y="-3.2" font-size="10" fill="#777">waist_2_R</text>
+<text x="276.2" y="148.0" font-size="10" fill="#777">side_R</text>
+<text x="0.0" y="300.0" font-size="10" fill="#777">hem</text>
+<text x="-276.2" y="148.0" font-size="10" fill="#777">side_L</text>
+<text x="-193.1" y="-3.2" font-size="10" fill="#777">waist_2_L</text>
+<text x="-123.9" y="51.5" font-size="10" fill="#777">dart_b_L</text>
+<text x="-101.9" y="51.4" font-size="10" fill="#777">dart_a_L</text>
+<text x="-45.6" y="0.6" font-size="10" fill="#777">waist_1_L</text>
+</g>
+<g transform="translate(0.0,453.0)">
+<path d="M0.0,0.0L715.6,0.0L715.6,35.0L341.8,35.0L0.0,35.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L756.4,0.0L756.4,35.0L362.2,35.0L0.0,35.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L797.2,0.0L797.2,35.0L382.6,35.0L0.0,35.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="338.6" y1="17.5" x2="458.6" y2="17.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">waistband · Костюмная стрейч · ×2</text>
+<text x="398.6" y="0.0" font-size="10" fill="#777">top</text>
+<text x="797.2" y="17.5" font-size="10" fill="#777">end_b</text>
+<text x="589.9" y="35.0" font-size="10" fill="#777">bottom_back</text>
+<text x="191.3" y="35.0" font-size="10" fill="#777">bottom_front</text>
+<text x="0.0" y="17.5" font-size="10" fill="#777">end_a</text>
+</g>
+</svg>

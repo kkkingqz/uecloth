@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 708" width="864" height="425" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W41 · Мини-юбка-карандаш из экокожи</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(265.2,48.0)">
+<path d="M0.0,0.0L74.7,0.8L97.0,80.9L118.6,0.6L214.3,-8.0C231.3,60.0 241.8,131.2 244.3,200.0C246.8,268.8 234.3,336.7 229.3,405.0C137.8,398.1 91.8,400.0 0.0,400.0C-91.8,400.0 -137.8,398.1 -229.3,405.0C-234.3,336.7 -246.8,268.8 -244.3,200.0C-241.8,131.2 -231.3,60.0 -214.3,-8.0L-118.6,0.6L-97.0,80.9L-74.7,0.8L-0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L79.3,0.9L101.4,81.1L123.3,0.8L224.7,-8.0C241.6,60.0 252.2,131.2 254.7,200.0C257.2,268.8 244.7,336.7 239.7,405.0C144.0,397.8 95.9,400.0 0.0,400.0C-95.9,400.0 -144.0,397.8 -239.7,405.0C-244.7,336.7 -257.2,268.8 -254.7,200.0C-252.2,131.2 -241.6,60.0 -224.7,-8.0L-123.3,0.8L-101.4,81.1L-79.3,0.9L-0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L83.9,1.1L105.8,81.3L128.0,1.1L234.9,-8.0C252.3,61.6 262.4,136.2 264.9,205.0C267.4,273.8 254.9,338.3 249.9,405.0C150.2,397.3 100.0,400.0 0.0,400.0C-100.0,400.0 -150.2,397.3 -249.9,405.0C-254.9,338.3 -267.4,273.8 -264.9,205.0C-262.4,136.2 -252.3,61.6 -234.9,-8.0L-128.0,1.1L-105.8,81.3L-83.9,1.1L-0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="138.5" x2="0.0" y2="258.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-265.2" y="-20.0" font-size="15">front · Экокожа на трикотажной основе</text>
+<text x="42.0" y="0.5" font-size="10" fill="#777">waist_1_L</text>
+<text x="94.9" y="41.2" font-size="10" fill="#777">dart_a_L</text>
+<text x="116.9" y="41.2" font-size="10" fill="#777">dart_b_L</text>
+<text x="181.5" y="-3.4" font-size="10" fill="#777">waist_2_L</text>
+<text x="264.7" y="197.6" font-size="10" fill="#777">side_L</text>
+<text x="-0.0" y="400.0" font-size="10" fill="#777">hem</text>
+<text x="-264.7" y="197.6" font-size="10" fill="#777">side_R</text>
+<text x="-181.5" y="-3.4" font-size="10" fill="#777">waist_2_R</text>
+<text x="-116.9" y="41.2" font-size="10" fill="#777">dart_b_R</text>
+<text x="-94.9" y="41.2" font-size="10" fill="#777">dart_a_R</text>
+<text x="-42.0" y="0.5" font-size="10" fill="#777">waist_1_R</text>
+</g>
+<g transform="translate(871.7,48.0)">
+<path d="M0.0,0.0L81.9,1.0L103.9,111.2L125.8,1.0L230.4,-8.0C247.3,60.0 257.9,131.2 260.4,200.0C262.9,268.8 250.4,336.7 245.4,405.0C147.5,397.7 98.2,400.0 0.0,400.0C-98.2,400.0 -147.5,397.7 -245.4,405.0C-250.4,336.7 -262.9,268.8 -260.4,200.0C-257.9,131.2 -247.3,60.0 -230.4,-8.0L-125.8,1.0L-103.9,111.2L-81.9,1.0L-0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L86.5,1.1L108.2,111.4L130.5,1.3L240.7,-8.0C257.6,60.0 268.2,131.2 270.7,200.0C273.2,268.8 260.7,336.7 255.7,405.0C153.7,397.4 102.3,400.0 0.0,400.0C-102.3,400.0 -153.7,397.4 -255.7,405.0C-260.7,336.7 -273.2,268.8 -270.7,200.0C-268.2,131.2 -257.6,60.0 -240.7,-8.0L-130.5,1.3L-108.2,111.4L-86.5,1.1L-0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L91.1,1.3L112.6,111.6L135.2,1.5L250.9,-8.0C268.3,61.6 278.4,136.2 280.9,205.0C283.4,273.8 270.9,338.3 265.9,405.0C159.9,396.8 106.4,400.0 0.0,400.0C-106.4,400.0 -159.9,396.8 -265.9,405.0C-270.9,338.3 -283.4,273.8 -280.9,205.0C-278.4,136.2 -268.3,61.6 -250.9,-8.0L-135.2,1.5L-112.6,111.6L-91.1,1.3L-0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="138.5" x2="0.0" y2="258.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-281.2" y="-20.0" font-size="15">back · Экокожа на трикотажной основе</text>
+<text x="45.6" y="0.6" font-size="10" fill="#777">waist_1_R</text>
+<text x="101.9" y="56.4" font-size="10" fill="#777">dart_a_R</text>
+<text x="123.9" y="56.5" font-size="10" fill="#777">dart_b_R</text>
+<text x="193.1" y="-3.2" font-size="10" fill="#777">waist_2_R</text>
+<text x="280.7" y="197.6" font-size="10" fill="#777">side_R</text>
+<text x="0.0" y="400.0" font-size="10" fill="#777">hem</text>
+<text x="-280.7" y="197.6" font-size="10" fill="#777">side_L</text>
+<text x="-193.1" y="-3.2" font-size="10" fill="#777">waist_2_L</text>
+<text x="-123.9" y="56.5" font-size="10" fill="#777">dart_b_L</text>
+<text x="-101.9" y="56.4" font-size="10" fill="#777">dart_a_L</text>
+<text x="-45.6" y="0.6" font-size="10" fill="#777">waist_1_L</text>
+</g>
+<g transform="translate(0.0,553.0)">
+<path d="M0.0,0.0L715.6,0.0L715.6,35.0L341.8,35.0L0.0,35.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L756.4,0.0L756.4,35.0L362.2,35.0L0.0,35.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L797.2,0.0L797.2,35.0L382.6,35.0L0.0,35.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="338.6" y1="17.5" x2="458.6" y2="17.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">waistband · Экокожа на трикотажной основе · ×2</text>
+<text x="398.6" y="0.0" font-size="10" fill="#777">top</text>
+<text x="797.2" y="17.5" font-size="10" fill="#777">end_b</text>
+<text x="589.9" y="35.0" font-size="10" fill="#777">bottom_back</text>
+<text x="191.3" y="35.0" font-size="10" fill="#777">bottom_front</text>
+<text x="0.0" y="17.5" font-size="10" fill="#777">end_a</text>
+</g>
+</svg>

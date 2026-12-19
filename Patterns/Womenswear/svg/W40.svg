@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 1065" width="864" height="639" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W40 · Шорты льняные</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(1075.2,40.0)">
+<path d="M8.0,0.0L226.3,0.0C236.4,67.4 262.1,156.7 269.3,200.0C276.5,243.3 268.9,230.0 269.3,260.0C269.7,290.0 271.7,340.0 271.7,380.0L-72.3,380.0C-72.3,340.0 -70.6,300.0 -69.8,260.0C-38.4,260.0 0.0,233.0 0.0,200.0L8.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M8.0,0.0L239.8,0.0C249.8,67.3 273.9,155.8 280.7,200.0C287.5,244.2 279.9,234.2 280.7,265.0C281.5,295.8 285.8,345.0 285.8,385.0L-77.7,385.0C-77.7,345.0 -74.4,305.0 -72.7,265.0C-40.0,265.0 0.0,235.8 0.0,200.0L8.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M8.0,0.0L253.2,0.0C263.6,68.8 285.6,160.0 292.1,205.0C298.6,250.0 290.8,239.2 292.1,270.0C293.4,300.8 299.8,349.9 299.8,390.0L-83.2,390.0C-83.2,349.9 -78.1,310.0 -75.5,270.0C-41.5,270.0 0.0,240.8 0.0,205.0L8.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="108.3" y1="135.0" x2="108.3" y2="255.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-83.2" y="-12.0" font-size="15">front_L · Лён</text>
+<text x="130.6" y="0.0" font-size="10" fill="#777">waist</text>
+<text x="290.3" y="193.6" font-size="10" fill="#777">side</text>
+<text x="108.3" y="390.0" font-size="10" fill="#777">hem</text>
+<text x="-80.3" y="329.9" font-size="10" fill="#777">inseam</text>
+<text x="1.9" y="157.0" font-size="10" fill="#777">cf</text>
+</g>
+<g transform="translate(299.8,555.0)">
+<path d="M-8.0,0.0L-0.0,200.0C-0.0,233.0 38.4,260.0 69.8,260.0C70.6,300.0 72.3,340.0 72.3,380.0L-271.7,380.0C-271.7,340.0 -269.7,290.0 -269.3,260.0C-268.9,230.0 -276.5,243.3 -269.3,200.0C-262.1,156.7 -236.4,67.4 -226.3,0.0L-8.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-8.0,0.0L-0.0,200.0C-0.0,235.8 40.0,265.0 72.7,265.0C74.4,305.0 77.7,345.0 77.7,385.0L-285.8,385.0C-285.8,345.0 -281.5,295.8 -280.7,265.0C-279.9,234.2 -287.5,244.2 -280.7,200.0C-273.9,155.8 -249.8,67.3 -239.8,0.0L-8.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-8.0,0.0L-0.0,205.0C-0.0,240.8 41.5,270.0 75.5,270.0C78.1,310.0 83.2,349.9 83.2,390.0L-299.8,390.0C-299.8,349.9 -293.4,300.8 -292.1,270.0C-290.8,239.2 -298.6,250.0 -292.1,205.0C-285.6,160.0 -263.6,68.8 -253.2,0.0L-8.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="-108.3" y1="135.0" x2="-108.3" y2="255.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-299.8" y="-12.0" font-size="15">front_R · Лён</text>
+<text x="-1.9" y="157.0" font-size="10" fill="#777">cf</text>
+<text x="80.3" y="329.9" font-size="10" fill="#777">inseam</text>
+<text x="-108.3" y="390.0" font-size="10" fill="#777">hem</text>
+<text x="-290.3" y="193.6" font-size="10" fill="#777">side</text>
+<text x="-130.6" y="0.0" font-size="10" fill="#777">waist</text>
+</g>
+<g transform="translate(120.8,65.0)">
+<path d="M25.0,-25.0L246.3,0.0C256.4,67.4 282.1,156.7 289.3,200.0C296.5,243.3 290.7,230.0 289.3,260.0C287.9,290.0 280.8,339.9 280.8,380.0L-103.2,380.0C-103.2,340.3 -108.9,300.9 -111.7,261.3C-55.9,261.3 0.0,236.0 0.0,200.0L25.0,-25.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M25.0,-25.0L259.8,0.0C269.8,67.3 293.9,155.8 300.7,200.0C307.5,244.2 301.8,234.2 300.7,265.0C299.6,295.8 294.0,344.9 294.0,385.0L-109.5,385.0C-109.5,345.3 -114.0,305.7 -116.3,266.1C-58.1,266.1 0.0,239.0 0.0,200.0L25.0,-25.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M25.0,-25.0L273.2,0.0C283.6,68.8 305.6,160.0 312.1,205.0C318.6,250.0 312.9,239.2 312.1,270.0C311.3,300.8 307.1,350.0 307.1,390.0L-115.9,390.0C-115.9,350.2 -119.2,310.6 -120.8,270.8C-60.4,270.8 0.0,244.0 0.0,205.0L25.0,-25.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="97.2" y1="122.5" x2="97.2" y2="242.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-120.8" y="-37.0" font-size="15">back_R · Лён</text>
+<text x="149.1" y="-12.5" font-size="10" fill="#777">waist</text>
+<text x="310.3" y="193.5" font-size="10" fill="#777">side</text>
+<text x="95.6" y="390.0" font-size="10" fill="#777">hem</text>
+<text x="-117.7" y="330.4" font-size="10" fill="#777">inseam</text>
+<text x="4.4" y="164.4" font-size="10" fill="#777">cb</text>
+</g>
+<g transform="translate(811.2,65.0)">
+<path d="M-25.0,-25.0L-0.0,200.0C-0.0,236.0 55.9,261.3 111.7,261.3C108.9,300.9 103.2,340.3 103.2,380.0L-280.8,380.0C-280.8,339.9 -287.9,290.0 -289.3,260.0C-290.7,230.0 -296.5,243.3 -289.3,200.0C-282.1,156.7 -256.4,67.4 -246.3,0.0L-25.0,-25.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-25.0,-25.0L-0.0,200.0C-0.0,239.0 58.1,266.1 116.3,266.1C114.0,305.7 109.5,345.3 109.5,385.0L-294.0,385.0C-294.0,344.9 -299.6,295.8 -300.7,265.0C-301.8,234.2 -307.5,244.2 -300.7,200.0C-293.9,155.8 -269.8,67.3 -259.8,0.0L-25.0,-25.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-25.0,-25.0L-0.0,205.0C-0.0,244.0 60.4,270.8 120.8,270.8C119.2,310.6 115.9,350.2 115.9,390.0L-307.1,390.0C-307.1,350.0 -311.3,300.8 -312.1,270.0C-312.9,239.2 -318.6,250.0 -312.1,205.0C-305.6,160.0 -283.6,68.8 -273.2,0.0L-25.0,-25.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="-97.2" y1="122.5" x2="-97.2" y2="242.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-315.2" y="-37.0" font-size="15">back_L · Лён</text>
+<text x="-4.4" y="164.4" font-size="10" fill="#777">cb</text>
+<text x="117.7" y="330.4" font-size="10" fill="#777">inseam</text>
+<text x="-95.6" y="390.0" font-size="10" fill="#777">hem</text>
+<text x="-310.3" y="193.5" font-size="10" fill="#777">side</text>
+<text x="-149.1" y="-12.5" font-size="10" fill="#777">waist</text>
+</g>
+<g transform="translate(443.0,555.0)">
+<path d="M0.0,0.0L686.0,0.0L686.0,35.0L512.8,35.0L343.0,35.0L173.2,35.0L0.0,35.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L725.2,0.0L725.2,35.0L542.2,35.0L362.6,35.0L183.0,35.0L0.0,35.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L764.4,0.0L764.4,35.0L571.7,35.0L382.2,35.0L192.7,35.0L0.0,35.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="322.2" y1="17.5" x2="442.2" y2="17.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">waistband · Лён · ×2</text>
+<text x="382.2" y="0.0" font-size="10" fill="#777">top</text>
+<text x="764.4" y="17.5" font-size="10" fill="#777">end_b</text>
+<text x="668.0" y="35.0" font-size="10" fill="#777">bottom_back_L</text>
+<text x="476.9" y="35.0" font-size="10" fill="#777">bottom_front_L</text>
+<text x="287.5" y="35.0" font-size="10" fill="#777">bottom_front_R</text>
+<text x="96.4" y="35.0" font-size="10" fill="#777">bottom_back_R</text>
+<text x="0.0" y="17.5" font-size="10" fill="#777">end_a</text>
+</g>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 400" width="864" height="240" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W53 · Топ-бандо</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(0.0,40.0)">
+<path d="M0.0,0.0L387.2,0.0L387.2,230.0L0.0,230.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L404.8,0.0L404.8,235.0L0.0,235.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L422.4,0.0L422.4,240.0L0.0,240.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="211.2" y1="60.0" x2="211.2" y2="180.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">front · Рибана 1×1</text>
+<text x="211.2" y="0.0" font-size="10" fill="#777">top</text>
+<text x="422.4" y="120.0" font-size="10" fill="#777">side_L</text>
+<text x="211.2" y="240.0" font-size="10" fill="#777">hem</text>
+<text x="0.0" y="120.0" font-size="10" fill="#777">side_R</text>
+</g>
+<g transform="translate(482.4,40.0)">
+<path d="M0.0,0.0L387.2,0.0L387.2,230.0L0.0,230.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L404.8,0.0L404.8,235.0L0.0,235.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L422.4,0.0L422.4,240.0L0.0,240.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="211.2" y1="60.0" x2="211.2" y2="180.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">back · Рибана 1×1</text>
+<text x="211.2" y="0.0" font-size="10" fill="#777">top</text>
+<text x="422.4" y="120.0" font-size="10" fill="#777">side_R</text>
+<text x="211.2" y="240.0" font-size="10" fill="#777">hem</text>
+<text x="0.0" y="120.0" font-size="10" fill="#777">side_L</text>
+</g>
+</svg>
