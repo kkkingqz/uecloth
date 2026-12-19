@@ -1,0 +1,16 @@
+body,item,load_ms,hybrid,clip,frame,ticks,cold_max_mm
+S,W09,18.029,0,reversals,24,1,0.000000
+S,W21,14.856,1,reversals,24,25,0.012318
+S,W30,41.347,1,reversals,24,25,0.190142
+S,W44,44.968,1,reversals,24,25,0.005021
+S,W49,37.365,1,reversals,24,25,0.083066
+B,W09,44.547,1,reversals,24,25,0.152026
+B,W21,34.962,1,reversals,24,25,0.014787
+B,W30,36.627,1,reversals,24,25,14.126972
+B,W44,47.003,1,reversals,24,25,0.462221
+B,W49,29.476,0,reversals,24,1,0.000000
+T,W09,28.924,0,reversals,24,1,0.000000
+T,W21,30.091,1,reversals,24,25,0.267125
+T,W30,34.480,1,reversals,24,25,50.035551
+T,W44,61.037,1,reversals,24,25,0.008342
+T,W49,36.970,1,reversals,24,25,0.022794

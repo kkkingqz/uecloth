@@ -1,0 +1,50 @@
+LogLoad: (Engine Initialization) Total time: 3.82 seconds
+LogTemp: Display: TRP_RENDER api=Vulkan device=NVIDIA GeForce RTX 3060 vendor=10de id=2487 hardware=1 timestamps=1 solver=CPU
+LogTemp: Display: TRP_STUDIO_BEGIN resolution=1440x900 initial_ms=657.141
+LogTemp: Display: TRP_MATRIX_SWITCH_OK 15
+LogTemp: Display: TRP_STUDIO_PAIR S W09 load_ms=14.123 hybrid=0
+LogTemp: Display: TRP_STUDIO_RESTORED S W09 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK S W09 clip=reversals frame=24 ticks=1 cold_max_mm=0.000000
+LogTemp: Display: TRP_STUDIO_PAIR S W21 load_ms=14.615 hybrid=1
+LogTemp: Display: TRP_STUDIO_RESTORED S W21 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK S W21 clip=reversals frame=24 ticks=25 cold_max_mm=0.002748
+LogTemp: Display: TRP_STUDIO_PAIR S W30 load_ms=24.506 hybrid=1
+LogTemp: Display: TRP_STUDIO_RESTORED S W30 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK S W30 clip=reversals frame=24 ticks=25 cold_max_mm=0.260487
+LogTemp: Display: TRP_STUDIO_PAIR S W44 load_ms=25.020 hybrid=1
+LogTemp: Display: TRP_STUDIO_RESTORED S W44 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK S W44 clip=reversals frame=24 ticks=25 cold_max_mm=0.001542
+LogTemp: Display: TRP_STUDIO_PAIR S W49 load_ms=28.733 hybrid=1
+LogTemp: Display: TRP_STUDIO_RESTORED S W49 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK S W49 clip=reversals frame=24 ticks=25 cold_max_mm=0.045258
+LogTemp: Display: TRP_STUDIO_PAIR B W09 load_ms=31.212 hybrid=1
+LogTemp: Display: TRP_STUDIO_RESTORED B W09 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK B W09 clip=reversals frame=24 ticks=25 cold_max_mm=0.146290
+LogTemp: Display: TRP_STUDIO_PAIR B W21 load_ms=34.217 hybrid=1
+LogTemp: Display: TRP_STUDIO_RESTORED B W21 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK B W21 clip=reversals frame=24 ticks=25 cold_max_mm=0.070243
+LogTemp: Display: TRP_STUDIO_PAIR B W30 load_ms=58.316 hybrid=1
+LogTemp: Display: TRP_STUDIO_RESTORED B W30 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK B W30 clip=reversals frame=24 ticks=25 cold_max_mm=26.838483
+LogTemp: Display: TRP_STUDIO_PAIR B W44 load_ms=42.593 hybrid=1
+LogTemp: Display: TRP_STUDIO_RESTORED B W44 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK B W44 clip=reversals frame=24 ticks=25 cold_max_mm=0.392168
+LogTemp: Display: TRP_STUDIO_PAIR B W49 load_ms=34.804 hybrid=0
+LogTemp: Display: TRP_STUDIO_RESTORED B W49 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK B W49 clip=reversals frame=24 ticks=1 cold_max_mm=0.000000
+LogTemp: Display: TRP_STUDIO_PAIR T W09 load_ms=37.891 hybrid=0
+LogTemp: Display: TRP_STUDIO_RESTORED T W09 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK T W09 clip=reversals frame=24 ticks=1 cold_max_mm=0.000000
+LogTemp: Display: TRP_STUDIO_PAIR T W21 load_ms=46.482 hybrid=1
+LogTemp: Display: TRP_STUDIO_RESTORED T W21 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK T W21 clip=reversals frame=24 ticks=25 cold_max_mm=0.721230
+LogTemp: Display: TRP_STUDIO_PAIR T W30 load_ms=38.261 hybrid=1
+LogTemp: Display: TRP_STUDIO_RESTORED T W30 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK T W30 clip=reversals frame=24 ticks=25 cold_max_mm=47.853656
+LogTemp: Display: TRP_STUDIO_PAIR T W44 load_ms=22.731 hybrid=1
+LogTemp: Display: TRP_STUDIO_RESTORED T W44 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK T W44 clip=reversals frame=24 ticks=25 cold_max_mm=0.006367
+LogTemp: Display: TRP_STUDIO_PAIR T W49 load_ms=32.585 hybrid=1
+LogTemp: Display: TRP_STUDIO_RESTORED T W49 clip=reversals frame=24
+LogTemp: Display: TRP_STUDIO_SEEK T W49 clip=reversals frame=24 ticks=25 cold_max_mm=0.049967
+LogTemp: Display: TRP_STUDIO_COMPLETE pairs=15

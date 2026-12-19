@@ -2,6 +2,8 @@
 
 Исследование посадки одежды стандартных размеров на разных фигурах в Unreal Engine 5.9. В проекте проверяем Chaos Cloth, сжатие и перераспределение мягких тканей, движение персонажа и визуальную настройку одежды.
 
+**[UE1.4.1 · Интерактивная примерочная Linux и производительность](Docs/Reports/BakedWardrobe/UE1_4/README.md)** · [Управление](Experiments/BakedWardrobe/UEPlayback/Studio/controls.txt) · [Повторение](Experiments/BakedWardrobe/UEPlayback/Studio/README.md)
+
 **[UE1.3 · Anny B, S и T, пять вещей и 13 движений](Docs/Reports/BakedWardrobe/UE1_3/README.md)** · [Запуск общей примерочной](Experiments/BakedWardrobe/UEPlayback/Matrix/README.md)
 
 **[UE1.2 · Пять вещей на Anny S](Docs/Reports/BakedWardrobe/UE1_2/README.md)** · [Запуск примерочной](Experiments/BakedWardrobe/UEPlayback/Wardrobe/README.md)
