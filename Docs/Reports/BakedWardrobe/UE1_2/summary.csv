@@ -1,0 +1,9 @@
+item,variant,clean_clips,no_new_clips,source_any,any_hit,new_any,newly_affected,new_skin,new_self,new_skin_pairs,new_self_pairs
+W09,recording,11,13,9,9,0,0,0,0,0,0
+W21,line,9,9,11,427,425,416,179,424,26211,64444
+W21,contact,11,11,11,135,133,124,78,130,1936,13750
+W30,line,9,9,1,364,364,363,224,330,13256,43210
+W30,contact,10,10,1,219,219,218,71,207,2787,133827
+W44,line,11,11,41,126,111,85,2,111,22,92378
+W44,contact,12,12,41,50,19,9,5,15,101,367
+W49,line,11,11,0,114,114,114,13,110,919,30495

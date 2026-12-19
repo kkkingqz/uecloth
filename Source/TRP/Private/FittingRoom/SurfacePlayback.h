@@ -30,12 +30,19 @@ struct FSurfacePlayback
 {
     TUniquePtr<FArchive> Stream, TrackOut;
     TUniquePtr<FSurfaceChaos> Hybrid;
-    FString ExportDir;
+    FString ExportDir, WardrobeRoot;
+    TArray<FString> Items, Titles;
+    FLinearColor Color{.11f,.41f,.91f};
+    bool ReadTrack(const FString& Root);
+    bool ChangeItem(const FString& Key);
+    bool CheckWardrobe();
+    int32 PreferredMode=0;
     int32 Mode=0;
     void SetMode(int32 Value)
     {
         if (Hybrid && (Value==3 || Mode==3)) Hybrid->Clip=INDEX_NONE;
-        Mode=Value;
+        PreferredMode=Value;
+        Mode=Hybrid?Value:0;
         Shown=-1;
     }
     FRecordedPart Parts[2];

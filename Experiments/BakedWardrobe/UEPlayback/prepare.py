@@ -24,8 +24,8 @@ motions = {
 }
 
 
-def topology(src):
-    rig, item = np.load(src / "rig.npz"), np.load(src / "W49.npz")
+def topology(src, code="W49"):
+    rig, item = np.load(src / "rig.npz"), np.load(src / (code + ".npz"))
     start = item["start"]
     uv_faces = item["tri"][:, ::-1]
     np.testing.assert_array_equal(item["labels"][uv_faces], item["f"])
@@ -50,19 +50,19 @@ def topology(src):
         )
 
 
-def frames(src):
+def frames(src, code="W49"):
     for block in range(3):
         root = src / f"block{block}"
         clips = json.loads((root / "clips.json").read_text())
-        b, g = (np.load(root / "W49" / (k + ".npy"), mmap_mode="r") for k in ("body", "cloth"))
+        b, g = (np.load(root / code / (k + ".npy"), mmap_mode="r") for k in ("body", "cloth"))
         for name, (first, length) in clips.items():
             assert 0 <= first < first + length <= len(b) == len(g)
             yield (name, block, first, b[first : first + length], g[first : first + length])
 
 
-def prepare(src, dst):
+def prepare(src, dst, code="W49", title="Джинсовая юбка"):
     dst.mkdir(exist_ok=False)
-    mesh = list(topology(src))
+    mesh = list(topology(src, code))
     index = []
     with (dst / "sf7.bin").open("xb") as out:
 
@@ -75,7 +75,7 @@ def prepare(src, dst):
             for a in (ids, tri, uv, pattern):
                 assert np.isfinite(a).all()
                 a.tofile(out)
-        for name, block, first, body, cloth in frames(src):
+        for name, block, first, body, cloth in frames(src, code):
             assert body.shape[1:] == (mesh[0][0], 3) and cloth.shape[1:] == (mesh[1][0], 3)
             index.append(dict(name=name, block=block, first=first, count=len(body), offset=out.tell()))
             for b, g in zip(body, cloth):
@@ -85,7 +85,7 @@ def prepare(src, dst):
     assert [r["name"] for r in index] == list(motions)
     (dst / "frames.json").write_text(json.dumps(index, indent=2))
     with (dst / "clips.txt").open("w", encoding="utf-8") as out:
-        print("Anny S|W49|Джинсовая юбка|L", file=out)
+        print("Anny S", code, title, "L", sep="|", file=out)
         for c in index:
             title, angle = motions[c["name"]]
             print(c["name"], title, c["count"], c["first"], angle, sep="|", file=out)

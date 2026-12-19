@@ -2,6 +2,7 @@
 #include "FitOrbit.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SComboButton.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -13,6 +14,23 @@ namespace TRPRoom
 class SSurfacePanel final : public TRPNative::SFitOrbit
 {
     FSurfacePlayback* P=nullptr;
+    TSharedPtr<SComboButton> Selector;
+    TSharedRef<SWidget> Wardrobe()
+    {
+        auto Menu=SNew(SVerticalBox);
+        for (int32 I=0; I<P->Items.Num(); ++I)
+        {
+            Menu->AddSlot().AutoHeight().Padding(1)[Button(
+                [this,I]{return P->Items[I]+TEXT("  ·  ")+P->Titles[I];},
+                TEXT("Выбрать изделие и соответствующую форму тела в этом же кадре"),
+                [this,I]{
+                    Selector->SetIsOpen(false);
+                    if (P->Items[I]!=P->Item && !P->ChangeItem(P->Items[I]))
+                        UE_LOG(LogTemp,Error,TEXT("TRP_ITEM_FAILED %s"),*P->Items[I]);
+                })];
+        }
+        return Menu;
+    }
     const FLinearColor Ink{.90,.96,1}, Muted{.47,.61,.72}, Mint{.24,.94,.77};
     TSharedRef<STextBlock> Text(const FString& Title,FLinearColor Color,int32 Size=11)
     {
@@ -41,15 +59,17 @@ public:
                 FString::Printf(TEXT("Воспроизвести с начала · %d кадров"),C.Count),[this,I]{P->Select(I,true);},I)];
         }
         auto Modes=SNew(SVerticalBox);
-        if (P->Hybrid)
+        Modes->SetVisibility(TAttribute<EVisibility>::CreateLambda([this]{
+            return P->Hybrid?EVisibility::Visible:EVisibility::Collapsed;
+        }));
         {
-            const TCHAR* Names[]={TEXT("Houdini целиком"),TEXT("Chaos  ·  граница"),TEXT("Chaos  ·  переход 4 см")};
+            const TCHAR* Names[]={TEXT("Houdini целиком"),TEXT("Chaos  ·  граница"),TEXT("Chaos  ·  плавный переход")};
             for (int32 I=0;I<3;++I)
             {
                 FString Name=Names[I];
                 Modes->AddSlot().AutoHeight().Padding(0,1)[Button(
                     [this,I,Name]{return (P->Mode==I?TEXT("●  "):TEXT(""))+Name;},
-                    I==0?TEXT("Воспроизвести исходную запись"):TEXT("Записанный верх и свободный низ Chaos. Первый расчёт до выбранного кадра занимает время."),
+                    I==0?TEXT("Воспроизвести исходную запись"):TEXT("Опора из Houdini и свободные участки Chaos. Первый расчёт до выбранного кадра занимает время."),
                     [this,I]{P->Playing=false; P->SetMode(I);})];
             }
         }
@@ -62,8 +82,20 @@ public:
                 [
                     SNew(SVerticalBox)
                     +SVerticalBox::Slot().AutoHeight()[Text(TEXT("SF7    /    WARDROBE     •     60 Гц"),Mint,10)]
-                    +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,1)[Text(P->Title,Ink,15)]
-                    +SVerticalBox::Slot().AutoHeight()[Text(P->Body+TEXT("     ·     ")+P->Item+TEXT("     ·     ")+P->Size,Muted)]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,3)
+                    [SAssignNew(Selector,SComboButton)
+                        .Visibility(P->Items.IsEmpty()?EVisibility::Collapsed:EVisibility::Visible)
+                        .ToolTipText(FText::FromString(TEXT("Сменить изделие без смены позы")))
+                        .OnGetMenuContent(this,&SSurfacePanel::Wardrobe)
+                        .ButtonContent()[SNew(STextBlock).Text_Lambda([this]{return FText::FromString(P->Title);})]]
+                    +SVerticalBox::Slot().AutoHeight()[SNew(SBox)
+                        .Visibility(P->Items.IsEmpty()?EVisibility::Visible:EVisibility::Collapsed)[Text(P->Title,Ink,15)]]
+                    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).ColorAndOpacity(Muted).Text_Lambda([this]{
+                        return FText::FromString(P->Body+TEXT("     ·     ")+P->Item+TEXT("     ·     ")+P->Size);})]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)
+                    [SNew(STextBlock).ColorAndOpacity(Mint)
+                     .Visibility_Lambda([this]{return P->Hybrid?EVisibility::Collapsed:EVisibility::Visible;})
+                     .Text(FText::FromString(TEXT("Houdini целиком"))) ]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,0)[Modes]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,6)[Text(TEXT("ДВИЖЕНИЕ"),Mint,10)]
                     +SVerticalBox::Slot().FillHeight(1)[List]

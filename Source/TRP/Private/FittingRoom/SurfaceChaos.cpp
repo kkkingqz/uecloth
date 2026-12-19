@@ -16,6 +16,18 @@ namespace TRPRoom
 {
 bool FSurfaceChaos::Load(const FString& Root,int32 N,int32 B)
 {
+    const FString Fabric=Root/TEXT("fabric.txt");
+    if (IFileManager::Get().FileExists(*Fabric))
+    {
+        FString Text;
+        TArray<FString> Parameters;
+        if (!FFileHelper::LoadFileToString(Text,*Fabric) ||
+            Text.TrimStartAndEnd().ParseIntoArray(Parameters,TEXT("|"),false)!=5) return false;
+        float* Values[]={&Density,&Bend,&Warp,&Weft,&Bias};
+        for (int32 I=0; I<5; ++I)
+            if (!LexTryParseString(*Values[I],*Parameters[I]) || !FMath::IsFinite(*Values[I]) || *Values[I]<=0) return false;
+        if (Bend>1.f) return false;
+    }
     TUniquePtr<FArchive> In(IFileManager::Get().CreateFileReader(*(Root/TEXT("support.bin"))));
     if (!In) return false;
     int32 H[4]={};
@@ -38,7 +50,7 @@ bool FSurfaceChaos::Load(const FString& Root,int32 N,int32 B)
     return Pinned.Contains(1) && Pinned.Contains(0);
 }
 
-struct FSkirtSolve
+struct FSurfaceSolve
 {
     struct FLayout
     {
@@ -56,7 +68,7 @@ struct FSkirtSolve
     float AnchorError=0, ColliderError=0, PreviousError=0;
     double Milliseconds=0;
     TArray<FVector3f> Pose;
-    ~FSkirtSolve()
+    ~FSurfaceSolve()
     {
         if (Solver) Solver->RemoveCloth(Cloth.Get());
     }
@@ -111,10 +123,10 @@ struct FSkirtSolve
         Input.BodyFaces=Map.Faces;
         for (int32 I:Map.SkinIds) Input.Body.Add(Cm(Pose[I]));
         TRPGarment::AttachBody(Mesh,Input);
-        // Denim mass density from the pattern. The other coefficients are a first Chaos profile.
-        TRPGarment::FMaterial Denim{.4f,.95f,.08f,.22f,.35f,800.f,500.f,160.f,.1f};
-        if (FParse::Param(FCommandLine::Get(),TEXT("TRPSkirtSoft"))) Denim.Bend=.35f;
-        TRPGarment::Setup(Config,Mesh,Eight?TEXT("eight"):TEXT("substeps"),1.f,Area/Spatial,Denim);
+        // The pattern supplies the density. Chaos stiffness is a per-fabric approximation.
+        TRPGarment::FMaterial Fabric{Map.Density,Map.Bend,.08f,.22f,.35f,Map.Warp,Map.Weft,Map.Bias,.1f};
+        if (FParse::Param(FCommandLine::Get(),TEXT("TRPSkirtSoft"))) Fabric.Bend=.35f;
+        TRPGarment::Setup(Config,Mesh,Eight?TEXT("eight"):TEXT("substeps"),1.f,Area/Spatial,Fabric);
         Cloth=MakeUnique<Chaos::FClothingSimulationCloth>(&Config,&Mesh,TArray<Chaos::FClothingSimulationCollider*>(),0);
         Solver=MakeUnique<Chaos::FClothingSimulationSolver>(&Config,false);
         Solver->SetGravity(Chaos::TVec3<float>(0,0,-981));
@@ -184,7 +196,7 @@ bool FSurfaceChaos::Apply(FSurfacePlayback& P)
     }
     if (!Active)
     {
-        Active=MakeShared<FSkirtSolve>();
+        Active=MakeShared<FSurfaceSolve>();
         Active->Pose.SetNumUninitialized(B+N);
     }
     while (Ready<=P.Frame)

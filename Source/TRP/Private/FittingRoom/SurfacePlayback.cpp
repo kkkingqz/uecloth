@@ -91,7 +91,7 @@ bool FRecordedPart::Submit(UProceduralMeshComponent& Mesh,int32 Id,bool Check)
     return true;
 }
 
-bool FSurfacePlayback::Load(const FString& Root)
+bool FSurfacePlayback::ReadTrack(const FString& Root)
 {
     Stream.Reset(IFileManager::Get().CreateFileReader(*(Root/TEXT("sf7.bin"))));
     TArray<FString> Lines, Tokens;
@@ -113,13 +113,76 @@ bool FSurfacePlayback::Load(const FString& Root)
         Offset+=Count*Stride;
     }
     if (Offset!=Stream->TotalSize()) return false;
-    Audit=FParse::Param(FCommandLine::Get(),TEXT("TRPSurfaceCheck"));
-    FParse::Value(FCommandLine::Get(),TEXT("TRPSurfaceCapture="),Capture);
     if (IFileManager::Get().FileExists(*(Root/TEXT("support.bin"))))
     {
         Hybrid=MakeUnique<FSurfaceChaos>();
         if (!Hybrid->Load(Root,Parts[1].Raw.Num(),Parts[0].Raw.Num())) return false;
     }
+    const FString Tint=Root/TEXT("color.txt");
+    if (IFileManager::Get().FileExists(*Tint))
+    {
+        FString Text;
+        TArray<FString> RGB;
+        if (!FFileHelper::LoadFileToString(Text,*Tint) ||
+            Text.TrimStartAndEnd().ParseIntoArray(RGB,TEXT("|"),false)!=3) return false;
+        for (int32 I=0; I<3; ++I)
+            if (!LexTryParseString(Color.Component(I),*RGB[I]) || !(Color.Component(I)>=0 && Color.Component(I)<=1)) return false;
+    }
+    return true;
+}
+
+bool FSurfacePlayback::ChangeItem(const FString& Key)
+{
+    if (!Items.Contains(Key)) return false;
+    // Validate the replacement before releasing the current stream or its Chaos history.
+    FSurfacePlayback Next(Display);
+    if (!Next.ReadTrack(WardrobeRoot/Key) || Next.Item!=Key || Next.Body!=Body ||
+        Next.Size!=Size || Next.Clips.Num()!=Clips.Num()) return false;
+    for (int32 I=0;I<Clips.Num();++I)
+        if (Next.Clips[I].Key!=Clips[I].Key || Next.Clips[I].Count!=Clips[I].Count ||
+            Next.Clips[I].SourceFrame!=Clips[I].SourceFrame) return false;
+    Stream=MoveTemp(Next.Stream);
+    Hybrid=MoveTemp(Next.Hybrid);
+    for (int32 I=0;I<2;++I) Parts[I]=MoveTemp(Next.Parts[I]);
+    Clips=MoveTemp(Next.Clips);
+    Item=Next.Item;
+    Title=Next.Title;
+    Stride=Next.Stride;
+    Color=Next.Color;
+    Material->SetVectorParameterValue(TEXT("ClothColor"),Color);
+    Display.Mesh->ClearAllMeshSections();
+    SetMode(PreferredMode);
+    Seek(Frame);
+    return Draw();
+}
+
+bool FSurfacePlayback::Load(const FString& Root)
+{
+    FString Path=Root;
+    const FString Catalog=Root/TEXT("wardrobe.txt");
+    if (IFileManager::Get().FileExists(*Catalog))
+    {
+        WardrobeRoot=Root;
+        TArray<FString> Rows;
+        if (!FFileHelper::LoadFileToStringArray(Rows,*Catalog) || Rows.IsEmpty()) return false;
+        for (const auto& Row:Rows)
+        {
+            FString Key,Label;
+            if (!Row.Split(TEXT("|"),&Key,&Label) || Key.IsEmpty() || Label.IsEmpty() || Items.Contains(Key) ||
+                !Key.Equals(FPaths::GetCleanFilename(Key)) || Key.Contains(TEXT(".."))) return false;
+            Items.Add(Key);
+            Titles.Add(Label);
+        }
+        FString Requested=Items[0];
+        FString Arg;
+        if (FParse::Value(FCommandLine::Get(),TEXT("TRPGarment="),Arg)) Requested=Arg;
+        if (!Items.Contains(Requested)) return false;
+        Path=Root/Requested;
+        if (!ReadTrack(Path) || Item!=Requested) return false;
+    }
+    else if (!ReadTrack(Path)) return false;
+    Audit=FParse::Param(FCommandLine::Get(),TEXT("TRPSurfaceCheck"));
+    FParse::Value(FCommandLine::Get(),TEXT("TRPSurfaceCapture="),Capture);
     FString Choice;
     if (FParse::Value(FCommandLine::Get(),TEXT("TRPSkirt="),Choice))
     {
@@ -129,11 +192,13 @@ bool FSurfacePlayback::Load(const FString& Root)
         else if (Choice==TEXT("freeze")) Mode=3;
         else return false;
     }
-    if (FParse::Value(FCommandLine::Get(),TEXT("TRPSkirtExport="),ExportDir) && (!Audit || !Mode)) return false;
+    PreferredMode=Mode;
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPSkirtExport="),ExportDir) && !Audit) return false;
     auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/TRPGenerated/M_SF7.M_SF7"));
     if (!Base) return false;
     Material=UMaterialInstanceDynamic::Create(Base,Display.Mesh);
     if (!Material) return false;
+    Material->SetVectorParameterValue(TEXT("ClothColor"),Color);
     Display.Mesh->SetMaterial(0,Material);
     Display.Mesh->SetMaterial(1,Material);
     Display.Mesh->SetCastShadow(false);
@@ -220,6 +285,30 @@ void FSurfacePlayback::Advance(double Seconds)
     }
 }
 
+bool FSurfacePlayback::CheckWardrobe()
+{
+    if (Items.IsEmpty()) return true;
+    const FString Original=Item;
+    Select(1,false);
+    Seek(10);
+    SetMode(0);
+    if (!Draw()) return false;
+    const auto Skin=Parts[0].Raw, Cloth=Parts[1].Raw;
+    SetMode(2);
+    for (const auto& Key:Items)
+    {
+        if (!ChangeItem(Key) || Clip!=1 || Frame!=10 || Playing || Mode!=(Hybrid?2:0)) return false;
+        const auto Loaded=Parts[0].Raw;
+        SetMode(0);
+        if (!Draw() || Loaded!=Parts[0].Raw) return false;
+        SetMode(2);
+    }
+    SetMode(0);
+    if (!ChangeItem(Original) || Skin!=Parts[0].Raw || Cloth!=Parts[1].Raw) return false;
+    UE_LOG(LogTemp,Display,TEXT("TRP_WARDROBE_SWITCH_OK %d"),Items.Num());
+    return true;
+}
+
 bool FSurfacePlayback::CheckPlayback()
 {
     Select(0,false);
@@ -264,6 +353,7 @@ bool FSurfacePlayback::CheckPlayback()
         if (!Draw() || Skin!=Parts[0].Raw || Sim!=Parts[1].Raw) return false;
         UE_LOG(LogTemp,Display,TEXT("TRP_SKIRT_SWITCH_OK"));
     }
+    if (!CheckWardrobe()) return false;
     UE_LOG(LogTemp,Display,TEXT("TRP_SURFACE_CONTROLS_OK"));
     return true;
 }
@@ -278,6 +368,7 @@ bool FSurfacePlayback::Tick(UWorld* World,float Seconds)
         {TEXT("stand"),60,TEXT("settled")},{TEXT("sit"),84,TEXT("seat")},
         {TEXT("rapid_squats"),33,TEXT("fast")},{TEXT("rapid_squats"),105,TEXT("fold")},
         {TEXT("reversals"),111,TEXT("spin")},
+        {TEXT("arms_up"),90,TEXT("arms")},{TEXT("bend_arms"),90,TEXT("bend")},
         {TEXT("squat"),90,TEXT("grid_squat"),true},
         {TEXT("stand"),0,TEXT("grid"),true},{TEXT("stand"),0,TEXT("panel")}
     };
@@ -298,7 +389,11 @@ bool FSurfacePlayback::Tick(UWorld* World,float Seconds)
             UE_LOG(LogTemp,Display,TEXT("TRP_SURFACE_CHECK %s frames=%d"),*Current().Key,Frame);
             if (Clip+1==Clips.Num())
             {
-                if (!Mode && !CheckPlayback()) return false;
+                if (!Mode)
+                {
+                    ExportDir.Reset();
+                    if (!CheckPlayback()) return false;
+                }
                 UE_LOG(LogTemp,Display,TEXT("TRP_SURFACE_VERIFIED %d"),AuditFrame);
                 FPlatformMisc::RequestExit(false);
             }

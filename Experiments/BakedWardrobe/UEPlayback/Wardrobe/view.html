@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UE1.2 · Примерочная Anny S</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:18px;max-width:1210px;color:#e3edf3;background:#0c141d;font:15px/1.4 system-ui}
+header,.row,nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:20px}h2{font-size:17px;margin-bottom:12px}small,aside p,footer{color:#aac0d1;font-size:13px}
+nav{justify-content:flex-start;margin:14px 0}button,select{font:inherit;border:1px solid #304659;border-radius:7px;background:#182738;color:inherit;padding:8px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#7ce2cd;color:#0d1d29;border-color:transparent}button:hover,select:hover{border-color:#7ce2cd}
+article{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}aside{padding:16px;background:#152434;border-radius:9px}
+aside select{width:100%;margin:6px 0 16px}label,.metric{display:block;color:#c2d6e6}label{font-size:14px}
+.metric{border-top:1px solid #314457;padding:12px 0;font-size:14px}
+strong{display:block;color:#7ce2cd;font-size:21px;line-height:1.35;font-variant-numeric:tabular-nums}
+aside p{margin-top:12px}footer{margin-top:10px}
+main{aspect-ratio:1280/1080;background:black;position:relative;overflow:hidden;border-radius:8px;--x:50%}
+main>*{position:absolute;inset:0}img{width:100%}#a{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+i{left:var(--x);width:1px;background:#9cfff1}b{inset:13px auto auto 14px;font-size:13px;color:#c4d4e2}#legend{left:auto;right:14px;color:#7ce2cd}
+input{margin:0;width:100%;accent-color:#7ce2cd}#drag{cursor:ew-resize;opacity:0;height:100%}
+#motion button{font-size:14px;padding:7px 10px}#motion{margin:12px 0}#slide{margin-top:10px}
+#frame{color:#7ce2cd} [hidden]{display:none!important}
+@media(max-width:850px){article{display:flex;flex-direction:column}body{padding:12px}nav{gap:5px}nav button{font-size:13px;padding:7px}aside{padding:12px}}
+</style>
+<header><h1>UE1.2 · Anny S · размер L</h1><small>Unreal Engine 5.9 · Vulkan · 60 Гц в записи</small></header>
+<nav id="items" aria-label="Изделие"></nav>
+<article>
+<section>
+<main id="scene">
+<img id="b" alt="Гибрид Houdini и Chaos"><img id="a" alt="Запись Houdini"><i id="rule"></i>
+<b>Houdini</b><b id="legend">Houdini + Chaos</b>
+<input id="drag" type="range" aria-label="Перетащить границу" min="0" max="100" step=".1" value="50">
+</main>
+<input id="slide" type="range" aria-label="Сравнить силуэты" min="0" max="100" step=".1" value="50">
+<div class="row"><small id="hint">Потяните границу. Двойной щелчок вернёт её в центр.</small><small id="frame"></small></div>
+<nav id="motion" aria-label="Поза"></nav>
+</section>
+<aside>
+<h2 id="title"></h2>
+<label id="settings">Как выбрана свободная ткань
+<select id="variant"><option value="contact">По контакту с кожей</option><option value="line">По линиям выкройки</option></select></label>
+<div id="tissue" class="metric"></div>
+<div id="baseline" class="metric"></div>
+<div id="change" class="metric"></div>
+<div id="distance" class="metric"></div>
+<p id="detail"></p>
+<p>Числа относятся ко всему выбранному клипу. Подсчитаны кадры с пересечениями ткани с телом или с собой. Новые пары определены по номерам треугольников.</p>
+</aside>
+</article>
+<footer>Снимки и измерения сделаны в отдельных запусках UE. Положение складок может различаться. Деформация тела взята из исходного совместного расчёта для каждой вещи.</footer>
+<script>
+const shots=SHOTS_JSON, rows=RESULTS_JSON, data=IMAGES_JSON;
+const el=id=>document.getElementById(id);
+let code="W30", index=5, preferred="contact";
+function split(x){el("slide").value=el("drag").value=x;el("scene").style.setProperty("--x",x+"%")}
+function metric(id,value,caption){el(id).innerHTML="<strong>"+value+"</strong>"+caption}
+function mark(id,key){Array.from(el(id).children).forEach(b=>b.setAttribute("aria-pressed",String(b.value===String(key))))}
+function render(){
+ const item=data[code], pics=item.images, [file,title,clip,n]=shots[index];
+ const original=!pics.line;
+ const mode=original?"recording":(pics.contact?preferred:"line");
+ const row=rows.find(r=>r.item===code&&r.variant===mode&&r.clip===clip);
+ const frames=v=>v+" / "+row.frames;
+ el("title").textContent=code+" · "+item.title;
+ el("a").src=pics.ref[index];el("b").src=(pics[mode]||pics.ref)[index];
+ for (let tag of ["rule","legend","drag","slide","change","distance"])el(tag).hidden=original;
+ el("settings").hidden=!pics.contact;el("variant").value=mode==="contact"?"contact":"line";
+ el("hint").textContent=original?"Плотный контроль · только запись Houdini":"Потяните границу. Двойной щелчок вернёт её в центр.";
+ el("frame").textContent=title+" · кадр "+n+" (от нуля)";
+ metric("tissue",original?"Вся вещь в записи":row.free+" + "+row.blend,original?"Спортивный топ без свободной зоны":"Вершины только Chaos + полоса перехода");
+ metric("baseline",frames(row.source_any),"Кадры с пересечениями в Houdini");
+ metric("change",frames(row.new_any),"Кадры с новыми пересечениями в UE");
+ metric("distance",Number(row.whole_delta95_mm).toLocaleString("ru-RU")+" мм","Отклонение всей вещи от записи · P95");
+ el("detail").textContent=original?"Контроль исходных дефектов.":(mode==="line"?"Граница закреплена на лекале.":"Точки с медианным зазором до 5 мм дополнительно оставлены в записи.")+" Всего в гибриде кадров с пересечениями — "+row.any_hit+".";
+ mark("items",code);mark("motion",index);
+}
+function add(id,key,title,fn){const b=document.createElement("button");b.value=String(key);b.textContent=title;b.onclick=()=>{fn();render()};el(id).appendChild(b)}
+Object.entries(data).forEach(([k,v])=>add("items",k,v.title,()=>{code=k}));
+shots.forEach(([,title],i)=>add("motion",i,title,()=>{index=i}));
+el("variant").onchange=e=>{preferred=e.target.value;render()};
+for(const id of ["drag","slide"])el(id).oninput=e=>split(e.target.value);
+el("drag").ondblclick=()=>split(50);
+render();
+</script></html>

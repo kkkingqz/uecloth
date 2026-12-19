@@ -11,7 +11,7 @@ from PIL import Image
 from prepare import frames, topology
 
 
-def verify(src, cache):
+def verify(src, cache, code="W49"):
     idx = json.loads((cache / "frames.json").read_text())
     scene = (cache / "clips.txt").read_text().splitlines()
     assert len(idx) == len(scene) - 1 == 13
@@ -23,13 +23,15 @@ def verify(src, cache):
             np.testing.assert_array_equal(got.view("u4"), array.ravel().view("u4"))
 
         expect(np.array([0x31504653, 1, 60, len(idx)], "<i4"))
-        for points, ids, tri, uv, attr in topology(src):
+        for points, ids, tri, uv, attr in topology(src, code):
             expect(np.array([points, len(ids), len(tri)], "<i4"))
             for a in (ids, tri, uv, attr):
                 expect(a)
             assert np.array_equal(np.unique(ids), np.arange(points))
             print("points, render vertices, triangles", points, len(ids), len(tri) // 3)
-        for k, (record, (name, block, first, x, y)) in enumerate(zip(idx, frames(src), strict=True)):
+        for k, (record, (name, block, first, x, y)) in enumerate(
+            zip(idx, frames(src, code), strict=True)
+        ):
             assert record == dict(
                 name=name, block=block, first=first, count=len(x), offset=stream.tell()
             )
