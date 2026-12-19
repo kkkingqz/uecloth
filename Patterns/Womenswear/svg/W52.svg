@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 560" width="864" height="336" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W52 · Кроп-топ на бретелях</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(370.5,-120.0)">
+<path d="M-95.0,160.0C-58.2,182.1 -42.5,203.6 -0.0,210.0C42.5,203.6 58.2,182.1 95.0,160.0L105.0,160.0C134.3,208.9 154.8,220.7 211.2,229.2C212.7,259.2 198.0,287.9 191.4,317.2C117.0,298.8 76.6,309.2 0.0,309.2C-76.6,309.2 -117.0,298.8 -191.4,317.2C-198.0,287.9 -212.7,259.2 -211.2,229.2C-154.8,220.7 -134.3,208.9 -105.0,160.0L-95.0,160.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-99.0,160.0C-61.0,182.8 -43.9,203.4 -0.0,210.0C43.9,203.4 61.0,182.8 99.0,160.0L109.0,160.0C140.5,212.6 160.2,228.7 220.8,237.8C222.4,270.4 206.6,301.5 199.5,333.3C121.9,314.4 79.9,325.3 0.0,325.3C-79.9,325.3 -121.9,314.4 -199.5,333.3C-206.6,301.5 -222.4,270.4 -220.8,237.8C-160.2,228.7 -140.5,212.6 -109.0,160.0L-99.0,160.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-103.0,160.0C-63.7,183.6 -45.3,203.2 -0.0,210.0C45.3,203.2 63.7,183.6 103.0,160.0L113.0,160.0C146.7,216.2 165.5,236.7 230.4,246.4C232.2,281.5 215.2,315.1 207.5,349.4C126.8,330.0 83.1,341.4 0.0,341.4C-83.1,341.4 -126.8,330.0 -207.5,349.4C-215.2,315.1 -232.2,281.5 -230.4,246.4C-165.5,236.7 -146.7,216.2 -113.0,160.0L-103.0,160.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="-0.0" y1="194.7" x2="-0.0" y2="314.7" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-230.5" y="148.0" font-size="15">front · Вискозный трикотаж</text>
+<text x="-0.0" y="210.0" font-size="10" fill="#777">top_c</text>
+<text x="108.0" y="160.0" font-size="10" fill="#777">strap_L</text>
+<text x="159.5" y="220.2" font-size="10" fill="#777">top_L</text>
+<text x="222.4" y="298.5" font-size="10" fill="#777">side_L</text>
+<text x="0.0" y="341.4" font-size="10" fill="#777">hem</text>
+<text x="-222.4" y="298.5" font-size="10" fill="#777">side_R</text>
+<text x="-159.5" y="220.2" font-size="10" fill="#777">top_R</text>
+<text x="-108.0" y="160.0" font-size="10" fill="#777">strap_R</text>
+</g>
+<g transform="translate(891.5,-180.0)">
+<path d="M-75.0,220.0C-48.8,235.7 -30.3,230.5 -0.0,235.0C30.3,230.5 48.8,235.7 75.0,220.0L85.0,220.0C114.3,268.8 154.9,220.8 211.2,229.2C212.7,259.2 198.0,287.9 191.4,317.2C117.0,298.8 76.6,309.2 0.0,309.2C-76.6,309.2 -117.0,298.8 -191.4,317.2C-198.0,287.9 -212.7,259.2 -211.2,229.2C-154.9,220.8 -114.3,268.8 -85.0,220.0L-75.0,220.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-75.0,220.0C-48.8,235.7 -30.3,230.5 -0.0,235.0C30.3,230.5 48.8,235.7 75.0,220.0L85.0,220.0C116.7,272.8 159.8,228.7 220.8,237.8C222.4,270.4 206.6,301.5 199.5,333.3C121.9,314.4 79.9,325.3 0.0,325.3C-79.9,325.3 -121.9,314.4 -199.5,333.3C-206.6,301.5 -222.4,270.4 -220.8,237.8C-159.8,228.7 -116.7,272.8 -85.0,220.0L-75.0,220.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-75.0,220.0C-48.8,235.7 -30.3,230.5 -0.0,235.0C30.3,230.5 48.8,235.7 75.0,220.0L85.0,220.0C119.2,277.0 164.6,236.5 230.4,246.4C232.2,281.5 215.2,315.1 207.5,349.4C126.8,330.0 83.1,341.4 0.0,341.4C-83.1,341.4 -126.8,330.0 -207.5,349.4C-215.2,315.1 -232.2,281.5 -230.4,246.4C-164.6,236.5 -119.2,277.0 -85.0,220.0L-75.0,220.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="-0.0" y1="224.7" x2="-0.0" y2="344.7" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-230.5" y="208.0" font-size="15">back · Вискозный трикотаж</text>
+<text x="-0.0" y="235.0" font-size="10" fill="#777">top_c</text>
+<text x="80.0" y="220.0" font-size="10" fill="#777">strap_R</text>
+<text x="151.9" y="250.3" font-size="10" fill="#777">top_R</text>
+<text x="222.4" y="298.5" font-size="10" fill="#777">side_R</text>
+<text x="0.0" y="341.4" font-size="10" fill="#777">hem</text>
+<text x="-222.4" y="298.5" font-size="10" fill="#777">side_L</text>
+<text x="-151.9" y="250.3" font-size="10" fill="#777">top_L</text>
+<text x="-80.0" y="220.0" font-size="10" fill="#777">strap_L</text>
+</g>
+<g transform="translate(0.0,40.0)">
+<path d="M0.0,0.0L10.0,0.0L10.0,400.0L0.0,400.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L10.0,0.0L10.0,400.0L0.0,400.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L10.0,0.0L10.0,400.0L0.0,400.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="5.0" y1="140.0" x2="5.0" y2="260.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">strap_L · Вискозный трикотаж</text>
+<text x="5.0" y="0.0" font-size="10" fill="#777">end_back</text>
+<text x="10.0" y="200.0" font-size="10" fill="#777">side_a</text>
+<text x="5.0" y="400.0" font-size="10" fill="#777">end_front</text>
+<text x="0.0" y="200.0" font-size="10" fill="#777">side_b</text>
+</g>
+<g transform="translate(70.0,40.0)">
+<path d="M0.0,0.0L10.0,0.0L10.0,400.0L0.0,400.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L10.0,0.0L10.0,400.0L0.0,400.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L10.0,0.0L10.0,400.0L0.0,400.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="5.0" y1="140.0" x2="5.0" y2="260.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">strap_R · Вискозный трикотаж</text>
+<text x="5.0" y="0.0" font-size="10" fill="#777">end_back</text>
+<text x="10.0" y="200.0" font-size="10" fill="#777">side_a</text>
+<text x="5.0" y="400.0" font-size="10" fill="#777">end_front</text>
+<text x="0.0" y="200.0" font-size="10" fill="#777">side_b</text>
+</g>
+</svg>

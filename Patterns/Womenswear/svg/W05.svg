@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 437" width="864" height="262" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W05 · Утягивающие трусы высокой посадки</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(572.2,40.0)">
+<path d="M-133.8,0.0L-0.0,0.0L133.8,0.0L129.8,150.0C73.9,170.6 35.9,155.8 30.0,215.0L0.0,215.0L-30.0,215.0C-35.9,155.8 -73.9,170.6 -129.8,150.0L-133.8,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-142.2,0.0L-0.0,0.0L142.2,0.0L138.2,150.0C78.4,172.1 36.3,154.0 30.0,217.5L0.0,217.5L-30.0,217.5C-36.3,154.0 -78.4,172.1 -138.2,150.0L-142.2,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-150.8,0.0L-0.0,0.0L150.8,0.0L146.8,150.0C82.9,173.5 36.8,152.3 30.0,220.0L0.0,220.0L-30.0,220.0C-36.8,152.3 -82.9,173.5 -146.8,150.0L-150.8,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="50.0" x2="0.0" y2="170.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-150.8" y="-12.0" font-size="15">front · Сетка высокой упругости</text>
+<text x="-0.0" y="0.0" font-size="10" fill="#777">top</text>
+<text x="148.8" y="75.0" font-size="10" fill="#777">side_L</text>
+<text x="73.6" y="166.7" font-size="10" fill="#777">leg_L</text>
+<text x="0.0" y="220.0" font-size="10" fill="#777">bottom</text>
+<text x="-73.6" y="166.7" font-size="10" fill="#777">leg_R</text>
+<text x="-148.8" y="75.0" font-size="10" fill="#777">side_R</text>
+</g>
+<g transform="translate(180.8,40.0)">
+<path d="M-163.8,0.0L-0.0,0.0L163.8,0.0L159.8,150.0C150.4,243.7 86.0,189.2 37.5,270.0L0.0,270.0L-37.5,270.0C-86.0,189.2 -150.4,243.7 -159.8,150.0L-163.8,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-172.2,0.0L-0.0,0.0L172.2,0.0L168.2,150.0C158.4,248.4 88.4,188.7 37.5,273.5L0.0,273.5L-37.5,273.5C-88.4,188.7 -158.4,248.4 -168.2,150.0L-172.2,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-180.8,0.0L-0.0,0.0L180.8,0.0L176.8,150.0C166.4,253.1 90.8,188.1 37.5,277.0L0.0,277.0L-37.5,277.0C-90.8,188.1 -166.4,253.1 -176.8,150.0L-180.8,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="78.5" x2="0.0" y2="198.5" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-180.8" y="-12.0" font-size="15">back · Сетка высокой упругости</text>
+<text x="-0.0" y="0.0" font-size="10" fill="#777">top</text>
+<text x="178.8" y="75.0" font-size="10" fill="#777">side_R</text>
+<text x="117.4" y="220.5" font-size="10" fill="#777">leg_R</text>
+<text x="0.0" y="277.0" font-size="10" fill="#777">bottom</text>
+<text x="-117.4" y="220.5" font-size="10" fill="#777">leg_L</text>
+<text x="-178.8" y="75.0" font-size="10" fill="#777">side_L</text>
+</g>
+<g transform="translate(820.5,40.0)">
+<path d="M-30.0,0.0L30.0,0.0C22.0,45.5 31.5,91.0 37.5,130.0L-37.5,130.0C-31.5,91.0 -22.0,45.5 -30.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-30.0,0.0L30.0,0.0C22.0,45.5 31.5,91.0 37.5,130.0L-37.5,130.0C-31.5,91.0 -22.0,45.5 -30.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-30.0,0.0L30.0,0.0C22.0,45.5 31.5,91.0 37.5,130.0L-37.5,130.0C-31.5,91.0 -22.0,45.5 -30.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="5.0" x2="0.0" y2="125.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-37.5" y="-12.0" font-size="15">gusset · Кулирная гладь · ×2</text>
+<text x="0.0" y="0.0" font-size="10" fill="#777">front_end</text>
+<text x="28.3" y="65.2" font-size="10" fill="#777">leg_L</text>
+<text x="0.0" y="130.0" font-size="10" fill="#777">back_end</text>
+<text x="-28.3" y="65.2" font-size="10" fill="#777">leg_R</text>
+</g>
+</svg>

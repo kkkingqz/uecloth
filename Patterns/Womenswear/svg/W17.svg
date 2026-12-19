@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 694" width="864" height="416" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W17 · Бикини: верх-треугольник</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(148.0,40.0)">
+<path d="M0.0,154.4C12.2,105.6 48.6,47.5 65.2,0.0L79.2,0.0C106.7,50.0 155.8,108.8 190.0,154.4C133.0,160.4 57.0,160.4 0.0,154.4Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,159.6C12.7,109.0 51.8,49.2 69.0,0.0L83.0,0.0C111.6,52.0 164.4,112.1 200.0,159.6C140.0,165.6 60.0,165.6 0.0,159.6Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,164.8C13.1,112.4 54.9,51.0 72.8,0.0L86.8,0.0C116.5,54.1 173.0,115.4 210.0,164.8C147.0,170.8 63.0,170.8 0.0,164.8Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="105.0" y1="24.7" x2="105.0" y2="144.7" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">cup_L · Бифлекс · ×2</text>
+<text x="34.7" y="81.7" font-size="10" fill="#777">inner</text>
+<text x="79.8" y="0.0" font-size="10" fill="#777">apex</text>
+<text x="145.8" y="84.3" font-size="10" fill="#777">outer</text>
+<text x="105.0" y="169.3" font-size="10" fill="#777">bottom</text>
+</g>
+<g transform="translate(628.0,40.0)">
+<path d="M-0.0,154.4C-57.0,160.4 -133.0,160.4 -190.0,154.4C-155.8,108.8 -106.7,50.0 -79.2,0.0L-65.2,0.0C-48.6,47.5 -12.2,105.6 -0.0,154.4Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-0.0,159.6C-60.0,165.6 -140.0,165.6 -200.0,159.6C-164.4,112.1 -111.6,52.0 -83.0,0.0L-69.0,0.0C-51.8,49.2 -12.7,109.0 -0.0,159.6Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-0.0,164.8C-63.0,170.8 -147.0,170.8 -210.0,164.8C-173.0,115.4 -116.5,54.1 -86.8,0.0L-72.8,0.0C-54.9,51.0 -13.1,112.4 -0.0,164.8Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="-105.0" y1="24.7" x2="-105.0" y2="144.7" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-210.0" y="-12.0" font-size="15">cup_R · Бифлекс · ×2</text>
+<text x="-105.0" y="169.3" font-size="10" fill="#777">bottom</text>
+<text x="-145.8" y="84.3" font-size="10" fill="#777">outer</text>
+<text x="-79.8" y="0.0" font-size="10" fill="#777">apex</text>
+<text x="-34.7" y="81.7" font-size="10" fill="#777">inner</text>
+</g>
+<g transform="translate(0.0,560.0)">
+<path d="M0.0,0.0L365.7,0.0L556.0,0.0L576.0,0.0L766.3,0.0L1132.0,0.0L1132.0,14.0L0.0,14.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L372.7,0.0L573.0,0.0L593.0,0.0L793.3,0.0L1166.0,0.0L1166.0,14.0L0.0,14.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L379.7,0.0L590.0,0.0L610.0,0.0L820.3,0.0L1200.0,0.0L1200.0,14.0L0.0,14.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="540.0" y1="7.0" x2="660.0" y2="7.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">tie_band · Бифлекс · ×2</text>
+<text x="189.9" y="0.0" font-size="10" fill="#777">top_tie_R</text>
+<text x="484.9" y="0.0" font-size="10" fill="#777">top_cup_R</text>
+<text x="600.0" y="0.0" font-size="10" fill="#777">top_gap</text>
+<text x="715.1" y="0.0" font-size="10" fill="#777">top_cup_L</text>
+<text x="1010.1" y="0.0" font-size="10" fill="#777">top_tie_L</text>
+<text x="1200.0" y="7.0" font-size="10" fill="#777">end_b</text>
+<text x="600.0" y="14.0" font-size="10" fill="#777">bottom</text>
+<text x="0.0" y="7.0" font-size="10" fill="#777">end_a</text>
+</g>
+<g transform="translate(0.0,40.0)">
+<path d="M0.0,0.0L14.0,0.0L14.0,420.0L0.0,420.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L14.0,0.0L14.0,420.0L0.0,420.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L14.0,0.0L14.0,420.0L0.0,420.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="7.0" y1="150.0" x2="7.0" y2="270.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">neck_tie_L · Бифлекс · ×2</text>
+<text x="7.0" y="0.0" font-size="10" fill="#777">end_back</text>
+<text x="14.0" y="210.0" font-size="10" fill="#777">side_a</text>
+<text x="7.0" y="420.0" font-size="10" fill="#777">end_front</text>
+<text x="0.0" y="210.0" font-size="10" fill="#777">side_b</text>
+</g>
+<g transform="translate(74.0,40.0)">
+<path d="M0.0,0.0L14.0,0.0L14.0,420.0L0.0,420.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L14.0,0.0L14.0,420.0L0.0,420.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L14.0,0.0L14.0,420.0L0.0,420.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="7.0" y1="150.0" x2="7.0" y2="270.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">neck_tie_R · Бифлекс · ×2</text>
+<text x="7.0" y="0.0" font-size="10" fill="#777">end_back</text>
+<text x="14.0" y="210.0" font-size="10" fill="#777">side_a</text>
+<text x="7.0" y="420.0" font-size="10" fill="#777">end_front</text>
+<text x="0.0" y="210.0" font-size="10" fill="#777">side_b</text>
+</g>
+</svg>
