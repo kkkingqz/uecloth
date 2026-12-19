@@ -26,7 +26,7 @@ def write(path, values):
     path.write_text("|".join(map(str, values)) + "\n")
 
 
-def catalog(src, p0, dst, contact=None):
+def catalog(src, p0, dst, contact=None, failed=None):
     fabrics = json.loads((src / "Patterns/Womenswear/fabrics.json").read_text())["fabrics"]
     dst.mkdir(exist_ok=True)
     rows = []
@@ -43,7 +43,10 @@ def catalog(src, p0, dst, contact=None):
         g = np.load(src / (key + ".npz"))
         fabric = entry["fabric"]
         assert str(g["fabric"]) == fabric
-        if "release_mm" in entry:
+        note = (failed or {}).get(key)
+        if note:
+            (room / "fit.txt").write_text(note + "\n")
+        if "release_mm" in entry and not note:
             depth = depth_map(g, entry)
             if contact is not None:
                 from contact_map import by_contact

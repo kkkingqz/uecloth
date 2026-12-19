@@ -32,7 +32,7 @@ struct FSurfacePlayback
     TUniquePtr<FSurfaceChaos> Hybrid;
     FString ExportDir, WardrobeRoot;
     TArray<FString> Items, Titles, BodyKeys, BodyNames;
-    FString MatrixRoot, BodyKey;
+    FString MatrixRoot, BodyKey, FitNote;
     bool ChangePair(const FString& Figure, const FString& Key);
     bool ChangeItem(const FString& Key) { return ChangePair(BodyKey,Key); }
     FLinearColor Color{.11f,.41f,.91f};

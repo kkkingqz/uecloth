@@ -21,9 +21,13 @@ fi
 for code in W09 W21 W30 W44 W49;do
     args=("-TRPBody=$key" "-TRPGarment=$code")
     trial="$out/$code"
+    dynamic="$PWD/Room/$key/$code/support.bin"
     if [[ $code = W09 ]];then
         original=$trial
         log="$out/check09.log"
+    elif [[ ! -s $dynamic ]];then
+        original=$trial
+        log="$trial/log"
     else
         original="$out/original/$code"
         log="$original/log"
@@ -35,7 +39,7 @@ for code in W09 W21 W30 W44 W49;do
         fi
         grep 'TRP_SURFACE_VERIFIED 2247' "$log"
         grep 'TRP_MATRIX_SWITCH_OK' "$log"
-        if [[ $code != W09 ]] && ! grep -q 'TRP_SURFACE_VERIFIED 2247' "$trial/log" 2>/dev/null;then
+        if [[ -s $dynamic ]] && ! grep -q 'TRP_SURFACE_VERIFIED 2247' "$trial/log" 2>/dev/null;then
             "$mod/Hybrid/run.sh" "$PWD/Room" "$trial" blend "${args[@]}"
         fi
         "$py" "$w/contacts.py" "$src" "$out" "$code" > "$out/contacts$code.log" 2>&1
@@ -44,7 +48,7 @@ for code in W09 W21 W30 W44 W49;do
     for mode in ref blend;do
         flags=()
         if [[ $mode = blend ]];then
-            if [[ $code = W09 ]];then continue;fi
+            if [[ ! -s $dynamic ]];then continue;fi
             flags=(-TRPSkirt=blend)
         fi
         dst="$PWD/Vulkan/${key}_${code}_${mode}"

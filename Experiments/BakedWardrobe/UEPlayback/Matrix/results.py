@@ -77,6 +77,8 @@ def collect(root, keys):
                 if key == "S"
                 else "matrix"
             )
+            if (root / "Room" / key / code / "fit.txt").exists():
+                variant = "lost"
             rows = []
             for data, (name, stats) in zip(
                 summarize(src, out, code, variant), retention(src, code), strict=True
@@ -91,6 +93,7 @@ def collect(root, keys):
                 dict(
                     body=key,
                     item=code,
+                    variant=rows[0]["variant"],
                     source_clean=sum(r["source_any"] == 0 for r in rows),
                     clean=sum(r["any_hit"] == 0 for r in rows),
                     no_new=sum(r["new_any"] == 0 for r in rows),

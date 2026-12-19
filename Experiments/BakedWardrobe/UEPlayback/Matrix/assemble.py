@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import sys
+import json
 import numpy as np
 from prepare import figure
 from verify import verify
@@ -27,7 +28,8 @@ def assemble(root, p0, key):
         measure(src, out)
         (out / "bands.ok").touch()
     if not (room / "wardrobe.txt").is_file():
-        catalog(src, p0, room, contact=out)
+        failed = json.loads(Path(__file__).with_name("fit.json").read_text()).get(key, {})
+        catalog(src, p0, room, contact=out, failed=failed)
     for code in items:
         verify(src, room / code, code)
     assert (room / "wardrobe.txt").read_bytes() == (root / "Room/S/wardrobe.txt").read_bytes()

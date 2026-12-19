@@ -107,7 +107,8 @@ public:
                     +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)
                     [SNew(STextBlock).ColorAndOpacity(Mint)
                      .Visibility_Lambda([this]{return P->Hybrid?EVisibility::Collapsed:EVisibility::Visible;})
-                     .Text(FText::FromString(TEXT("Houdini целиком"))) ]
+                     .AutoWrapText(true)
+                     .Text_Lambda([this]{return FText::FromString(P->FitNote.IsEmpty()?FString(TEXT("Houdini целиком")):P->FitNote);}) ]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,0)[Modes]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,6)[Text(TEXT("ДВИЖЕНИЕ"),Mint,10)]
                     +SVerticalBox::Slot().FillHeight(1)[List]

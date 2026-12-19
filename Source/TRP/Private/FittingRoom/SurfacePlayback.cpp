@@ -118,6 +118,12 @@ bool FSurfacePlayback::ReadTrack(const FString& Root)
         Hybrid=MakeUnique<FSurfaceChaos>();
         if (!Hybrid->Load(Root,Parts[1].Raw.Num(),Parts[0].Raw.Num())) return false;
     }
+    const FString Note=Root/TEXT("fit.txt");
+    if (IFileManager::Get().FileExists(*Note))
+    {
+        if (Hybrid || !FFileHelper::LoadFileToString(FitNote,*Note)) return false;
+        FitNote.TrimStartAndEndInline();
+    }
     const FString Tint=Root/TEXT("color.txt");
     if (IFileManager::Get().FileExists(*Tint))
     {
@@ -151,6 +157,7 @@ bool FSurfacePlayback::ChangePair(const FString& Figure,const FString& Key)
     WardrobeRoot=Root;
     BodyKey=Figure;
     Body=Next.Body;
+    FitNote=Next.FitNote;
     Item=Next.Item;
     Title=Next.Title;
     Stride=Next.Stride;
@@ -293,13 +300,13 @@ void FSurfacePlayback::Camera(UWorld* World,bool Matching)
     World->GetFirstPlayerController()->GetViewportSize(W,H);
     if (H<1 || W<1) return;
     // One scale for the three figures, with clearance for the tallest raised hands.
-    const double Height=BodyKeys.IsEmpty()?(Matching?200.:205.*Display.Zoom):(Matching?226.:230.*Display.Zoom);
+    const double Height=BodyKeys.IsEmpty()?(Matching?200.:205.*Display.Zoom):(Matching?266.:270.*Display.Zoom);
     Display.PixelScale=Height/H;
     Display.Camera->GetCameraComponent()->SetOrthoWidth(Height*W/H);
     const FRotator Rot(-Display.Elevation,Display.Angle,0);
     const auto Right=FRotationMatrix(Rot).GetUnitAxis(EAxis::Y);
     const auto Origin=Display.Mesh->GetComponentLocation();
-    const auto Focus=Origin+FVector(0.,0.,BodyKeys.IsEmpty()?0.:21.)+Display.PanOffset-Right*(Matching?0.:120*Height/H);
+    const auto Focus=Origin+FVector(0.,0.,BodyKeys.IsEmpty()?0.:2.)+Display.PanOffset-Right*(Matching?0.:120*Height/H);
     Display.Camera->SetActorLocationAndRotation(Focus-Rot.Vector()*500,Rot);
 }
 

@@ -1,0 +1,68 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UE1.3 · Anny B, S, T</title>
+<style>
+*{box-sizing:border-box}body{background:#0d161f;color:#e4edf4;font:15px/1.4 system-ui;margin:0 auto;max-width:1500px;padding:18px}
+h1{font-size:21px;margin:0}header,nav,.tool,.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+nav{justify-content:flex-start;margin:12px 0}button{border:1px solid #33485b;color:inherit;background:#17283a;font:inherit;border-radius:7px;padding:8px 11px;cursor:pointer}
+button:hover{border-color:#91e7cf}button[aria-pressed=true]{color:#0b2030;background:#87e8d4}small,footer{color:#acc1d2}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+article{background:#162534;border-radius:9px;overflow:hidden}
+.row{padding:10px 13px}.tag{color:#8de8d4}.warn{color:#ffc47c}
+.stage{position:relative;aspect-ratio:.80;overflow:hidden;background:black}
+img{position:absolute;top:0;height:100%;left:50%;transform:translateX(-50%)}
+.original{clip-path:inset(0 calc(50% - (var(--boundary) - 50%) * .675) 0 0)}
+i{position:absolute;inset:0 auto 0 var(--boundary);width:1px;background:#a3efd6}
+input{accent-color:#80e6ce;flex:1;min-width:100px}
+footer{font-size:14px;margin-top:10px}#frame{color:#83e2c9}
+main.large{grid-template-columns:1fr;max-width:780px;margin:auto}
+main.large .stage{aspect-ratio:1280/1080}
+main.large .original{clip-path:inset(0 calc(100% - var(--boundary)) 0 0)}
+[hidden]{display:none!important}
+@media(max-width:800px){body{padding:10px}button{font-size:13px;padding:6px}.row{font-size:13px;padding:7px 5px}main{gap:3px}}
+</style>
+<header><h1>UE1.3 · Одна выкройка размера L на трёх фигурах</h1><small>UE 5.9 · Vulkan · 60 Гц в записи</small></header>
+<nav id="items" aria-label="Одежда"></nav>
+<nav id="poses" aria-label="Поза"></nav>
+<header><nav id="views" aria-label="Фигура"></nav><span id="frame"></span></header>
+<div class="tool"><button id="ref">Houdini</button><input type="range" min="0" max="100" value="50" id="split" aria-label="Граница сравнения"><button id="mix">Houdini + Chaos</button></div>
+<main id="scene"></main>
+<footer>Ползунок перемещает границу сравнения на всех фигурах. Слева исходный расчёт Houdini, справа гибрид. Для полного кадра выберите одну фигуру. Рост показан в общем масштабе.</footer>
+<footer>Числа под снимками показывают кадры с пересечениями во всём клипе. Новые пары определены по номерам треугольников относительно исходной записи в тот же момент. Снимки и измерения получены в разных запусках. Плотный контроль и неудачные примерки показывают только запись.</footer>
+<script>
+const [shots,titles,records]=MATRIX_DATA, el=k=>document.getElementById(k);
+let item="W49",pose=0,view="all";
+function buttons(id,entries,select){
+ for(const [k,v] of entries){
+  let b=document.createElement("button");b.value=String(k);b.textContent=v;
+  b.onclick=()=>{select(k);render()};el(id).appendChild(b)
+ }
+}
+function mark(id,value){for(let b of el(id).children)b.setAttribute("aria-pressed",String(b.value===String(value)))}
+function split(n){el("split").value=n;el("scene").style.setProperty("--boundary",n+"%")}
+function render(){
+ const [,label,clip,n]=shots[pose];
+ mark("items",item);mark("poses",pose);mark("views",view);
+ el("frame").textContent=label+" · кадр "+n+" (от нуля)";
+ let scene=el("scene");scene.replaceChildren();scene.classList.toggle("large",view!=="all");
+ for(let key of ["B","S","T"]){
+  if(view!=="all"&&view!==key)continue;
+  let record=records[key+item],r=record.clips[clip],card=document.createElement("article");
+  let status=record.kind==="lost"?"Потеря опоры":record.blend?"Гибрид":"Плотный контроль";
+  card.innerHTML='<div class="row"><b>Anny '+key+'</b><span class="'+(record.kind==="lost"?"warn":"tag")+'">'+status+'</span></div><div class="stage"></div><div class="row">Исходные · '+r.source_any+' / '+r.frames+'</div><div class="row">'+(record.blend?"С новыми парами · "+r.new_any+" / "+r.frames:"Только Houdini")+'</div>';
+  let stage=card.querySelector(".stage");
+  for(let mode of record.blend?["blend","ref"]:["ref"]){
+   let img=document.createElement("img");img.src=record[mode][pose];img.alt=key+" "+item+" "+label+" "+mode;
+   if(mode==="ref"&&record.blend)img.className="original";
+   stage.appendChild(img);
+  }
+  if(record.blend)stage.appendChild(document.createElement("i"));
+  scene.appendChild(card)
+ }
+}
+buttons("items",Object.entries(titles),k=>item=k);
+buttons("poses",shots.map((r,i)=>[i,r[1]]),k=>pose=k);
+buttons("views",[["all","Все фигуры"],["B","Anny B"],["S","Anny S"],["T","Anny T"]],k=>view=k);
+el("split").oninput=e=>split(e.target.value);el("ref").onclick=()=>split(100);el("mix").onclick=()=>split(0);
+split(50);render();
+</script></html>
