@@ -1,5 +1,6 @@
 #pragma once
 #include "Room.h"
+#include "SurfaceChaos.h"
 #include "ProceduralMeshComponent.h"
 
 namespace TRPRoom
@@ -14,7 +15,7 @@ struct FRecordedPart
     TArray<FVector> V, N, WeldedN;
     TArray<FProcMeshTangent> Tangent;
     bool Load(FArchive& In, int32 Id);
-    bool Submit(FArchive& In, UProceduralMeshComponent& Mesh, int32 Id, bool Check);
+    bool Submit(UProceduralMeshComponent& Mesh, int32 Id, bool Check);
 };
 
 struct FRecordedClip
@@ -27,7 +28,16 @@ struct FRecordedClip
 
 struct FSurfacePlayback
 {
-    TUniquePtr<FArchive> Stream;
+    TUniquePtr<FArchive> Stream, TrackOut;
+    TUniquePtr<FSurfaceChaos> Hybrid;
+    FString ExportDir;
+    int32 Mode=0;
+    void SetMode(int32 Value)
+    {
+        if (Hybrid && (Value==3 || Mode==3)) Hybrid->Clip=INDEX_NONE;
+        Mode=Value;
+        Shown=-1;
+    }
     FRecordedPart Parts[2];
     TArray<FRecordedClip> Clips;
     FString Body, Item, Title, Size, Capture;

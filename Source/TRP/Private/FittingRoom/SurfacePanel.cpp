@@ -40,6 +40,19 @@ public:
             List->AddSlot().Padding(0,1)[Button([this,I]{return P->Clips[I].Label;},
                 FString::Printf(TEXT("Воспроизвести с начала · %d кадров"),C.Count),[this,I]{P->Select(I,true);},I)];
         }
+        auto Modes=SNew(SVerticalBox);
+        if (P->Hybrid)
+        {
+            const TCHAR* Names[]={TEXT("Houdini целиком"),TEXT("Chaos  ·  граница"),TEXT("Chaos  ·  переход 4 см")};
+            for (int32 I=0;I<3;++I)
+            {
+                FString Name=Names[I];
+                Modes->AddSlot().AutoHeight().Padding(0,1)[Button(
+                    [this,I,Name]{return (P->Mode==I?TEXT("●  "):TEXT(""))+Name;},
+                    I==0?TEXT("Воспроизвести исходную запись"):TEXT("Записанный верх и свободный низ Chaos. Первый расчёт до выбранного кадра занимает время."),
+                    [this,I]{P->Playing=false; P->SetMode(I);})];
+            }
+        }
         ChildSlot.HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(16)
         [
             SNew(SBox).WidthOverride(244)
@@ -48,10 +61,11 @@ public:
                 .BorderBackgroundColor(FLinearColor(.012f,.023f,.04f,.965f)).Padding(15)
                 [
                     SNew(SVerticalBox)
-                    +SVerticalBox::Slot().AutoHeight()[Text(TEXT("SF7    /    HOUDINI     •     60 Гц"),Mint,10)]
+                    +SVerticalBox::Slot().AutoHeight()[Text(TEXT("SF7    /    WARDROBE     •     60 Гц"),Mint,10)]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,1)[Text(P->Title,Ink,15)]
                     +SVerticalBox::Slot().AutoHeight()[Text(P->Body+TEXT("     ·     ")+P->Item+TEXT("     ·     ")+P->Size,Muted)]
-                    +SVerticalBox::Slot().AutoHeight().Padding(0,17,0,6)[Text(TEXT("ДВИЖЕНИЕ"),Mint,10)]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,0)[Modes]
+                    +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,6)[Text(TEXT("ДВИЖЕНИЕ"),Mint,10)]
                     +SVerticalBox::Slot().FillHeight(1)[List]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,7)
                     [SNew(STextBlock).ColorAndOpacity(Ink).Text_Lambda([this]{return FText::FromString(

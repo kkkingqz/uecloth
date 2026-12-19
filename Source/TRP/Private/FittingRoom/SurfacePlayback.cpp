@@ -46,9 +46,8 @@ bool FRecordedPart::Load(FArchive& In,int32 Id)
     return true;
 }
 
-bool FRecordedPart::Submit(FArchive& In,UProceduralMeshComponent& Mesh,int32 Id,bool Check)
+bool FRecordedPart::Submit(UProceduralMeshComponent& Mesh,int32 Id,bool Check)
 {
-    if (!ReadSurfaceData(In,Raw,Raw.Num())) return false;
     for (int32 I=0; I<V.Num(); ++I)
     {
         const auto& P=Raw[Weld[I]];
@@ -116,6 +115,21 @@ bool FSurfacePlayback::Load(const FString& Root)
     if (Offset!=Stream->TotalSize()) return false;
     Audit=FParse::Param(FCommandLine::Get(),TEXT("TRPSurfaceCheck"));
     FParse::Value(FCommandLine::Get(),TEXT("TRPSurfaceCapture="),Capture);
+    if (IFileManager::Get().FileExists(*(Root/TEXT("support.bin"))))
+    {
+        Hybrid=MakeUnique<FSurfaceChaos>();
+        if (!Hybrid->Load(Root,Parts[1].Raw.Num(),Parts[0].Raw.Num())) return false;
+    }
+    FString Choice;
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPSkirt="),Choice))
+    {
+        if (!Hybrid) return false;
+        if (Choice==TEXT("sharp")) Mode=1;
+        else if (Choice==TEXT("blend")) Mode=2;
+        else if (Choice==TEXT("freeze")) Mode=3;
+        else return false;
+    }
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPSkirtExport="),ExportDir) && (!Audit || !Mode)) return false;
     auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/TRPGenerated/M_SF7.M_SF7"));
     if (!Base) return false;
     Material=UMaterialInstanceDynamic::Create(Base,Display.Mesh);
@@ -168,8 +182,11 @@ bool FSurfacePlayback::Draw()
     if (Shown==Position) return true;
     if (Stream->Tell()!=Position) Stream->Seek(Position);
     if (Stream->IsError()) return false;
+    for (auto& Part:Parts)
+        if (!ReadSurfaceData(*Stream,Part.Raw,Part.Raw.Num())) return false;
+    if (Mode && !Hybrid->Apply(*this)) return false;
     for (int32 I=0; I<2; ++I)
-        if (!Parts[I].Submit(*Stream,*Display.Mesh,I,Audit)) return false;
+        if (!Parts[I].Submit(*Display.Mesh,I,Audit)) return false;
     Shown=Position;
     return true;
 }
@@ -227,6 +244,26 @@ bool FSurfacePlayback::CheckPlayback()
         Seek(Frame-1);
         if (Playing || Frame!=1 || !Draw()) return false;
     }
+    if (Hybrid)
+    {
+        Select(0,false);
+        Seek(10);
+        if (!Draw()) return false;
+        const auto Skin=Parts[0].Raw, Reference=Parts[1].Raw;
+        SetMode(2);
+        if (!Draw() || Skin!=Parts[0].Raw || Reference==Parts[1].Raw) return false;
+        const auto Sim=Parts[1].Raw;
+        SetMode(1);
+        if (!Draw() || Skin!=Parts[0].Raw || Sim==Parts[1].Raw) return false;
+        SetMode(0);
+        if (!Draw() || Parts[1].Raw!=Reference) return false;
+        SetMode(2);
+        Seek(3);
+        if (!Draw()) return false;
+        Seek(10);
+        if (!Draw() || Skin!=Parts[0].Raw || Sim!=Parts[1].Raw) return false;
+        UE_LOG(LogTemp,Display,TEXT("TRP_SKIRT_SWITCH_OK"));
+    }
     UE_LOG(LogTemp,Display,TEXT("TRP_SURFACE_CONTROLS_OK"));
     return true;
 }
@@ -234,23 +271,34 @@ bool FSurfacePlayback::CheckPlayback()
 bool FSurfacePlayback::Tick(UWorld* World,float Seconds)
 {
     // Automated shots use the same crop and object angles as reference.py.
-    struct FShot {const TCHAR* Key; int32 Sample; const TCHAR* File;};
+    struct FShot {const TCHAR* Key; int32 Sample; const TCHAR* File; bool ShowGrid=false;};
     static const FShot Shots[]={
         {TEXT("stand"),0,TEXT("stand")},{TEXT("walk"),60,TEXT("walk")},
         {TEXT("squat"),90,TEXT("squat")},{TEXT("squat"),180,TEXT("return")},
-        {TEXT("stand"),0,TEXT("grid")},{TEXT("stand"),0,TEXT("panel")}
+        {TEXT("stand"),60,TEXT("settled")},{TEXT("sit"),84,TEXT("seat")},
+        {TEXT("rapid_squats"),33,TEXT("fast")},{TEXT("rapid_squats"),105,TEXT("fold")},
+        {TEXT("reversals"),111,TEXT("spin")},
+        {TEXT("squat"),90,TEXT("grid_squat"),true},
+        {TEXT("stand"),0,TEXT("grid"),true},{TEXT("stand"),0,TEXT("panel")}
     };
     bool Matching=false;
     if (Audit)
     {
         if (!Draw()) return false;
+        if (!ExportDir.IsEmpty())
+        {
+            if (!Frame) TrackOut.Reset(IFileManager::Get().CreateFileWriter(*(ExportDir/(Current().Key+TEXT(".bin")))));
+            if (!TrackOut) return false;
+            TrackOut->Serialize(Parts[1].Raw.GetData(),Parts[1].Raw.Num()*sizeof(FVector3f));
+            if (TrackOut->IsError() || (Frame+1==Current().Count && !TrackOut->Close())) return false;
+        }
         ++AuditFrame;
         if (++Frame>=Current().Count)
         {
             UE_LOG(LogTemp,Display,TEXT("TRP_SURFACE_CHECK %s frames=%d"),*Current().Key,Frame);
             if (Clip+1==Clips.Num())
             {
-                if (!CheckPlayback()) return false;
+                if (!Mode && !CheckPlayback()) return false;
                 UE_LOG(LogTemp,Display,TEXT("TRP_SURFACE_VERIFIED %d"),AuditFrame);
                 FPlatformMisc::RequestExit(false);
             }
@@ -266,7 +314,7 @@ bool FSurfacePlayback::Tick(UWorld* World,float Seconds)
             return true;
         }
         const auto& S=Shots[Shot];
-        Matching=Shot<5;
+        Matching=Shot<UE_ARRAY_COUNT(Shots)-1;
         if (Warm==0)
         {
             const int32 Id=Clips.IndexOfByPredicate([&](const auto& C){return C.Key==S.Key;});
@@ -274,7 +322,7 @@ bool FSurfacePlayback::Tick(UWorld* World,float Seconds)
             Select(Id,false);
             Seek(S.Sample);
             Display.Mesh->SetWorldRotation(FRotator(0,Matching?-FMath::RadiansToDegrees(Current().Angle):0.,0));
-            if (Grid!=(Shot==4)) ToggleGrid();
+            if (Grid!=S.ShowGrid) ToggleGrid();
         }
 #if WITH_EDITOR
         // A fixed delay alone captures the default checkerboard on a cold shader cache.
@@ -292,7 +340,8 @@ bool FSurfacePlayback::Tick(UWorld* World,float Seconds)
             Warm=0; ++Shot;
         }
     }
-    else Advance(Seconds);
+    // Bound catch-up on a slow real-time solve. Samples are still integrated at 60 Hz.
+    else Advance(Mode?FMath::Min(Seconds,2.f/60.f):Seconds);
     Camera(World,Matching);
     return Draw();
 }
