@@ -6,17 +6,19 @@
 
 ## Запуск
 
-Работать в новом каталоге результатов вне Git. Для повторения на этом хосте из корня TRP сохранить в переменной original путь к Artifacts/BakedWardrobe/2026-12-19_09-31-45Z_SF7_Anny_S_Five_Patterns_All_Motions. Затем подключить окружение исходного опыта. В нём заданы P0, AC, SF70_BASE, DENSE, CONTACT, py и пути Houdini. CONTACT содержит контроль inertia без одежды с совпадающим JSON и 437 поз быстрого блока. При изменении пресета сначала нужно независимо пересчитать контроль. На исходном стенде используется Houdini 22.0.508.
+Запускать в отдельном Bash из корня TRP. Для повторения на этом хосте достаточно исходных материалов, перечисленных в [environment.sh](environment.sh), и библиотек. Папка готового фильма не нужна. Если исходники перенесены в архив вместе с исходными именами каталогов, перед подключением окружения указать SF7_INPUTS с абсолютным путём к соответствующему BakedWardrobe. Для текущего варианта обязательно сохранить материалы P0/S, AC/S/Reserve.npz, DENSE/{rig,surface}.npz, CONTACT/{preset.json,targets.npz,inertia/trajectory.npz}. Контрольное тело без одежды для быстрых движений берётся из CONTACT. При смене пресета потребуется пересчитать этот контроль. В Git лежит [исходный пресет](../../../../Docs/Reports/BakedWardrobe/SF7_Preset_347/SF7_Anny_S_347.json).
 
 ```bash
-source "$original/env.sh"
-export SF7_PRESET="$original/preset.json"
+set -euo pipefail
+source Automation/result-directory.sh
 export v="$PWD/Experiments/BakedWardrobe/SideFX/PatternShowcase"
-mkdir -p "$out"
+source "$v/environment.sh"
+out=$(trp_result_directory "$PWD/Artifacts/BakedWardrobe" SF7_Anny_S_Five_Patterns_Replay)
 cd "$out"
 "$py" -m pip install --target "$PWD/libs" --no-deps scipy==1.18.1 shapely==2.2.0
 "$v/replay.sh" prepare
 "$v/replay.sh" profile
+sha256sum -c "$v/prepared.sha256"
 "$v/replay.sh" solve block0/free block1/free
 "$v/replay.sh" solve block{2,0,1}/{W21,W30,W09,W44,W49}
 for b in block0 block1 block2; do
@@ -26,7 +28,7 @@ done
 "$v/replay.sh" encode
 ```
 
-Задать out абсолютным путём к новому каталогу перед запуском. Подготовка использует NumPy из .venv-anny. Нужны g++, OpenMP, Blender с OptiX и ffmpeg/ffprobe из Flatpak Blender. Разрешается пропустить profile. Этап solve принимает также один аргумент вида block2/W49. Каждый запуск создаёт отдельный каталог и отказывается перезаписывать уже начатый опыт. Команда render block2 --test 1 18 315 проверяет три кадра без записи всей последовательности. Запись можно продолжить после прерывания, проверив целостность последнего PNG.
+Проверено с Python 3.14.4, NumPy 2.5.5 из .venv-anny и Houdini 22.0.508. Нужны g++, OpenMP, Blender с OptiX и ffmpeg/ffprobe из Flatpak Blender. Чтобы проверить только подготовку, остановиться после prepare и выполнить `head -n 17 "$v/prepared.sha256" | sha256sum -c -`. Последняя строка файла проверяет короткую траекторию W21 при 16 потоках. Побитовое совпадение проверено на этом хосте, на других версиях библиотек и GPU сравнить также сами координаты. Этап solve принимает также один аргумент вида block2/W49. Каждый запуск создаёт отдельный каталог и отказывается перезаписывать уже начатый опыт. Команда render block2 --test 1 18 315 проверяет три кадра без записи всей последовательности. Запись можно продолжить после прерывания, проверив целостность последнего PNG.
 
 ## Что проверить при переносе
 
