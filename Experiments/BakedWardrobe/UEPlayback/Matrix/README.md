@@ -61,6 +61,7 @@ repo=$(realpath "$mod/../../..")
 g++ -shared -std=c++17 -fPIC -O3 -fopenmp -I"$repo/Automation" -I"$repo/Experiments/GarmentRelease" "$a/locate.cpp" -o locate.so
 PYTHONPATH="$PWD/S/libs:$mod:$mod/Wardrobe" "$py" "$a/peaks.py" "$PWD"
 PYTHONPATH="$PWD/S/libs" "$py" "$a/sections.py" "$PWD"
+"$py" "$a/costs.py" "$PWD"
 "$py" "$a/view.py" "$PWD" "$HOME/Downloads/UE1_3_Anny_B_S_T.html"
 ```
 
