@@ -1,0 +1,1119 @@
+{
+ "schema": "uecloth-fabrics/1",
+ "units": {
+  "weight_g_m2": "г/м²",
+  "thickness_mm": "мм",
+  "stretch_pct": "% рабочего удлинения при лёгкой нагрузке",
+  "bending_B": "KES-F B, гс·см²/см, диапазон",
+  "shear_G": "KES-F G, гс/(см·град), диапазон",
+  "friction_skin": "коэффициент трения по сухой коже",
+  "drape_pct": "коэффициент драпируемости, %"
+ },
+ "sources": {
+  "friction": "Gerhardt L.-C. и др., Skin-textile friction and skin elasticity in young and aged persons, Skin Res Technol 2009, PMID 19624425: средние коэффициенты трения кожа–ткань 0,30–0,43.",
+  "project": "Базовая ткань проекта: 170 г/м², основа и уток 100, косая 40, изгиб 0,25 (Source/TRP/Public/Garment/PatternCloth.h, FittingRoom/Catalog.cpp).",
+  "typical": "Поверхностная плотность, толщина, растяжимость, изгиб и сдвиг: типовые справочные диапазоны для этих видов полотна, без измерений конкретных тканей."
+ },
+ "fabrics": {
+  "challis": {
+   "id": "challis",
+   "name": "Штапель",
+   "composition": "вискоза 100%",
+   "construction": "ткань, полотняное переплетение",
+   "weight_g_m2": 125,
+   "thickness_mm": 0.25,
+   "stretch_pct": {
+    "warp": 1,
+    "weft": 3,
+    "bias": 12
+   },
+   "recovery_pct": 60,
+   "bending_B": [
+    0.02,
+    0.04
+   ],
+   "shear_G": [
+    0.4,
+    0.8
+   ],
+   "friction_skin": 0.36,
+   "drape_pct": [
+    30,
+    40
+   ],
+   "damping": 0.08,
+   "note": "",
+   "chaos": {
+    "warp": 3000.0,
+    "weft": 1000.0,
+    "bias": 100.0,
+    "bend": 0.244,
+    "density_g_m2": 125,
+    "damping": 0.08,
+    "spring_damping": 0.1,
+    "friction": 0.36,
+    "thickness_mm": 1.3,
+    "stretch_profile": {
+     "across": 0.03,
+     "along": 0.01
+    }
+   }
+  },
+  "chiffon": {
+   "id": "chiffon",
+   "name": "Шифон",
+   "composition": "полиэстер 100%",
+   "construction": "ткань, креповое полотняное",
+   "weight_g_m2": 55,
+   "thickness_mm": 0.12,
+   "stretch_pct": {
+    "warp": 1,
+    "weft": 2,
+    "bias": 15
+   },
+   "recovery_pct": 60,
+   "bending_B": [
+    0.003,
+    0.008
+   ],
+   "shear_G": [
+    0.2,
+    0.4
+   ],
+   "friction_skin": 0.3,
+   "drape_pct": [
+    15,
+    25
+   ],
+   "damping": 0.06,
+   "note": "",
+   "chaos": {
+    "warp": 3000.0,
+    "weft": 1500.0,
+    "bias": 80.0,
+    "bend": 0.121,
+    "density_g_m2": 55,
+    "damping": 0.06,
+    "spring_damping": 0.1,
+    "friction": 0.3,
+    "thickness_mm": 1.14,
+    "stretch_profile": {
+     "across": 0.02,
+     "along": 0.01
+    }
+   }
+  },
+  "cotton_modal": {
+   "id": "cotton_modal",
+   "name": "Бельевой хлопок-модал",
+   "composition": "хлопок 45%, модал 50%, эластан 5%",
+   "construction": "трикотаж, кулирная гладь",
+   "weight_g_m2": 170,
+   "thickness_mm": 0.45,
+   "stretch_pct": {
+    "warp": 40,
+    "weft": 80,
+    "bias": 60
+   },
+   "recovery_pct": 95,
+   "bending_B": [
+    0.01,
+    0.025
+   ],
+   "shear_G": [
+    0.2,
+    0.4
+   ],
+   "friction_skin": 0.4,
+   "drape_pct": [
+    25,
+    35
+   ],
+   "damping": 0.1,
+   "note": "",
+   "chaos": {
+    "warp": 75.0,
+    "weft": 37.5,
+    "bias": 20.0,
+    "bend": 0.193,
+    "density_g_m2": 170,
+    "damping": 0.1,
+    "spring_damping": 0.1,
+    "friction": 0.4,
+    "thickness_mm": 1.54,
+    "stretch_profile": {
+     "across": 0.8,
+     "along": 0.4
+    }
+   }
+  },
+  "denim": {
+   "id": "denim",
+   "name": "Деним 12 oz",
+   "composition": "хлопок 100%",
+   "construction": "ткань, саржа 3/1",
+   "weight_g_m2": 400,
+   "thickness_mm": 0.9,
+   "stretch_pct": {
+    "warp": 1,
+    "weft": 3,
+    "bias": 8
+   },
+   "recovery_pct": 60,
+   "bending_B": [
+    0.8,
+    1.5
+   ],
+   "shear_G": [
+    3.0,
+    5.0
+   ],
+   "friction_skin": 0.4,
+   "drape_pct": [
+    80,
+    90
+   ],
+   "damping": 0.14,
+   "note": "",
+   "chaos": {
+    "warp": 3000.0,
+    "weft": 1000.0,
+    "bias": 150.0,
+    "bend": 1.0,
+    "density_g_m2": 400,
+    "damping": 0.14,
+    "spring_damping": 0.1,
+    "friction": 0.4,
+    "thickness_mm": 2.08,
+    "stretch_profile": {
+     "across": 0.03,
+     "along": 0.01
+    }
+   }
+  },
+  "denim_stretch": {
+   "id": "denim_stretch",
+   "name": "Деним стрейч 9,5 oz",
+   "composition": "хлопок 98%, эластан 2%",
+   "construction": "ткань, саржа 3/1",
+   "weight_g_m2": 330,
+   "thickness_mm": 0.75,
+   "stretch_pct": {
+    "warp": 2,
+    "weft": 25,
+    "bias": 15
+   },
+   "recovery_pct": 88,
+   "bending_B": [
+    0.4,
+    0.8
+   ],
+   "shear_G": [
+    2.0,
+    4.0
+   ],
+   "friction_skin": 0.4,
+   "drape_pct": [
+    70,
+    85
+   ],
+   "damping": 0.12,
+   "note": "",
+   "chaos": {
+    "warp": 1500.0,
+    "weft": 120.0,
+    "bias": 80.0,
+    "bend": 0.809,
+    "density_g_m2": 330,
+    "damping": 0.12,
+    "spring_damping": 0.1,
+    "friction": 0.4,
+    "thickness_mm": 1.9,
+    "stretch_profile": {
+     "across": 0.25,
+     "along": 0.02
+    }
+   }
+  },
+  "elastic": {
+   "id": "elastic",
+   "name": "Бельевая резинка",
+   "composition": "полиамид 70%, эластан 30%",
+   "construction": "тканая или вязаная лента",
+   "weight_g_m2": 400,
+   "thickness_mm": 1.0,
+   "stretch_pct": {
+    "warp": 120,
+    "weft": 5,
+    "bias": 20
+   },
+   "recovery_pct": 97,
+   "bending_B": [
+    0.05,
+    0.1
+   ],
+   "shear_G": [
+    0.5,
+    1.0
+   ],
+   "friction_skin": 0.45,
+   "drape_pct": [
+    60,
+    80
+   ],
+   "damping": 0.1,
+   "note": "Лента: растяжимость вдоль полосы. В деталях долевая нить идёт вдоль ленты.",
+   "chaos": {
+    "warp": 25.0,
+    "weft": 600.0,
+    "bias": 60.0,
+    "bend": 0.352,
+    "density_g_m2": 400,
+    "damping": 0.1,
+    "spring_damping": 0.1,
+    "friction": 0.45,
+    "thickness_mm": 2.2,
+    "stretch_profile": {
+     "across": 0.05,
+     "along": 1.0
+    }
+   }
+  },
+  "faux_leather": {
+   "id": "faux_leather",
+   "name": "Экокожа на трикотажной основе",
+   "composition": "полиуретан 60%, полиэстер 40% (основа)",
+   "construction": "плёнка ПУ на трикотажной основе",
+   "weight_g_m2": 300,
+   "thickness_mm": 0.8,
+   "stretch_pct": {
+    "warp": 3,
+    "weft": 15,
+    "bias": 10
+   },
+   "recovery_pct": 85,
+   "bending_B": [
+    0.3,
+    0.6
+   ],
+   "shear_G": [
+    2.0,
+    4.0
+   ],
+   "friction_skin": 0.45,
+   "drape_pct": [
+    70,
+    85
+   ],
+   "damping": 0.14,
+   "note": "Трение указано для изнаночной трикотажной стороны, которая касается кожи.",
+   "chaos": {
+    "warp": 1000.0,
+    "weft": 200.0,
+    "bias": 120.0,
+    "bend": 0.721,
+    "density_g_m2": 300,
+    "damping": 0.14,
+    "spring_damping": 0.1,
+    "friction": 0.45,
+    "thickness_mm": 1.96,
+    "stretch_profile": {
+     "across": 0.15,
+     "along": 0.03
+    }
+   }
+  },
+  "fleece": {
+   "id": "fleece",
+   "name": "Футер трёхнитка с начёсом",
+   "composition": "хлопок 80%, полиэстер 20%",
+   "construction": "трикотаж, футер с начёсом",
+   "weight_g_m2": 320,
+   "thickness_mm": 1.6,
+   "stretch_pct": {
+    "warp": 8,
+    "weft": 25,
+    "bias": 25
+   },
+   "recovery_pct": 75,
+   "bending_B": [
+    0.08,
+    0.14
+   ],
+   "shear_G": [
+    0.8,
+    1.2
+   ],
+   "friction_skin": 0.48,
+   "drape_pct": [
+    55,
+    65
+   ],
+   "damping": 0.15,
+   "note": "",
+   "chaos": {
+    "warp": 375.0,
+    "weft": 120.0,
+    "bias": 48.0,
+    "bend": 0.414,
+    "density_g_m2": 320,
+    "damping": 0.15,
+    "spring_damping": 0.1,
+    "friction": 0.48,
+    "thickness_mm": 2.92,
+    "stretch_profile": {
+     "across": 0.25,
+     "along": 0.08
+    }
+   }
+  },
+  "foam": {
+   "id": "foam",
+   "name": "Поролон для чашек",
+   "composition": "полиуретан, дублированный трико",
+   "construction": "формованный спейсер 3,5 мм",
+   "weight_g_m2": 190,
+   "thickness_mm": 3.5,
+   "stretch_pct": {
+    "warp": 5,
+    "weft": 5,
+    "bias": 8
+   },
+   "recovery_pct": 90,
+   "bending_B": [
+    1.0,
+    2.5
+   ],
+   "shear_G": [
+    2.0,
+    4.0
+   ],
+   "friction_skin": 0.4,
+   "drape_pct": [
+    85,
+    95
+   ],
+   "damping": 0.2,
+   "note": "В изделии чашка формуется заранее. Плоская выкройка даёт только развёртку.",
+   "chaos": {
+    "warp": 600.0,
+    "weft": 600.0,
+    "bias": 150.0,
+    "bend": 1.0,
+    "density_g_m2": 190,
+    "damping": 0.2,
+    "spring_damping": 0.1,
+    "friction": 0.4,
+    "thickness_mm": 4.0,
+    "stretch_profile": {
+     "across": 0.05,
+     "along": 0.05
+    }
+   }
+  },
+  "french_terry": {
+   "id": "french_terry",
+   "name": "Футер двухнитка",
+   "composition": "хлопок 100%",
+   "construction": "трикотаж, футер петля",
+   "weight_g_m2": 260,
+   "thickness_mm": 1.0,
+   "stretch_pct": {
+    "warp": 10,
+    "weft": 35,
+    "bias": 30
+   },
+   "recovery_pct": 80,
+   "bending_B": [
+    0.06,
+    0.1
+   ],
+   "shear_G": [
+    0.6,
+    1.0
+   ],
+   "friction_skin": 0.45,
+   "drape_pct": [
+    50,
+    60
+   ],
+   "damping": 0.12,
+   "note": "",
+   "chaos": {
+    "warp": 300.0,
+    "weft": 85.7,
+    "bias": 40.0,
+    "bend": 0.365,
+    "density_g_m2": 260,
+    "damping": 0.12,
+    "spring_damping": 0.1,
+    "friction": 0.45,
+    "thickness_mm": 2.2,
+    "stretch_profile": {
+     "across": 0.35,
+     "along": 0.1
+    }
+   }
+  },
+  "jersey_ce": {
+   "id": "jersey_ce",
+   "name": "Кулирка с эластаном",
+   "composition": "хлопок 95%, эластан 5%",
+   "construction": "трикотаж, кулирная гладь",
+   "weight_g_m2": 200,
+   "thickness_mm": 0.55,
+   "stretch_pct": {
+    "warp": 25,
+    "weft": 60,
+    "bias": 45
+   },
+   "recovery_pct": 95,
+   "bending_B": [
+    0.02,
+    0.04
+   ],
+   "shear_G": [
+    0.3,
+    0.5
+   ],
+   "friction_skin": 0.42,
+   "drape_pct": [
+    35,
+    45
+   ],
+   "damping": 0.1,
+   "note": "",
+   "chaos": {
+    "warp": 120.0,
+    "weft": 50.0,
+    "bias": 26.7,
+    "bend": 0.244,
+    "density_g_m2": 200,
+    "damping": 0.1,
+    "spring_damping": 0.1,
+    "friction": 0.42,
+    "thickness_mm": 1.66,
+    "stretch_profile": {
+     "across": 0.6,
+     "along": 0.25
+    }
+   }
+  },
+  "jersey_cotton": {
+   "id": "jersey_cotton",
+   "name": "Кулирная гладь",
+   "composition": "хлопок 100%",
+   "construction": "трикотаж, кулирная гладь",
+   "weight_g_m2": 150,
+   "thickness_mm": 0.5,
+   "stretch_pct": {
+    "warp": 10,
+    "weft": 30,
+    "bias": 30
+   },
+   "recovery_pct": 80,
+   "bending_B": [
+    0.02,
+    0.04
+   ],
+   "shear_G": [
+    0.3,
+    0.6
+   ],
+   "friction_skin": 0.4,
+   "drape_pct": [
+    35,
+    45
+   ],
+   "damping": 0.1,
+   "note": "",
+   "chaos": {
+    "warp": 300.0,
+    "weft": 100.0,
+    "bias": 40.0,
+    "bend": 0.244,
+    "density_g_m2": 150,
+    "damping": 0.1,
+    "spring_damping": 0.1,
+    "friction": 0.4,
+    "thickness_mm": 1.6,
+    "stretch_profile": {
+     "across": 0.3,
+     "along": 0.1
+    }
+   }
+  },
+  "jersey_viscose": {
+   "id": "jersey_viscose",
+   "name": "Вискозный трикотаж",
+   "composition": "вискоза 95%, эластан 5%",
+   "construction": "трикотаж, кулирная гладь",
+   "weight_g_m2": 190,
+   "thickness_mm": 0.5,
+   "stretch_pct": {
+    "warp": 30,
+    "weft": 70,
+    "bias": 50
+   },
+   "recovery_pct": 92,
+   "bending_B": [
+    0.01,
+    0.02
+   ],
+   "shear_G": [
+    0.2,
+    0.4
+   ],
+   "friction_skin": 0.38,
+   "drape_pct": [
+    25,
+    35
+   ],
+   "damping": 0.08,
+   "note": "",
+   "chaos": {
+    "warp": 100.0,
+    "weft": 42.9,
+    "bias": 24.0,
+    "bend": 0.185,
+    "density_g_m2": 190,
+    "damping": 0.08,
+    "spring_damping": 0.1,
+    "friction": 0.38,
+    "thickness_mm": 1.6,
+    "stretch_profile": {
+     "across": 0.7,
+     "along": 0.3
+    }
+   }
+  },
+  "lace": {
+   "id": "lace",
+   "name": "Эластичное кружево",
+   "composition": "полиамид 85%, эластан 15%",
+   "construction": "кружевное полотно",
+   "weight_g_m2": 110,
+   "thickness_mm": 0.5,
+   "stretch_pct": {
+    "warp": 40,
+    "weft": 100,
+    "bias": 70
+   },
+   "recovery_pct": 92,
+   "bending_B": [
+    0.006,
+    0.015
+   ],
+   "shear_G": [
+    0.2,
+    0.4
+   ],
+   "friction_skin": 0.42,
+   "drape_pct": [
+    25,
+    35
+   ],
+   "damping": 0.08,
+   "note": "Края изделий обычно по фестону кружева без резинки.",
+   "chaos": {
+    "warp": 75.0,
+    "weft": 30.0,
+    "bias": 17.1,
+    "bend": 0.158,
+    "density_g_m2": 110,
+    "damping": 0.08,
+    "spring_damping": 0.1,
+    "friction": 0.42,
+    "thickness_mm": 1.6,
+    "stretch_profile": {
+     "across": 1.0,
+     "along": 0.4
+    }
+   }
+  },
+  "linen": {
+   "id": "linen",
+   "name": "Лён",
+   "composition": "лён 100%",
+   "construction": "ткань, полотняное переплетение",
+   "weight_g_m2": 180,
+   "thickness_mm": 0.35,
+   "stretch_pct": {
+    "warp": 1,
+    "weft": 3,
+    "bias": 10
+   },
+   "recovery_pct": 50,
+   "bending_B": [
+    0.15,
+    0.35
+   ],
+   "shear_G": [
+    1.5,
+    3.0
+   ],
+   "friction_skin": 0.42,
+   "drape_pct": [
+    65,
+    75
+   ],
+   "damping": 0.12,
+   "note": "",
+   "chaos": {
+    "warp": 3000.0,
+    "weft": 1000.0,
+    "bias": 120.0,
+    "bend": 0.564,
+    "density_g_m2": 180,
+    "damping": 0.12,
+    "spring_damping": 0.1,
+    "friction": 0.42,
+    "thickness_mm": 1.42,
+    "stretch_profile": {
+     "across": 0.03,
+     "along": 0.01
+    }
+   }
+  },
+  "microfiber": {
+   "id": "microfiber",
+   "name": "Бельевая микрофибра",
+   "composition": "полиамид 80%, эластан 20%",
+   "construction": "трикотаж, основовязаное трико",
+   "weight_g_m2": 180,
+   "thickness_mm": 0.4,
+   "stretch_pct": {
+    "warp": 80,
+    "weft": 120,
+    "bias": 100
+   },
+   "recovery_pct": 97,
+   "bending_B": [
+    0.008,
+    0.015
+   ],
+   "shear_G": [
+    0.2,
+    0.3
+   ],
+   "friction_skin": 0.35,
+   "drape_pct": [
+    25,
+    35
+   ],
+   "damping": 0.08,
+   "note": "",
+   "chaos": {
+    "warp": 37.5,
+    "weft": 25.0,
+    "bias": 12.0,
+    "bend": 0.167,
+    "density_g_m2": 180,
+    "damping": 0.08,
+    "spring_damping": 0.1,
+    "friction": 0.35,
+    "thickness_mm": 1.48,
+    "stretch_profile": {
+     "across": 1.0,
+     "along": 0.8
+    }
+   }
+  },
+  "poplin": {
+   "id": "poplin",
+   "name": "Поплин стрейч",
+   "composition": "хлопок 97%, эластан 3%",
+   "construction": "ткань, полотняное переплетение",
+   "weight_g_m2": 120,
+   "thickness_mm": 0.22,
+   "stretch_pct": {
+    "warp": 1,
+    "weft": 8,
+    "bias": 12
+   },
+   "recovery_pct": 90,
+   "bending_B": [
+    0.05,
+    0.09
+   ],
+   "shear_G": [
+    0.6,
+    1.2
+   ],
+   "friction_skin": 0.38,
+   "drape_pct": [
+    55,
+    65
+   ],
+   "damping": 0.1,
+   "note": "",
+   "chaos": {
+    "warp": 3000.0,
+    "weft": 375.0,
+    "bias": 100.0,
+    "bend": 0.345,
+    "density_g_m2": 120,
+    "damping": 0.1,
+    "spring_damping": 0.1,
+    "friction": 0.38,
+    "thickness_mm": 1.26,
+    "stretch_profile": {
+     "across": 0.08,
+     "along": 0.01
+    }
+   }
+  },
+  "power_mesh": {
+   "id": "power_mesh",
+   "name": "Сетка высокой упругости",
+   "composition": "полиамид 75%, эластан 25%",
+   "construction": "основовязаная сетка",
+   "weight_g_m2": 150,
+   "thickness_mm": 0.4,
+   "stretch_pct": {
+    "warp": 90,
+    "weft": 120,
+    "bias": 100
+   },
+   "recovery_pct": 98,
+   "bending_B": [
+    0.01,
+    0.02
+   ],
+   "shear_G": [
+    0.2,
+    0.3
+   ],
+   "friction_skin": 0.4,
+   "drape_pct": [
+    30,
+    40
+   ],
+   "damping": 0.1,
+   "note": "Даёт заметное давление на тело при растяжении 10–30%.",
+   "chaos": {
+    "warp": 33.3,
+    "weft": 25.0,
+    "bias": 12.0,
+    "bend": 0.185,
+    "density_g_m2": 150,
+    "damping": 0.1,
+    "spring_damping": 0.1,
+    "friction": 0.4,
+    "thickness_mm": 1.48,
+    "stretch_profile": {
+     "across": 1.0,
+     "along": 0.9
+    }
+   }
+  },
+  "rib": {
+   "id": "rib",
+   "name": "Рибана 1×1",
+   "composition": "хлопок 95%, эластан 5%",
+   "construction": "трикотаж, ластик 1×1",
+   "weight_g_m2": 220,
+   "thickness_mm": 0.8,
+   "stretch_pct": {
+    "warp": 20,
+    "weft": 100,
+    "bias": 50
+   },
+   "recovery_pct": 95,
+   "bending_B": [
+    0.03,
+    0.05
+   ],
+   "shear_G": [
+    0.3,
+    0.5
+   ],
+   "friction_skin": 0.42,
+   "drape_pct": [
+    40,
+    50
+   ],
+   "damping": 0.1,
+   "note": "Основная растяжимость поперёк петельных столбиков, в бейках и манжетах столбики идут поперёк полосы.",
+   "chaos": {
+    "warp": 150.0,
+    "weft": 30.0,
+    "bias": 24.0,
+    "bend": 0.277,
+    "density_g_m2": 220,
+    "damping": 0.1,
+    "spring_damping": 0.1,
+    "friction": 0.42,
+    "thickness_mm": 1.96,
+    "stretch_profile": {
+     "across": 1.0,
+     "along": 0.2
+    }
+   }
+  },
+  "satin": {
+   "id": "satin",
+   "name": "Атлас (шармёз)",
+   "composition": "полиэстер 100%",
+   "construction": "ткань, атласное переплетение",
+   "weight_g_m2": 95,
+   "thickness_mm": 0.2,
+   "stretch_pct": {
+    "warp": 1,
+    "weft": 3,
+    "bias": 25
+   },
+   "recovery_pct": 60,
+   "bending_B": [
+    0.01,
+    0.02
+   ],
+   "shear_G": [
+    0.3,
+    0.6
+   ],
+   "friction_skin": 0.25,
+   "drape_pct": [
+    25,
+    35
+   ],
+   "damping": 0.07,
+   "note": "Комбинация кроится по косой: растяжимость вдоль тела около 25%.",
+   "chaos": {
+    "warp": 3000.0,
+    "weft": 1000.0,
+    "bias": 48.0,
+    "bend": 0.185,
+    "density_g_m2": 95,
+    "damping": 0.07,
+    "spring_damping": 0.1,
+    "friction": 0.25,
+    "thickness_mm": 1.24,
+    "stretch_profile": {
+     "across": 0.03,
+     "along": 0.01
+    }
+   }
+  },
+  "sport": {
+   "id": "sport",
+   "name": "Спортивный интерлок",
+   "composition": "полиэстер 78%, эластан 22%",
+   "construction": "трикотаж, интерлок",
+   "weight_g_m2": 240,
+   "thickness_mm": 0.6,
+   "stretch_pct": {
+    "warp": 80,
+    "weft": 110,
+    "bias": 90
+   },
+   "recovery_pct": 97,
+   "bending_B": [
+    0.02,
+    0.035
+   ],
+   "shear_G": [
+    0.3,
+    0.5
+   ],
+   "friction_skin": 0.42,
+   "drape_pct": [
+    35,
+    45
+   ],
+   "damping": 0.1,
+   "note": "",
+   "chaos": {
+    "warp": 37.5,
+    "weft": 27.3,
+    "bias": 13.3,
+    "bend": 0.238,
+    "density_g_m2": 240,
+    "damping": 0.1,
+    "spring_damping": 0.1,
+    "friction": 0.42,
+    "thickness_mm": 1.72,
+    "stretch_profile": {
+     "across": 1.0,
+     "along": 0.8
+    }
+   }
+  },
+  "suiting": {
+   "id": "suiting",
+   "name": "Костюмная стрейч",
+   "composition": "полиэстер 63%, вискоза 33%, эластан 4%",
+   "construction": "ткань, саржа",
+   "weight_g_m2": 250,
+   "thickness_mm": 0.45,
+   "stretch_pct": {
+    "warp": 2,
+    "weft": 15,
+    "bias": 12
+   },
+   "recovery_pct": 90,
+   "bending_B": [
+    0.1,
+    0.2
+   ],
+   "shear_G": [
+    1.0,
+    2.0
+   ],
+   "friction_skin": 0.36,
+   "drape_pct": [
+    55,
+    65
+   ],
+   "damping": 0.1,
+   "note": "",
+   "chaos": {
+    "warp": 1500.0,
+    "weft": 200.0,
+    "bias": 100.0,
+    "bend": 0.465,
+    "density_g_m2": 250,
+    "damping": 0.1,
+    "spring_damping": 0.1,
+    "friction": 0.36,
+    "thickness_mm": 1.54,
+    "stretch_profile": {
+     "across": 0.15,
+     "along": 0.02
+    }
+   }
+  },
+  "sweater_knit": {
+   "id": "sweater_knit",
+   "name": "Вязаное полушерстяное полотно",
+   "composition": "шерсть 30%, акрил 70%",
+   "construction": "вязаный трикотаж, гладь",
+   "weight_g_m2": 300,
+   "thickness_mm": 2.0,
+   "stretch_pct": {
+    "warp": 30,
+    "weft": 60,
+    "bias": 50
+   },
+   "recovery_pct": 80,
+   "bending_B": [
+    0.04,
+    0.08
+   ],
+   "shear_G": [
+    0.4,
+    0.8
+   ],
+   "friction_skin": 0.5,
+   "drape_pct": [
+    40,
+    50
+   ],
+   "damping": 0.14,
+   "note": "",
+   "chaos": {
+    "warp": 100.0,
+    "weft": 50.0,
+    "bias": 24.0,
+    "bend": 0.322,
+    "density_g_m2": 300,
+    "damping": 0.14,
+    "spring_damping": 0.1,
+    "friction": 0.5,
+    "thickness_mm": 3.4,
+    "stretch_profile": {
+     "across": 0.6,
+     "along": 0.3
+    }
+   }
+  },
+  "swim": {
+   "id": "swim",
+   "name": "Бифлекс",
+   "composition": "полиамид 80%, эластан 20%",
+   "construction": "трикотаж, основовязаное трико",
+   "weight_g_m2": 200,
+   "thickness_mm": 0.5,
+   "stretch_pct": {
+    "warp": 100,
+    "weft": 150,
+    "bias": 120
+   },
+   "recovery_pct": 97,
+   "bending_B": [
+    0.01,
+    0.02
+   ],
+   "shear_G": [
+    0.2,
+    0.3
+   ],
+   "friction_skin": 0.33,
+   "drape_pct": [
+    25,
+    35
+   ],
+   "damping": 0.08,
+   "note": "",
+   "chaos": {
+    "warp": 30.0,
+    "weft": 20.0,
+    "bias": 10.0,
+    "bend": 0.185,
+    "density_g_m2": 200,
+    "damping": 0.08,
+    "spring_damping": 0.1,
+    "friction": 0.33,
+    "thickness_mm": 1.6,
+    "stretch_profile": {
+     "across": 1.0,
+     "along": 1.0
+    }
+   }
+  },
+  "swim_lining": {
+   "id": "swim_lining",
+   "name": "Подкладочное трико для купальников",
+   "composition": "полиамид 85%, эластан 15%",
+   "construction": "трикотаж, трико",
+   "weight_g_m2": 120,
+   "thickness_mm": 0.3,
+   "stretch_pct": {
+    "warp": 80,
+    "weft": 120,
+    "bias": 100
+   },
+   "recovery_pct": 95,
+   "bending_B": [
+    0.005,
+    0.01
+   ],
+   "shear_G": [
+    0.1,
+    0.2
+   ],
+   "friction_skin": 0.35,
+   "drape_pct": [
+    20,
+    30
+   ],
+   "damping": 0.08,
+   "note": "",
+   "chaos": {
+    "warp": 37.5,
+    "weft": 25.0,
+    "bias": 12.0,
+    "bend": 0.14,
+    "density_g_m2": 120,
+    "damping": 0.08,
+    "spring_damping": 0.1,
+    "friction": 0.35,
+    "thickness_mm": 1.36,
+    "stretch_profile": {
+     "across": 1.0,
+     "along": 0.8
+    }
+   }
+  }
+ }
+}

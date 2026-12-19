@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 668" width="864" height="401" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W43 · Джинсовая мини-юбка низкой посадки</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(272.3,48.0)">
+<path d="M0.0,0.0L81.8,0.8L96.4,60.8L110.5,0.7L213.2,-8.0C227.8,50.3 235.4,109.8 241.9,170.0C248.4,230.2 248.6,292.2 251.9,353.4C151.2,358.7 100.8,360.0 0.0,360.0C-100.8,360.0 -151.2,358.7 -251.9,353.4C-248.6,292.2 -248.4,230.2 -241.9,170.0C-235.4,109.8 -227.8,50.3 -213.2,-8.0L-110.5,0.7L-96.4,60.8L-81.8,0.8L-0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L86.3,1.0L100.7,61.0L115.1,0.9L223.3,-8.0C237.9,50.3 245.6,109.8 252.1,170.0C258.6,230.2 258.8,292.1 262.1,353.1C157.4,358.6 104.9,360.0 0.0,360.0C-104.9,360.0 -157.4,358.6 -262.1,353.1C-258.8,292.1 -258.6,230.2 -252.1,170.0C-245.6,109.8 -237.9,50.3 -223.3,-8.0L-115.1,0.9L-100.7,61.0L-86.3,1.0L-0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L90.8,1.1L105.1,61.2L119.7,1.2L233.4,-8.0C248.4,51.9 255.8,114.9 262.3,175.0C268.8,235.1 269.0,293.4 272.3,352.6C163.5,358.5 109.0,360.0 0.0,360.0C-109.0,360.0 -163.5,358.5 -272.3,352.6C-269.0,293.4 -268.8,235.1 -262.3,175.0C-255.8,114.9 -248.4,51.9 -233.4,-8.0L-119.7,1.2L-105.1,61.2L-90.8,1.1L-0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="116.0" x2="0.0" y2="236.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-272.3" y="-20.0" font-size="15">front · Деним стрейч 9,5 oz</text>
+<text x="45.4" y="0.6" font-size="10" fill="#777">waist_1_L</text>
+<text x="98.0" y="31.2" font-size="10" fill="#777">dart_a_L</text>
+<text x="112.4" y="31.2" font-size="10" fill="#777">dart_b_L</text>
+<text x="176.5" y="-3.4" font-size="10" fill="#777">waist_2_L</text>
+<text x="261.9" y="171.3" font-size="10" fill="#777">side_L</text>
+<text x="-0.0" y="360.0" font-size="10" fill="#777">hem</text>
+<text x="-261.9" y="171.3" font-size="10" fill="#777">side_R</text>
+<text x="-176.5" y="-3.4" font-size="10" fill="#777">waist_2_R</text>
+<text x="-112.4" y="31.2" font-size="10" fill="#777">dart_b_R</text>
+<text x="-98.0" y="31.2" font-size="10" fill="#777">dart_a_R</text>
+<text x="-45.4" y="0.6" font-size="10" fill="#777">waist_1_R</text>
+</g>
+<g transform="translate(892.9,48.0)">
+<path d="M0.0,0.0L89.0,1.1L103.3,81.1L117.7,1.1L229.2,-8.0C243.8,50.3 251.4,109.8 257.9,170.0C264.3,230.2 264.6,292.0 267.9,352.9C160.9,358.6 107.2,360.0 0.0,360.0C-107.2,360.0 -160.9,358.6 -267.9,352.9C-264.6,292.0 -264.3,230.2 -257.9,170.0C-251.4,109.8 -243.8,50.3 -229.2,-8.0L-117.7,1.1L-103.3,81.1L-89.0,1.1L-0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L93.5,1.2L107.6,81.3L122.3,1.3L239.3,-8.0C253.9,50.3 261.6,109.9 268.1,170.0C274.6,230.1 274.8,291.8 278.1,352.7C167.0,358.5 111.3,360.0 0.0,360.0C-111.3,360.0 -167.0,358.5 -278.1,352.7C-274.8,291.8 -274.6,230.1 -268.1,170.0C-261.6,109.9 -253.9,50.3 -239.3,-8.0L-122.3,1.3L-107.6,81.3L-93.5,1.2L-0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L98.0,1.4L112.0,81.5L126.9,1.5L249.4,-8.0C264.4,51.9 271.8,115.0 278.3,175.0C284.8,235.0 285.0,293.1 288.3,352.2C173.1,358.4 115.4,360.0 0.0,360.0C-115.4,360.0 -173.1,358.4 -288.3,352.2C-285.0,293.1 -284.8,235.0 -278.3,175.0C-271.8,115.0 -264.4,51.9 -249.4,-8.0L-126.9,1.5L-112.0,81.5L-98.0,1.4L-0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="116.0" x2="0.0" y2="236.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-288.3" y="-20.0" font-size="15">back · Деним стрейч 9,5 oz</text>
+<text x="49.0" y="0.7" font-size="10" fill="#777">waist_1_R</text>
+<text x="105.0" y="41.5" font-size="10" fill="#777">dart_a_R</text>
+<text x="119.5" y="41.5" font-size="10" fill="#777">dart_b_R</text>
+<text x="188.1" y="-3.2" font-size="10" fill="#777">waist_2_R</text>
+<text x="277.9" y="171.1" font-size="10" fill="#777">side_R</text>
+<text x="0.0" y="360.0" font-size="10" fill="#777">hem</text>
+<text x="-277.9" y="171.1" font-size="10" fill="#777">side_L</text>
+<text x="-188.1" y="-3.2" font-size="10" fill="#777">waist_2_L</text>
+<text x="-119.5" y="41.5" font-size="10" fill="#777">dart_b_L</text>
+<text x="-105.0" y="41.5" font-size="10" fill="#777">dart_a_L</text>
+<text x="-49.0" y="0.7" font-size="10" fill="#777">waist_1_L</text>
+</g>
+<g transform="translate(0.0,508.0)">
+<path d="M0.0,0.0L771.5,0.0L771.5,40.0L369.7,40.0L0.0,40.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L811.5,0.0L811.5,40.0L389.7,40.0L0.0,40.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L851.5,0.0L851.5,40.0L409.8,40.0L0.0,40.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="365.8" y1="20.0" x2="485.8" y2="20.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">waistband · Деним стрейч 9,5 oz · ×2</text>
+<text x="425.8" y="0.0" font-size="10" fill="#777">top</text>
+<text x="851.5" y="20.0" font-size="10" fill="#777">end_b</text>
+<text x="630.6" y="40.0" font-size="10" fill="#777">bottom_back</text>
+<text x="204.9" y="40.0" font-size="10" fill="#777">bottom_front</text>
+<text x="0.0" y="20.0" font-size="10" fill="#777">end_a</text>
+</g>
+</svg>

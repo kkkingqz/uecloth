@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -90 1440 779" width="864" height="468" font-family="sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0L0,5L10,10z"/></marker></defs>
+<rect x="-20" y="-90" width="100%" height="100%" fill="white"/>
+<text x="0" y="-55" font-size="26" font-weight="bold">W51 · Облегающий кроп-топ с коротким рукавом</text>
+<text x="0" y="-25" font-size="16" fill="#444">Чистые линии без припусков, мм. S синий, M зелёный, L красный. Стрелка — долевая нить. Детали показаны с лицевой стороны.</text>
+<g transform="translate(228.3,40.0)">
+<path d="M-61.7,0.0C-61.7,38.3 -33.9,76.7 -0.0,76.7C33.9,76.7 61.7,38.3 61.7,0.0L185.0,45.0C171.0,119.6 191.9,194.2 209.0,194.2C211.4,242.4 194.1,289.5 186.7,337.2C112.9,325.0 74.7,329.2 0.0,329.2C-74.7,329.2 -112.9,325.0 -186.7,337.2C-194.1,289.5 -211.4,242.4 -209.0,194.2C-191.9,194.2 -171.0,119.6 -185.0,45.0L-61.7,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-63.3,0.0C-63.3,39.2 -34.8,78.3 -0.0,78.3C34.8,78.3 63.3,39.2 63.3,0.0L190.0,45.0C176.0,123.9 199.4,202.8 218.5,202.8C221.0,253.5 202.8,303.1 194.9,353.3C117.9,340.5 78.0,345.3 0.0,345.3C-78.0,345.3 -117.9,340.5 -194.9,353.3C-202.8,303.1 -221.0,253.5 -218.5,202.8C-199.4,202.8 -176.0,123.9 -190.0,45.0L-63.3,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-65.0,0.0C-65.0,40.0 -35.8,80.0 -0.0,80.0C35.8,80.0 65.0,40.0 65.0,0.0L195.0,45.0C181.0,128.2 206.8,211.4 228.0,211.4C230.7,264.7 211.4,316.7 203.1,369.4C122.9,356.1 81.3,361.4 0.0,361.4C-81.3,361.4 -122.9,356.1 -203.1,369.4C-211.4,316.7 -230.7,264.7 -228.0,211.4C-206.8,211.4 -181.0,128.2 -195.0,45.0L-65.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="124.7" x2="0.0" y2="244.7" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-228.3" y="-12.0" font-size="15">front · Кулирка с эластаном</text>
+<text x="-0.0" y="80.0" font-size="10" fill="#777">neck</text>
+<text x="130.0" y="22.5" font-size="10" fill="#777">shoulder_L</text>
+<text x="193.6" y="133.5" font-size="10" fill="#777">armhole_L</text>
+<text x="219.6" y="290.9" font-size="10" fill="#777">side_L</text>
+<text x="0.0" y="361.4" font-size="10" fill="#777">hem</text>
+<text x="-219.6" y="290.9" font-size="10" fill="#777">side_R</text>
+<text x="-193.6" y="133.5" font-size="10" fill="#777">armhole_R</text>
+<text x="-130.0" y="22.5" font-size="10" fill="#777">shoulder_R</text>
+</g>
+<g transform="translate(744.8,40.0)">
+<path d="M-61.7,0.0C-58.6,7.2 -30.8,18.0 -0.0,18.0C30.8,18.0 58.6,7.2 61.7,0.0L185.0,45.0C177.0,119.6 194.6,194.2 209.0,194.2C211.4,242.4 194.1,289.5 186.7,337.2C112.9,325.0 74.7,329.2 0.0,329.2C-74.7,329.2 -112.9,325.0 -186.7,337.2C-194.1,289.5 -211.4,242.4 -209.0,194.2C-194.6,194.2 -177.0,119.6 -185.0,45.0L-61.7,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M-63.3,0.0C-60.2,7.2 -31.7,18.0 -0.0,18.0C31.7,18.0 60.2,7.2 63.3,0.0L190.0,45.0C182.0,123.9 202.1,202.8 218.5,202.8C221.0,253.5 202.8,303.1 194.9,353.3C117.9,340.5 78.0,345.3 0.0,345.3C-78.0,345.3 -117.9,340.5 -194.9,353.3C-202.8,303.1 -221.0,253.5 -218.5,202.8C-202.1,202.8 -182.0,123.9 -190.0,45.0L-63.3,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M-65.0,0.0C-61.8,7.2 -32.5,18.0 -0.0,18.0C32.5,18.0 61.8,7.2 65.0,0.0L195.0,45.0C187.0,128.2 209.6,211.4 228.0,211.4C230.7,264.7 211.4,316.7 203.1,369.4C122.9,356.1 81.3,361.4 0.0,361.4C-81.3,361.4 -122.9,356.1 -203.1,369.4C-211.4,316.7 -230.7,264.7 -228.0,211.4C-209.6,211.4 -187.0,128.2 -195.0,45.0L-65.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="124.7" x2="0.0" y2="244.7" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-228.3" y="-12.0" font-size="15">back · Кулирка с эластаном</text>
+<text x="-0.0" y="18.0" font-size="10" fill="#777">neck</text>
+<text x="130.0" y="22.5" font-size="10" fill="#777">shoulder_R</text>
+<text x="196.9" y="132.6" font-size="10" fill="#777">armhole_R</text>
+<text x="219.6" y="290.9" font-size="10" fill="#777">side_R</text>
+<text x="0.0" y="361.4" font-size="10" fill="#777">hem</text>
+<text x="-219.6" y="290.9" font-size="10" fill="#777">side_L</text>
+<text x="-196.9" y="132.6" font-size="10" fill="#777">armhole_L</text>
+<text x="-130.0" y="22.5" font-size="10" fill="#777">shoulder_L</text>
+</g>
+<g transform="translate(1176.1,40.0)">
+<path d="M0.0,0.0C57.8,0.0 79.7,75.6 128.5,82.2L125.9,150.0L-125.9,150.0L-128.5,82.2C-79.7,75.6 -57.8,0.0 0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0C61.1,0.0 84.2,81.6 135.8,88.7L133.0,150.0L-133.0,150.0L-135.8,88.7C-84.2,81.6 -61.1,0.0 0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0C64.4,0.0 88.7,87.6 143.1,95.2L140.1,150.0L-140.1,150.0L-143.1,95.2C-88.7,87.6 -64.4,0.0 0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="15.0" x2="0.0" y2="135.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-143.1" y="-12.0" font-size="15">sleeve_L · Кулирка с эластаном</text>
+<text x="73.9" y="43.2" font-size="10" fill="#777">cap_back</text>
+<text x="141.6" y="122.6" font-size="10" fill="#777">under_back</text>
+<text x="0.0" y="150.0" font-size="10" fill="#777">hem</text>
+<text x="-141.6" y="122.6" font-size="10" fill="#777">under_front</text>
+<text x="-73.9" y="43.2" font-size="10" fill="#777">cap_front</text>
+</g>
+<g transform="translate(143.1,509.4)">
+<path d="M0.0,0.0C57.8,0.0 79.7,75.6 128.5,82.2L125.9,150.0L-125.9,150.0L-128.5,82.2C-79.7,75.6 -57.8,0.0 0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0C61.1,0.0 84.2,81.6 135.8,88.7L133.0,150.0L-133.0,150.0L-135.8,88.7C-84.2,81.6 -61.1,0.0 0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0C64.4,0.0 88.7,87.6 143.1,95.2L140.1,150.0L-140.1,150.0L-143.1,95.2C-88.7,87.6 -64.4,0.0 0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="0.0" y1="15.0" x2="0.0" y2="135.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="-143.1" y="-12.0" font-size="15">sleeve_R · Кулирка с эластаном</text>
+<text x="73.9" y="43.2" font-size="10" fill="#777">cap_front</text>
+<text x="141.6" y="122.6" font-size="10" fill="#777">under_front</text>
+<text x="0.0" y="150.0" font-size="10" fill="#777">hem</text>
+<text x="-141.6" y="122.6" font-size="10" fill="#777">under_back</text>
+<text x="-73.9" y="43.2" font-size="10" fill="#777">cap_back</text>
+</g>
+<g transform="translate(346.1,509.4)">
+<path d="M0.0,0.0L295.9,0.0L295.9,18.0L0.0,18.0L0.0,0.0Z" fill="none" stroke="#2563EB" stroke-width="1.3"/>
+<path d="M0.0,0.0L303.0,0.0L303.0,18.0L0.0,18.0L0.0,0.0Z" fill="none" stroke="#16A34A" stroke-width="2.2"/>
+<path d="M0.0,0.0L310.1,0.0L310.1,18.0L0.0,18.0L0.0,0.0Z" fill="none" stroke="#DC2626" stroke-width="1.3"/>
+<line x1="155.1" y1="-51.0" x2="155.1" y2="69.0" stroke="#111" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+<text x="0.0" y="-12.0" font-size="15">neckband · Рибана 1×1 · ×2</text>
+<text x="155.1" y="0.0" font-size="10" fill="#777">top</text>
+<text x="310.1" y="9.0" font-size="10" fill="#777">end_b</text>
+<text x="155.1" y="18.0" font-size="10" fill="#777">bottom_neck</text>
+<text x="0.0" y="9.0" font-size="10" fill="#777">end_a</text>
+</g>
+</svg>

@@ -1,0 +1,2418 @@
+{
+ "schema": "uecloth-pattern/1",
+ "id": "W01",
+ "name": "Трусы-слипы средней посадки",
+ "category": "бельё",
+ "fit": "облегающая",
+ "description": "Перед, спинка и двойная ластовица. Пояс и вырезы для ног на бельевой резинке.",
+ "main_fabric": "cotton_modal",
+ "fabrics": [
+  "cotton_modal",
+  "jersey_cotton"
+ ],
+ "unit": "mm",
+ "frame": "y вниз; лиф: y=0 на линии плеч у основания шеи, x=0 по середине; брюки и юбки: y=0 на линии талии. Детали показаны с лицевой стороны, все контуры по часовой стрелке на экране.",
+ "sizes": {
+  "S": {
+   "body": {
+    "ru_size": 44,
+    "height": 1640,
+    "bust": 880,
+    "underbust": 720,
+    "waist": 700,
+    "hips": 980,
+    "neck": 340,
+    "head": 560,
+    "shoulder_span": 370,
+    "shoulder_slope": 45,
+    "back_waist": 400,
+    "bust_span": 180,
+    "hps_to_bust": 255,
+    "waist_to_hip": 200,
+    "biceps": 265,
+    "wrist": 150,
+    "arm_length": 585,
+    "crotch_depth": 260,
+    "thigh": 560,
+    "knee": 350,
+    "calf": 330,
+    "ankle": 220,
+    "waist_to_knee": 580,
+    "waist_to_floor": 1030
+   },
+   "pieces": {
+    "front": {
+     "fabric": "cotton_modal",
+     "layers": 1,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "",
+     "stiff_edges": [],
+     "area_mm2": 37211.4,
+     "mass_g": 6.33,
+     "edges": [
+      {
+       "name": "top",
+       "length_mm": 333.44,
+       "path": [
+        [
+         "move",
+         [
+          -166.72,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -0.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          166.72,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_L",
+       "length_mm": 85.09,
+       "path": [
+        [
+         "move",
+         [
+          166.72,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          162.72,
+          85.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_L",
+       "length_mm": 168.73,
+       "path": [
+        [
+         "move",
+         [
+          162.72,
+          85.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          91.2,
+          111.35
+         ],
+         [
+          37.58,
+          84.16
+         ],
+         [
+          30.0,
+          160.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "bottom",
+       "length_mm": 60.0,
+       "path": [
+        [
+         "move",
+         [
+          30.0,
+          160.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          160.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -30.0,
+          160.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_R",
+       "length_mm": 168.73,
+       "path": [
+        [
+         "move",
+         [
+          -30.0,
+          160.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          -37.58,
+          84.16
+         ],
+         [
+          -91.2,
+          111.35
+         ],
+         [
+          -162.72,
+          85.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_R",
+       "length_mm": 85.09,
+       "path": [
+        [
+         "move",
+         [
+          -162.72,
+          85.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -166.72,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         -166.72,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -0.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         166.72,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         162.72,
+         85.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         91.2,
+         111.35
+        ],
+        [
+         37.58,
+         84.16
+        ],
+        [
+         30.0,
+         160.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         160.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -30.0,
+         160.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         -37.58,
+         84.16
+        ],
+        [
+         -91.2,
+         111.35
+        ],
+        [
+         -162.72,
+         85.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -166.72,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    },
+    "back": {
+     "fabric": "cotton_modal",
+     "layers": 1,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "",
+     "stiff_edges": [],
+     "area_mm2": 65683.5,
+     "mass_g": 11.17,
+     "edges": [
+      {
+       "name": "top",
+       "length_mm": 393.44,
+       "path": [
+        [
+         "move",
+         [
+          -196.72,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -0.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          196.72,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_R",
+       "length_mm": 85.09,
+       "path": [
+        [
+         "move",
+         [
+          196.72,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          192.72,
+          85.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_R",
+       "length_mm": 216.9,
+       "path": [
+        [
+         "move",
+         [
+          192.72,
+          85.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          181.74,
+          194.76
+         ],
+         [
+          94.25,
+          117.41
+         ],
+         [
+          37.5,
+          212.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "bottom",
+       "length_mm": 75.0,
+       "path": [
+        [
+         "move",
+         [
+          37.5,
+          212.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          212.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -37.5,
+          212.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_L",
+       "length_mm": 216.9,
+       "path": [
+        [
+         "move",
+         [
+          -37.5,
+          212.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          -94.25,
+          117.41
+         ],
+         [
+          -181.74,
+          194.76
+         ],
+         [
+          -192.72,
+          85.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_L",
+       "length_mm": 85.09,
+       "path": [
+        [
+         "move",
+         [
+          -192.72,
+          85.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -196.72,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         -196.72,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -0.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         196.72,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         192.72,
+         85.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         181.74,
+         194.76
+        ],
+        [
+         94.25,
+         117.41
+        ],
+        [
+         37.5,
+         212.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         212.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -37.5,
+         212.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         -94.25,
+         117.41
+        ],
+        [
+         -181.74,
+         194.76
+        ],
+        [
+         -192.72,
+         85.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -196.72,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    },
+    "gusset": {
+     "fabric": "jersey_cotton",
+     "layers": 2,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "двойная ластовица",
+     "stiff_edges": [],
+     "area_mm2": 7831.0,
+     "mass_g": 2.35,
+     "edges": [
+      {
+       "name": "front_end",
+       "length_mm": 60.0,
+       "path": [
+        [
+         "move",
+         [
+          -30.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          30.0,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_L",
+       "length_mm": 130.88,
+       "path": [
+        [
+         "move",
+         [
+          30.0,
+          0.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          22.0,
+          45.5
+         ],
+         [
+          31.5,
+          91.0
+         ],
+         [
+          37.5,
+          130.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "back_end",
+       "length_mm": 75.0,
+       "path": [
+        [
+         "move",
+         [
+          37.5,
+          130.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -37.5,
+          130.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_R",
+       "length_mm": 130.88,
+       "path": [
+        [
+         "move",
+         [
+          -37.5,
+          130.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          -31.5,
+          91.0
+         ],
+         [
+          -22.0,
+          45.5
+         ],
+         [
+          -30.0,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         -30.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         30.0,
+         0.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         22.0,
+         45.5
+        ],
+        [
+         31.5,
+         91.0
+        ],
+        [
+         37.5,
+         130.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -37.5,
+         130.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         -31.5,
+         91.0
+        ],
+        [
+         -22.0,
+         45.5
+        ],
+        [
+         -30.0,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    }
+   },
+   "seams": [
+    {
+     "a": [
+      "front.side_L"
+     ],
+     "b": [
+      "back.side_L"
+     ],
+     "type": "plain",
+     "length_a_mm": 85.09,
+     "length_b_mm": 85.09,
+     "ratio_actual": 1.0
+    },
+    {
+     "a": [
+      "front.side_R"
+     ],
+     "b": [
+      "back.side_R"
+     ],
+     "type": "plain",
+     "length_a_mm": 85.09,
+     "length_b_mm": 85.09,
+     "ratio_actual": 1.0
+    },
+    {
+     "a": [
+      "front.bottom"
+     ],
+     "b": [
+      "gusset.front_end"
+     ],
+     "type": "plain",
+     "length_a_mm": 60.0,
+     "length_b_mm": 60.0,
+     "ratio_actual": 1.0
+    },
+    {
+     "a": [
+      "gusset.back_end"
+     ],
+     "b": [
+      "back.bottom"
+     ],
+     "type": "plain",
+     "length_a_mm": 75.0,
+     "length_b_mm": 75.0,
+     "ratio_actual": 1.0
+    }
+   ],
+   "finishes": {
+    "front.top": {
+     "type": "elastic",
+     "ratio": 0.88,
+     "width_mm": 10
+    },
+    "back.top": {
+     "type": "elastic",
+     "ratio": 0.88,
+     "width_mm": 10
+    },
+    "front.leg_L": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "gusset.leg_L": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "back.leg_L": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "back.leg_R": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "gusset.leg_R": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "front.leg_R": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    }
+   },
+   "closures": [],
+   "girths": [
+    {
+     "name": "top",
+     "finished_mm": 725.9,
+     "body_mm": 826.0,
+     "ease_pct": -12.1
+    }
+   ],
+   "mass_g": 19.9
+  },
+  "M": {
+   "body": {
+    "ru_size": 46,
+    "height": 1640,
+    "bust": 920,
+    "underbust": 760,
+    "waist": 740,
+    "hips": 1020,
+    "neck": 350,
+    "head": 565,
+    "shoulder_span": 380,
+    "shoulder_slope": 45,
+    "back_waist": 405,
+    "bust_span": 188,
+    "hps_to_bust": 262,
+    "waist_to_hip": 200,
+    "biceps": 280,
+    "wrist": 155,
+    "arm_length": 590,
+    "crotch_depth": 265,
+    "thigh": 590,
+    "knee": 365,
+    "calf": 345,
+    "ankle": 225,
+    "waist_to_knee": 585,
+    "waist_to_floor": 1035
+   },
+   "pieces": {
+    "front": {
+     "fabric": "cotton_modal",
+     "layers": 1,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "",
+     "stiff_edges": [],
+     "area_mm2": 39283.9,
+     "mass_g": 6.68,
+     "edges": [
+      {
+       "name": "top",
+       "length_mm": 351.04,
+       "path": [
+        [
+         "move",
+         [
+          -175.52,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -0.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          175.52,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_L",
+       "length_mm": 85.09,
+       "path": [
+        [
+         "move",
+         [
+          175.52,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          171.52,
+          85.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_L",
+       "length_mm": 178.76,
+       "path": [
+        [
+         "move",
+         [
+          171.52,
+          85.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          95.82,
+          112.89
+         ],
+         [
+          38.03,
+          82.22
+         ],
+         [
+          30.0,
+          162.5
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "bottom",
+       "length_mm": 60.0,
+       "path": [
+        [
+         "move",
+         [
+          30.0,
+          162.5
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          162.5
+         ]
+        ],
+        [
+         "line",
+         [
+          -30.0,
+          162.5
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_R",
+       "length_mm": 178.76,
+       "path": [
+        [
+         "move",
+         [
+          -30.0,
+          162.5
+         ]
+        ],
+        [
+         "curve",
+         [
+          -38.03,
+          82.22
+         ],
+         [
+          -95.82,
+          112.89
+         ],
+         [
+          -171.52,
+          85.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_R",
+       "length_mm": 85.09,
+       "path": [
+        [
+         "move",
+         [
+          -171.52,
+          85.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -175.52,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         -175.52,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -0.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         175.52,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         171.52,
+         85.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         95.82,
+         112.89
+        ],
+        [
+         38.03,
+         82.22
+        ],
+        [
+         30.0,
+         162.5
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         162.5
+        ]
+       ],
+       [
+        "line",
+        [
+         -30.0,
+         162.5
+        ]
+       ],
+       [
+        "curve",
+        [
+         -38.03,
+         82.22
+        ],
+        [
+         -95.82,
+         112.89
+        ],
+        [
+         -171.52,
+         85.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -175.52,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    },
+    "back": {
+     "fabric": "cotton_modal",
+     "layers": 1,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "",
+     "stiff_edges": [],
+     "area_mm2": 69395.4,
+     "mass_g": 11.8,
+     "edges": [
+      {
+       "name": "top",
+       "length_mm": 411.04,
+       "path": [
+        [
+         "move",
+         [
+          -205.52,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -0.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          205.52,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_R",
+       "length_mm": 85.09,
+       "path": [
+        [
+         "move",
+         [
+          205.52,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          201.52,
+          85.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_R",
+       "length_mm": 227.24,
+       "path": [
+        [
+         "move",
+         [
+          201.52,
+          85.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          190.05,
+          199.71
+         ],
+         [
+          96.81,
+          116.65
+         ],
+         [
+          37.5,
+          215.5
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "bottom",
+       "length_mm": 75.0,
+       "path": [
+        [
+         "move",
+         [
+          37.5,
+          215.5
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          215.5
+         ]
+        ],
+        [
+         "line",
+         [
+          -37.5,
+          215.5
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_L",
+       "length_mm": 227.24,
+       "path": [
+        [
+         "move",
+         [
+          -37.5,
+          215.5
+         ]
+        ],
+        [
+         "curve",
+         [
+          -96.81,
+          116.65
+         ],
+         [
+          -190.05,
+          199.71
+         ],
+         [
+          -201.52,
+          85.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_L",
+       "length_mm": 85.09,
+       "path": [
+        [
+         "move",
+         [
+          -201.52,
+          85.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -205.52,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         -205.52,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -0.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         205.52,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         201.52,
+         85.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         190.05,
+         199.71
+        ],
+        [
+         96.81,
+         116.65
+        ],
+        [
+         37.5,
+         215.5
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         215.5
+        ]
+       ],
+       [
+        "line",
+        [
+         -37.5,
+         215.5
+        ]
+       ],
+       [
+        "curve",
+        [
+         -96.81,
+         116.65
+        ],
+        [
+         -190.05,
+         199.71
+        ],
+        [
+         -201.52,
+         85.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -205.52,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    },
+    "gusset": {
+     "fabric": "jersey_cotton",
+     "layers": 2,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "двойная ластовица",
+     "stiff_edges": [],
+     "area_mm2": 7831.0,
+     "mass_g": 2.35,
+     "edges": [
+      {
+       "name": "front_end",
+       "length_mm": 60.0,
+       "path": [
+        [
+         "move",
+         [
+          -30.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          30.0,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_L",
+       "length_mm": 130.88,
+       "path": [
+        [
+         "move",
+         [
+          30.0,
+          0.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          22.0,
+          45.5
+         ],
+         [
+          31.5,
+          91.0
+         ],
+         [
+          37.5,
+          130.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "back_end",
+       "length_mm": 75.0,
+       "path": [
+        [
+         "move",
+         [
+          37.5,
+          130.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -37.5,
+          130.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_R",
+       "length_mm": 130.88,
+       "path": [
+        [
+         "move",
+         [
+          -37.5,
+          130.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          -31.5,
+          91.0
+         ],
+         [
+          -22.0,
+          45.5
+         ],
+         [
+          -30.0,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         -30.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         30.0,
+         0.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         22.0,
+         45.5
+        ],
+        [
+         31.5,
+         91.0
+        ],
+        [
+         37.5,
+         130.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -37.5,
+         130.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         -31.5,
+         91.0
+        ],
+        [
+         -22.0,
+         45.5
+        ],
+        [
+         -30.0,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    }
+   },
+   "seams": [
+    {
+     "a": [
+      "front.side_L"
+     ],
+     "b": [
+      "back.side_L"
+     ],
+     "type": "plain",
+     "length_a_mm": 85.09,
+     "length_b_mm": 85.09,
+     "ratio_actual": 1.0
+    },
+    {
+     "a": [
+      "front.side_R"
+     ],
+     "b": [
+      "back.side_R"
+     ],
+     "type": "plain",
+     "length_a_mm": 85.09,
+     "length_b_mm": 85.09,
+     "ratio_actual": 1.0
+    },
+    {
+     "a": [
+      "front.bottom"
+     ],
+     "b": [
+      "gusset.front_end"
+     ],
+     "type": "plain",
+     "length_a_mm": 60.0,
+     "length_b_mm": 60.0,
+     "ratio_actual": 1.0
+    },
+    {
+     "a": [
+      "gusset.back_end"
+     ],
+     "b": [
+      "back.bottom"
+     ],
+     "type": "plain",
+     "length_a_mm": 75.0,
+     "length_b_mm": 75.0,
+     "ratio_actual": 1.0
+    }
+   ],
+   "finishes": {
+    "front.top": {
+     "type": "elastic",
+     "ratio": 0.88,
+     "width_mm": 10
+    },
+    "back.top": {
+     "type": "elastic",
+     "ratio": 0.88,
+     "width_mm": 10
+    },
+    "front.leg_L": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "gusset.leg_L": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "back.leg_L": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "back.leg_R": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "gusset.leg_R": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "front.leg_R": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    }
+   },
+   "closures": [],
+   "girths": [
+    {
+     "name": "top",
+     "finished_mm": 761.1,
+     "body_mm": 866.0,
+     "ease_pct": -12.1
+    }
+   ],
+   "mass_g": 20.8
+  },
+  "L": {
+   "body": {
+    "ru_size": 48,
+    "height": 1640,
+    "bust": 960,
+    "underbust": 800,
+    "waist": 780,
+    "hips": 1060,
+    "neck": 360,
+    "head": 570,
+    "shoulder_span": 390,
+    "shoulder_slope": 45,
+    "back_waist": 410,
+    "bust_span": 196,
+    "hps_to_bust": 269,
+    "waist_to_hip": 205,
+    "biceps": 295,
+    "wrist": 160,
+    "arm_length": 595,
+    "crotch_depth": 270,
+    "thigh": 620,
+    "knee": 380,
+    "calf": 360,
+    "ankle": 230,
+    "waist_to_knee": 590,
+    "waist_to_floor": 1040
+   },
+   "pieces": {
+    "front": {
+     "fabric": "cotton_modal",
+     "layers": 1,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "",
+     "stiff_edges": [],
+     "area_mm2": 41368.7,
+     "mass_g": 7.03,
+     "edges": [
+      {
+       "name": "top",
+       "length_mm": 368.64,
+       "path": [
+        [
+         "move",
+         [
+          -184.32,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -0.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          184.32,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_L",
+       "length_mm": 85.09,
+       "path": [
+        [
+         "move",
+         [
+          184.32,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          180.32,
+          85.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_L",
+       "length_mm": 188.82,
+       "path": [
+        [
+         "move",
+         [
+          180.32,
+          85.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          100.43,
+          114.43
+         ],
+         [
+          38.47,
+          80.28
+         ],
+         [
+          30.0,
+          165.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "bottom",
+       "length_mm": 60.0,
+       "path": [
+        [
+         "move",
+         [
+          30.0,
+          165.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          165.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -30.0,
+          165.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_R",
+       "length_mm": 188.82,
+       "path": [
+        [
+         "move",
+         [
+          -30.0,
+          165.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          -38.47,
+          80.28
+         ],
+         [
+          -100.43,
+          114.43
+         ],
+         [
+          -180.32,
+          85.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_R",
+       "length_mm": 85.09,
+       "path": [
+        [
+         "move",
+         [
+          -180.32,
+          85.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -184.32,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         -184.32,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -0.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         184.32,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         180.32,
+         85.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         100.43,
+         114.43
+        ],
+        [
+         38.47,
+         80.28
+        ],
+        [
+         30.0,
+         165.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         165.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -30.0,
+         165.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         -38.47,
+         80.28
+        ],
+        [
+         -100.43,
+         114.43
+        ],
+        [
+         -180.32,
+         85.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -184.32,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    },
+    "back": {
+     "fabric": "cotton_modal",
+     "layers": 1,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "",
+     "stiff_edges": [],
+     "area_mm2": 73178.7,
+     "mass_g": 12.44,
+     "edges": [
+      {
+       "name": "top",
+       "length_mm": 428.64,
+       "path": [
+        [
+         "move",
+         [
+          -214.32,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -0.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          214.32,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_R",
+       "length_mm": 85.09,
+       "path": [
+        [
+         "move",
+         [
+          214.32,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          210.32,
+          85.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_R",
+       "length_mm": 237.63,
+       "path": [
+        [
+         "move",
+         [
+          210.32,
+          85.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          198.35,
+          204.68
+         ],
+         [
+          99.38,
+          115.86
+         ],
+         [
+          37.5,
+          219.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "bottom",
+       "length_mm": 75.0,
+       "path": [
+        [
+         "move",
+         [
+          37.5,
+          219.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          219.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -37.5,
+          219.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_L",
+       "length_mm": 237.63,
+       "path": [
+        [
+         "move",
+         [
+          -37.5,
+          219.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          -99.38,
+          115.86
+         ],
+         [
+          -198.35,
+          204.68
+         ],
+         [
+          -210.32,
+          85.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_L",
+       "length_mm": 85.09,
+       "path": [
+        [
+         "move",
+         [
+          -210.32,
+          85.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -214.32,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         -214.32,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -0.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         214.32,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         210.32,
+         85.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         198.35,
+         204.68
+        ],
+        [
+         99.38,
+         115.86
+        ],
+        [
+         37.5,
+         219.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         219.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -37.5,
+         219.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         -99.38,
+         115.86
+        ],
+        [
+         -198.35,
+         204.68
+        ],
+        [
+         -210.32,
+         85.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -214.32,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    },
+    "gusset": {
+     "fabric": "jersey_cotton",
+     "layers": 2,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "двойная ластовица",
+     "stiff_edges": [],
+     "area_mm2": 7831.0,
+     "mass_g": 2.35,
+     "edges": [
+      {
+       "name": "front_end",
+       "length_mm": 60.0,
+       "path": [
+        [
+         "move",
+         [
+          -30.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          30.0,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_L",
+       "length_mm": 130.88,
+       "path": [
+        [
+         "move",
+         [
+          30.0,
+          0.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          22.0,
+          45.5
+         ],
+         [
+          31.5,
+          91.0
+         ],
+         [
+          37.5,
+          130.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "back_end",
+       "length_mm": 75.0,
+       "path": [
+        [
+         "move",
+         [
+          37.5,
+          130.0
+         ]
+        ],
+        [
+         "line",
+         [
+          -37.5,
+          130.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "leg_R",
+       "length_mm": 130.88,
+       "path": [
+        [
+         "move",
+         [
+          -37.5,
+          130.0
+         ]
+        ],
+        [
+         "curve",
+         [
+          -31.5,
+          91.0
+         ],
+         [
+          -22.0,
+          45.5
+         ],
+         [
+          -30.0,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         -30.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         30.0,
+         0.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         22.0,
+         45.5
+        ],
+        [
+         31.5,
+         91.0
+        ],
+        [
+         37.5,
+         130.0
+        ]
+       ],
+       [
+        "line",
+        [
+         -37.5,
+         130.0
+        ]
+       ],
+       [
+        "curve",
+        [
+         -31.5,
+         91.0
+        ],
+        [
+         -22.0,
+         45.5
+        ],
+        [
+         -30.0,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    }
+   },
+   "seams": [
+    {
+     "a": [
+      "front.side_L"
+     ],
+     "b": [
+      "back.side_L"
+     ],
+     "type": "plain",
+     "length_a_mm": 85.09,
+     "length_b_mm": 85.09,
+     "ratio_actual": 1.0
+    },
+    {
+     "a": [
+      "front.side_R"
+     ],
+     "b": [
+      "back.side_R"
+     ],
+     "type": "plain",
+     "length_a_mm": 85.09,
+     "length_b_mm": 85.09,
+     "ratio_actual": 1.0
+    },
+    {
+     "a": [
+      "front.bottom"
+     ],
+     "b": [
+      "gusset.front_end"
+     ],
+     "type": "plain",
+     "length_a_mm": 60.0,
+     "length_b_mm": 60.0,
+     "ratio_actual": 1.0
+    },
+    {
+     "a": [
+      "gusset.back_end"
+     ],
+     "b": [
+      "back.bottom"
+     ],
+     "type": "plain",
+     "length_a_mm": 75.0,
+     "length_b_mm": 75.0,
+     "ratio_actual": 1.0
+    }
+   ],
+   "finishes": {
+    "front.top": {
+     "type": "elastic",
+     "ratio": 0.88,
+     "width_mm": 10
+    },
+    "back.top": {
+     "type": "elastic",
+     "ratio": 0.88,
+     "width_mm": 10
+    },
+    "front.leg_L": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "gusset.leg_L": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "back.leg_L": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "back.leg_R": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "gusset.leg_R": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    },
+    "front.leg_R": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 8
+    }
+   },
+   "closures": [],
+   "girths": [
+    {
+     "name": "top",
+     "finished_mm": 796.3,
+     "body_mm": 906.0,
+     "ease_pct": -12.1
+    }
+   ],
+   "mass_g": 21.8
+  }
+ },
+ "notes": []
+}

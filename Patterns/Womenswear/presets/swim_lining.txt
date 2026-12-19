@@ -1,0 +1,20 @@
+TRP_PRESET_1
+fabric swim_lining
+warp=37.5
+weft=25
+bias=12
+bend=0.14
+density_g_m2=120
+damping=0.08
+spring_damping=0.1
+friction=0.35
+thickness_mm=1.36
+pressure=0.86
+depth_scale=1
+volume=0.55
+attack=0.32
+recovery=0.16
+gain=1
+frequency=1
+drag=1
+travel=1

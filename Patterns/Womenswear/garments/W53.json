@@ -1,0 +1,1103 @@
+{
+ "schema": "uecloth-pattern/1",
+ "id": "W53",
+ "name": "Топ-бандо",
+ "category": "верх",
+ "fit": "облегающая",
+ "description": "Трубка без бретелей на резинке по верху и низу.",
+ "main_fabric": "rib",
+ "fabrics": [
+  "rib"
+ ],
+ "unit": "mm",
+ "frame": "y вниз; лиф: y=0 на линии плеч у основания шеи, x=0 по середине; брюки и юбки: y=0 на линии талии. Детали показаны с лицевой стороны, все контуры по часовой стрелке на экране.",
+ "sizes": {
+  "S": {
+   "body": {
+    "ru_size": 44,
+    "height": 1640,
+    "bust": 880,
+    "underbust": 720,
+    "waist": 700,
+    "hips": 980,
+    "neck": 340,
+    "head": 560,
+    "shoulder_span": 370,
+    "shoulder_slope": 45,
+    "back_waist": 400,
+    "bust_span": 180,
+    "hps_to_bust": 255,
+    "waist_to_hip": 200,
+    "biceps": 265,
+    "wrist": 150,
+    "arm_length": 585,
+    "crotch_depth": 260,
+    "thigh": 560,
+    "knee": 350,
+    "calf": 330,
+    "ankle": 220,
+    "waist_to_knee": 580,
+    "waist_to_floor": 1030
+   },
+   "pieces": {
+    "front": {
+     "fabric": "rib",
+     "layers": 1,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "",
+     "stiff_edges": [],
+     "area_mm2": 89056.0,
+     "mass_g": 19.59,
+     "edges": [
+      {
+       "name": "top",
+       "length_mm": 387.2,
+       "path": [
+        [
+         "move",
+         [
+          0.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          387.2,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_L",
+       "length_mm": 230.0,
+       "path": [
+        [
+         "move",
+         [
+          387.2,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          387.2,
+          230.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "hem",
+       "length_mm": 387.2,
+       "path": [
+        [
+         "move",
+         [
+          387.2,
+          230.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          230.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_R",
+       "length_mm": 230.0,
+       "path": [
+        [
+         "move",
+         [
+          0.0,
+          230.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         0.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         387.2,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         387.2,
+         230.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         230.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    },
+    "back": {
+     "fabric": "rib",
+     "layers": 1,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "",
+     "stiff_edges": [],
+     "area_mm2": 89056.0,
+     "mass_g": 19.59,
+     "edges": [
+      {
+       "name": "top",
+       "length_mm": 387.2,
+       "path": [
+        [
+         "move",
+         [
+          0.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          387.2,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_R",
+       "length_mm": 230.0,
+       "path": [
+        [
+         "move",
+         [
+          387.2,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          387.2,
+          230.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "hem",
+       "length_mm": 387.2,
+       "path": [
+        [
+         "move",
+         [
+          387.2,
+          230.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          230.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_L",
+       "length_mm": 230.0,
+       "path": [
+        [
+         "move",
+         [
+          0.0,
+          230.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         0.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         387.2,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         387.2,
+         230.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         230.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    }
+   },
+   "seams": [
+    {
+     "a": [
+      "front.side_L"
+     ],
+     "b": [
+      "back.side_L"
+     ],
+     "type": "plain",
+     "length_a_mm": 230.0,
+     "length_b_mm": 230.0,
+     "ratio_actual": 1.0
+    },
+    {
+     "a": [
+      "front.side_R"
+     ],
+     "b": [
+      "back.side_R"
+     ],
+     "type": "plain",
+     "length_a_mm": 230.0,
+     "length_b_mm": 230.0,
+     "ratio_actual": 1.0
+    }
+   ],
+   "finishes": {
+    "front.top": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 10,
+     "note": "силиконовая лента по верху"
+    },
+    "back.top": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 10,
+     "note": "силиконовая лента по верху"
+    },
+    "front.hem": {
+     "type": "elastic",
+     "ratio": 0.92,
+     "width_mm": 10
+    },
+    "back.hem": {
+     "type": "elastic",
+     "ratio": 0.92,
+     "width_mm": 10
+    }
+   },
+   "closures": [],
+   "girths": [
+    {
+     "name": "bust",
+     "finished_mm": 774.4,
+     "body_mm": 880,
+     "ease_pct": -12.0
+    }
+   ],
+   "mass_g": 39.2
+  },
+  "M": {
+   "body": {
+    "ru_size": 46,
+    "height": 1640,
+    "bust": 920,
+    "underbust": 760,
+    "waist": 740,
+    "hips": 1020,
+    "neck": 350,
+    "head": 565,
+    "shoulder_span": 380,
+    "shoulder_slope": 45,
+    "back_waist": 405,
+    "bust_span": 188,
+    "hps_to_bust": 262,
+    "waist_to_hip": 200,
+    "biceps": 280,
+    "wrist": 155,
+    "arm_length": 590,
+    "crotch_depth": 265,
+    "thigh": 590,
+    "knee": 365,
+    "calf": 345,
+    "ankle": 225,
+    "waist_to_knee": 585,
+    "waist_to_floor": 1035
+   },
+   "pieces": {
+    "front": {
+     "fabric": "rib",
+     "layers": 1,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "",
+     "stiff_edges": [],
+     "area_mm2": 95128.0,
+     "mass_g": 20.93,
+     "edges": [
+      {
+       "name": "top",
+       "length_mm": 404.8,
+       "path": [
+        [
+         "move",
+         [
+          0.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          404.8,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_L",
+       "length_mm": 235.0,
+       "path": [
+        [
+         "move",
+         [
+          404.8,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          404.8,
+          235.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "hem",
+       "length_mm": 404.8,
+       "path": [
+        [
+         "move",
+         [
+          404.8,
+          235.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          235.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_R",
+       "length_mm": 235.0,
+       "path": [
+        [
+         "move",
+         [
+          0.0,
+          235.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         0.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         404.8,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         404.8,
+         235.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         235.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    },
+    "back": {
+     "fabric": "rib",
+     "layers": 1,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "",
+     "stiff_edges": [],
+     "area_mm2": 95128.0,
+     "mass_g": 20.93,
+     "edges": [
+      {
+       "name": "top",
+       "length_mm": 404.8,
+       "path": [
+        [
+         "move",
+         [
+          0.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          404.8,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_R",
+       "length_mm": 235.0,
+       "path": [
+        [
+         "move",
+         [
+          404.8,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          404.8,
+          235.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "hem",
+       "length_mm": 404.8,
+       "path": [
+        [
+         "move",
+         [
+          404.8,
+          235.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          235.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_L",
+       "length_mm": 235.0,
+       "path": [
+        [
+         "move",
+         [
+          0.0,
+          235.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         0.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         404.8,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         404.8,
+         235.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         235.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    }
+   },
+   "seams": [
+    {
+     "a": [
+      "front.side_L"
+     ],
+     "b": [
+      "back.side_L"
+     ],
+     "type": "plain",
+     "length_a_mm": 235.0,
+     "length_b_mm": 235.0,
+     "ratio_actual": 1.0
+    },
+    {
+     "a": [
+      "front.side_R"
+     ],
+     "b": [
+      "back.side_R"
+     ],
+     "type": "plain",
+     "length_a_mm": 235.0,
+     "length_b_mm": 235.0,
+     "ratio_actual": 1.0
+    }
+   ],
+   "finishes": {
+    "front.top": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 10,
+     "note": "силиконовая лента по верху"
+    },
+    "back.top": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 10,
+     "note": "силиконовая лента по верху"
+    },
+    "front.hem": {
+     "type": "elastic",
+     "ratio": 0.92,
+     "width_mm": 10
+    },
+    "back.hem": {
+     "type": "elastic",
+     "ratio": 0.92,
+     "width_mm": 10
+    }
+   },
+   "closures": [],
+   "girths": [
+    {
+     "name": "bust",
+     "finished_mm": 809.6,
+     "body_mm": 920,
+     "ease_pct": -12.0
+    }
+   ],
+   "mass_g": 41.9
+  },
+  "L": {
+   "body": {
+    "ru_size": 48,
+    "height": 1640,
+    "bust": 960,
+    "underbust": 800,
+    "waist": 780,
+    "hips": 1060,
+    "neck": 360,
+    "head": 570,
+    "shoulder_span": 390,
+    "shoulder_slope": 45,
+    "back_waist": 410,
+    "bust_span": 196,
+    "hps_to_bust": 269,
+    "waist_to_hip": 205,
+    "biceps": 295,
+    "wrist": 160,
+    "arm_length": 595,
+    "crotch_depth": 270,
+    "thigh": 620,
+    "knee": 380,
+    "calf": 360,
+    "ankle": 230,
+    "waist_to_knee": 590,
+    "waist_to_floor": 1040
+   },
+   "pieces": {
+    "front": {
+     "fabric": "rib",
+     "layers": 1,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "",
+     "stiff_edges": [],
+     "area_mm2": 101376.0,
+     "mass_g": 22.3,
+     "edges": [
+      {
+       "name": "top",
+       "length_mm": 422.4,
+       "path": [
+        [
+         "move",
+         [
+          0.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          422.4,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_L",
+       "length_mm": 240.0,
+       "path": [
+        [
+         "move",
+         [
+          422.4,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          422.4,
+          240.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "hem",
+       "length_mm": 422.4,
+       "path": [
+        [
+         "move",
+         [
+          422.4,
+          240.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          240.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_R",
+       "length_mm": 240.0,
+       "path": [
+        [
+         "move",
+         [
+          0.0,
+          240.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         0.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         422.4,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         422.4,
+         240.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         240.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    },
+    "back": {
+     "fabric": "rib",
+     "layers": 1,
+     "grain": [
+      0.0,
+      1.0
+     ],
+     "note": "",
+     "stiff_edges": [],
+     "area_mm2": 101376.0,
+     "mass_g": 22.3,
+     "edges": [
+      {
+       "name": "top",
+       "length_mm": 422.4,
+       "path": [
+        [
+         "move",
+         [
+          0.0,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          422.4,
+          0.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_R",
+       "length_mm": 240.0,
+       "path": [
+        [
+         "move",
+         [
+          422.4,
+          0.0
+         ]
+        ],
+        [
+         "line",
+         [
+          422.4,
+          240.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "hem",
+       "length_mm": 422.4,
+       "path": [
+        [
+         "move",
+         [
+          422.4,
+          240.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          240.0
+         ]
+        ]
+       ]
+      },
+      {
+       "name": "side_L",
+       "length_mm": 240.0,
+       "path": [
+        [
+         "move",
+         [
+          0.0,
+          240.0
+         ]
+        ],
+        [
+         "line",
+         [
+          0.0,
+          0.0
+         ]
+        ]
+       ]
+      }
+     ],
+     "paths": {
+      "seam": [
+       [
+        "move",
+        [
+         0.0,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         422.4,
+         0.0
+        ]
+       ],
+       [
+        "line",
+        [
+         422.4,
+         240.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         240.0
+        ]
+       ],
+       [
+        "line",
+        [
+         0.0,
+         0.0
+        ]
+       ],
+       [
+        "close"
+       ]
+      ]
+     }
+    }
+   },
+   "seams": [
+    {
+     "a": [
+      "front.side_L"
+     ],
+     "b": [
+      "back.side_L"
+     ],
+     "type": "plain",
+     "length_a_mm": 240.0,
+     "length_b_mm": 240.0,
+     "ratio_actual": 1.0
+    },
+    {
+     "a": [
+      "front.side_R"
+     ],
+     "b": [
+      "back.side_R"
+     ],
+     "type": "plain",
+     "length_a_mm": 240.0,
+     "length_b_mm": 240.0,
+     "ratio_actual": 1.0
+    }
+   ],
+   "finishes": {
+    "front.top": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 10,
+     "note": "силиконовая лента по верху"
+    },
+    "back.top": {
+     "type": "elastic",
+     "ratio": 0.9,
+     "width_mm": 10,
+     "note": "силиконовая лента по верху"
+    },
+    "front.hem": {
+     "type": "elastic",
+     "ratio": 0.92,
+     "width_mm": 10
+    },
+    "back.hem": {
+     "type": "elastic",
+     "ratio": 0.92,
+     "width_mm": 10
+    }
+   },
+   "closures": [],
+   "girths": [
+    {
+     "name": "bust",
+     "finished_mm": 844.8,
+     "body_mm": 960,
+     "ease_pct": -12.0
+    }
+   ],
+   "mass_g": 44.6
+  }
+ },
+ "notes": []
+}

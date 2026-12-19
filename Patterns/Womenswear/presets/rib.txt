@@ -1,0 +1,20 @@
+TRP_PRESET_1
+fabric rib
+warp=150
+weft=30
+bias=24
+bend=0.277
+density_g_m2=220
+damping=0.1
+spring_damping=0.1
+friction=0.42
+thickness_mm=1.96
+pressure=0.86
+depth_scale=1
+volume=0.55
+attack=0.32
+recovery=0.16
+gain=1
+frequency=1
+drag=1
+travel=1
