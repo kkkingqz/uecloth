@@ -22,7 +22,7 @@ for code in W09 W21 W30 W44 W49;do
     args=("-TRPBody=$key" "-TRPGarment=$code")
     trial="$out/$code"
     dynamic="$PWD/Room/$key/$code/support.bin"
-    if [[ $code = W09 ]];then
+    if [[ $code = W09 && ! -s $dynamic ]];then
         original=$trial
         log="$out/check09.log"
     elif [[ ! -s $dynamic ]];then

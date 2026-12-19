@@ -8,7 +8,12 @@ from prepare import prepare, figure
 from Hybrid.support import write_support
 
 # Approximate Chaos bend and warp/weft/bias stiffness, not Vellum coefficients.
-profiles = {"rib": (0.55, 160, 55, 45), "linen": (0.86, 800, 500, 135), "denim": (0.95, 800, 500, 160)}
+profiles = {
+    "sport": (0.238, 37.5, 27.3, 13.3),
+    "rib": (0.55, 160, 55, 45),
+    "linen": (0.86, 800, 500, 135),
+    "denim": (0.95, 800, 500, 160),
+}
 
 
 def depth_map(g, entry):
@@ -26,12 +31,13 @@ def write(path, values):
     path.write_text("|".join(map(str, values)) + "\n")
 
 
-def catalog(src, p0, dst, contact=None, failed=None):
+def catalog(src, p0, dst, contact=None, failed=None, overrides=None):
     fabrics = json.loads((src / "Patterns/Womenswear/fabrics.json").read_text())["fabrics"]
     dst.mkdir(exist_ok=True)
     rows = []
     entries = []
     for key, entry in items.items():
+        entry = {**entry, **(overrides or {}).get(key, {})}
         room = dst / key
         if "--descriptors-only" not in sys.argv:
             prepare(src, room, key, entry["title"])

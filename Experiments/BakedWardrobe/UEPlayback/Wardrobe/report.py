@@ -24,7 +24,7 @@ def summarize(src, d, code, variant):
     root = d / "contact" if variant == "contact" else d
     trial = root / code
     control = variant in ("recording", "lost")
-    log = (d / "check09.log" if code == "W09" else trial / "log").read_text()
+    log = (d / "check09.log" if code == "W09" and control else trial / "log").read_text()
     assert "TRP_SURFACE_VERIFIED 2247" in log
     original = d / code if control else d / "original" / code
     if not control and "--partial" not in sys.argv:

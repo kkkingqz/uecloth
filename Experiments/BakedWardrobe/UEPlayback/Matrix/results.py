@@ -70,7 +70,7 @@ def collect(root, keys):
         for code in items:
             variant = (
                 "recording"
-                if code == "W09"
+                if code == "W09" and not (root / "Room" / key / code / "support.bin").exists()
                 else "contact"
                 if key == "S" and code != "W49"
                 else "line"
