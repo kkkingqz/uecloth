@@ -210,6 +210,58 @@ static bool Replay(const FString& Folder, UProceduralMeshComponent* Mesh)
     return In->AtEnd() && !In->IsError() && Out->Close();
 }
 
+// P1.6: cache of synchronized surface pairs. Stream one frame at a time.
+// As in the P1 fixture, coordinates are Z-up cm and the readback is float32.
+static bool ReplayCache(const FString& Folder, UProceduralMeshComponent* Mesh)
+{
+    TUniquePtr<FArchive> In(IFileManager::Get().CreateFileReader(*(Folder/TEXT("poses.bin"))));
+    if (!In) return false;
+    int32 Header[4]={};
+    In->Serialize(Header,sizeof(Header));
+    const int32 Clips=Header[3];
+    if (In->IsError() || Header[0]!=0x43435254 || Header[1]!=1 || Header[2]!=60 ||
+        Clips<=0 || Clips>128) return false;
+    TUniquePtr<FArchive> Out(IFileManager::Get().CreateFileWriter(*(Folder/TEXT("readback.bin"))));
+    if (!Out) return false;
+    for (int32 Clip=0; Clip<Clips; ++Clip)
+    {
+        int32 Meta[5]={};
+        In->Serialize(Meta,sizeof(Meta));
+        const int32 Frames=Meta[0];
+        if (In->IsError() || Frames<=0 || Frames>3000) return false;
+        Mesh->ClearAllMeshSections();
+        TArray<int32> Triangles[2];
+        TArray<V> Positions[2];
+        TArray<FPoint> Raw;
+        for (int32 Part=0; Part<2; ++Part)
+        {
+            const int32 Count=Meta[1+2*Part], Faces=Meta[2+2*Part];
+            if (Count<3 || Count>100000 || Faces<1 || Faces>200000 ||
+                !Read(*In,Triangles[Part],Faces*3)) return false;
+            for (int32 I : Triangles[Part]) if (I<0 || I>=Count) return false;
+            Positions[Part].SetNum(Count);
+        }
+        const int64 Bytes=int64(Frames)*(Meta[1]+Meta[3])*sizeof(FPoint);
+        if (Bytes>In->TotalSize()-In->Tell()) return false;
+        for (int32 Frame=0; Frame<Frames; ++Frame)
+        {
+            for (int32 Part=0; Part<2; ++Part)
+            {
+                auto& X=Positions[Part];
+                if (!Read(*In,Raw,X.Num())) return false;
+                for (int32 I=0; I<X.Num(); ++I) X[I]=Raw[I].Read();
+                if (!Submit(Mesh,Part,X,Triangles[Part],*Out)) return false;
+                const auto& Buffer=Mesh->GetProcMeshSection(Part)->ProcIndexBuffer;
+                for (int32 I=0; I<Buffer.Num(); ++I)
+                    if (Buffer[I]!=uint32(Triangles[Part][I])) return false;
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("TRP_TEE_CACHE clip=%d frames=%d body=%d tee=%d"),
+            Clip,Frames,Meta[1],Meta[3]);
+    }
+    return In->AtEnd() && !In->IsError() && Out->Close();
+}
+
 bool Run(UWorld* World,const FString& Path)
 {
     AActor* Actor=World->SpawnActor<AActor>();
@@ -219,8 +271,11 @@ bool Run(UWorld* World,const FString& Path)
     Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Mesh->RegisterComponent();
     bool Ok=true;
-    for (const TCHAR* Key : {TEXT("B"),TEXT("S"),TEXT("T")})
-        if (!Replay(Path/Key,Mesh)) { Ok=false; break; }
+    if (IFileManager::Get().FileExists(*(Path/TEXT("poses.bin"))))
+        Ok=ReplayCache(Path,Mesh);
+    else
+        for (const TCHAR* Key : {TEXT("B"),TEXT("S"),TEXT("T")})
+            if (!Replay(Path/Key,Mesh)) { Ok=false; break; }
     Actor->Destroy();
     return Ok;
 }
