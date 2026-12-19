@@ -1,4 +1,5 @@
 #include "Room.h"
+#include "SurfacePlayback.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -305,16 +306,12 @@ void FRoom::Profile(const FString& Slot,bool Save)
 bool SetupTiming(FRoom& State);
 void UpdateTiming(FRoom& State);
 static TUniquePtr<FRoom> Room;
+static TUniquePtr<FSurfacePlayback> Playback;
 static TSharedPtr<SWidget> Widget;
 static TWeakObjectPtr<UGameViewportClient> Viewport;
 
-bool Start(UWorld* World,const FString& Path)
+static bool StartCatalog(const FString& Path)
 {
-    Room=MakeUnique<FRoom>();
-    Viewport=World->GetGameViewport();
-    Room->ProfileDir=FPaths::ProjectSavedDir()/TEXT("FittingRoom");
-    FParse::Value(FCommandLine::Get(),TEXT("TRPProfiles="),Room->ProfileDir);
-    if (!Viewport.IsValid() || !SetupTiming(*Room) || !Room->Display.SetupStudio(World,true)) return false;
     TArray<FString> Lines;
     if (!FFileHelper::LoadFileToStringArray(Lines,*(Path/TEXT("labs.txt")))) return false;
     Room->Data.Root=Path;
@@ -354,18 +351,50 @@ bool Start(UWorld* World,const FString& Path)
     if (FParse::Param(FCommandLine::Get(),TEXT("TRPCompare"))) Room->Comparisons=true;
     Room->Refresh=false;
     Widget=Panel(*Room);
+    return true;
+}
+bool Start(UWorld* World,const FString& Path)
+{
+    Room=MakeUnique<FRoom>();
+    Viewport=World->GetGameViewport();
+    Room->ProfileDir=FPaths::ProjectSavedDir()/TEXT("FittingRoom");
+    FParse::Value(FCommandLine::Get(),TEXT("TRPProfiles="),Room->ProfileDir);
+    if (!Viewport.IsValid() || !SetupTiming(*Room) || !Room->Display.SetupStudio(World,true)) return false;
+    if (IFileManager::Get().FileExists(*(Path/TEXT("sf7.bin"))))
+    {
+        Viewport->EngineShowFlags.SetStaticMeshes(false);
+        Viewport->EngineShowFlags.SetFog(false);
+        Viewport->EngineShowFlags.SetTonemapper(false);
+        Playback=MakeUnique<FSurfacePlayback>(Room->Display);
+        if (!Playback->Load(Path) || (!Playback->Capture.IsEmpty() && !Room->Hardware)) return false;
+        Widget=SurfacePanel(*Playback);
+    }
+    else
+    {
+        if (!StartCatalog(Path)) return false;
+    }
     Viewport->AddViewportWidgetContent(Widget.ToSharedRef(),10);
     auto* Player=World->GetFirstPlayerController();
     Player->SetShowMouseCursor(true);
     Player->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
     Player->SetIgnoreMoveInput(true);
     Player->SetIgnoreLookInput(true);
-    UE_LOG(LogTemp,Display,TEXT("TRP_ROOM_READY pairs=%d clips=%d"),Room->Data.Pairs.Num(),Room->Data.Clips.Num());
+    UE_LOG(LogTemp,Display,TEXT("TRP_ROOM_READY pairs=%d clips=%d"),
+        Playback?1:Room->Data.Pairs.Num(),Playback?Playback->Clips.Num():Room->Data.Clips.Num());
     return true;
 }
 bool CheckPanel(TSharedRef<SWidget> Widget);
 void Tick(UWorld* World,float Seconds)
 {
+    if (Playback)
+    {
+        if (!Playback->Tick(World,Seconds))
+        {
+            UE_LOG(LogTemp,Error,TEXT("TRP_SURFACE_FAILED clip=%d frame=%d"),Playback->Clip,Playback->Frame);
+            FPlatformMisc::RequestExitWithStatus(false,1);
+        }
+        return;
+    }
     if (Room->Refresh)
     {
         Room->Refresh=false;
@@ -455,6 +484,7 @@ void End()
 {
     if (Viewport.IsValid() && Widget) Viewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
     Widget.Reset();
+    Playback.Reset();
     Room.Reset();
 }
 }

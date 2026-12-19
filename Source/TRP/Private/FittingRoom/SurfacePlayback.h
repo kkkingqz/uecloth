@@ -1,0 +1,55 @@
+#pragma once
+#include "Room.h"
+#include "ProceduralMeshComponent.h"
+
+namespace TRPRoom
+{
+// One topology per surface. Stream evaluated positions in pairs, never in separate clocks.
+struct FRecordedPart
+{
+    TArray<int32> Weld, Indices;
+    TArray<FVector2f> RestUV, Pattern;
+    TArray<FVector2D> UV, Marks, Kind;
+    TArray<FVector3f> Raw;
+    TArray<FVector> V, N, WeldedN;
+    TArray<FProcMeshTangent> Tangent;
+    bool Load(FArchive& In, int32 Id);
+    bool Submit(FArchive& In, UProceduralMeshComponent& Mesh, int32 Id, bool Check);
+};
+
+struct FRecordedClip
+{
+    FString Key, Label;
+    int32 Count, SourceFrame;
+    float Angle;
+    int64 Offset;
+};
+
+struct FSurfacePlayback
+{
+    TUniquePtr<FArchive> Stream;
+    FRecordedPart Parts[2];
+    TArray<FRecordedClip> Clips;
+    FString Body, Item, Title, Size, Capture;
+    int64 Stride=0;
+    int64 Shown=-1;
+    int32 Clip=0, Frame=0, AuditFrame=0, Warm=0, Shot=0;
+    double Clock=0;
+    bool Playing=false, Loop=false, Grid=false, Audit=false;
+    TRPNative::FFitDisplay& Display;
+    UMaterialInstanceDynamic* Material=nullptr;
+    explicit FSurfacePlayback(TRPNative::FFitDisplay& Studio): Display(Studio) {}
+    const FRecordedClip& Current() const { return Clips[Clip]; }
+    bool Load(const FString& Root);
+    void Select(int32 Index, bool Play);
+    void Seek(int32 Position);
+    void Toggle();
+    void ToggleGrid();
+    bool Draw();
+    void Advance(double Seconds);
+    bool CheckPlayback();
+    bool Tick(UWorld* World, float Seconds);
+    void Camera(UWorld* World, bool Matching);
+};
+TSharedRef<SWidget> SurfacePanel(FSurfacePlayback& Player);
+}
