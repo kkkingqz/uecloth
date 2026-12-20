@@ -7,7 +7,7 @@ V04,Стандартные размеры и посадка,V01,recorded,Docs/Re
 V05,Регулируемый пояс,V00,recorded,Docs/Reports/VisualWardrobe/V05/README.md
 V06,Анимация и история движения,V01,recorded,Docs/Reports/VisualWardrobe/V06/README.md
 V07,Свободная ткань и стоимость кадра,V00,recorded,Docs/Reports/VisualWardrobe/V07/README.md
-V08,Облегающая одежда в движении,V02 V03 V04 V06,active,Docs/Reports/VisualWardrobe/V08/README.md
+V08,Облегающая одежда в движении,V02 V03 V04 V06,recorded,Docs/Reports/VisualWardrobe/V08/README.md
 V09,Связь с Chaos и комплекты,V05 V07 V08,planned,
 V10,ML Deformer по нерешённым дефектам,V09,optional,
 V11,Проверка на новых ресурсах,V09 V10,planned,

@@ -231,18 +231,30 @@ struct FSolve
         }
         return true;
     }
-    void Present(FSurfacePlayback& P,int32 Blend)
+    void Present(FSurfacePlayback& P,int32 Blend,TArray<FVec>& Unmixed)
     {
         auto& Raw=P.Parts[1].Raw;
         const auto X=Solver->GetParticleXsView(Range);
         for (int32 I=0;I<Raw.Num();++I)
         {
-            if (P.Hybrid->Pinned[I]) continue;
+            if (P.Hybrid->Pinned[I])
+            {
+                if (Blend==3) Unmixed.Add(Raw[I]);
+                continue;
+            }
             FVec D=FVec::ZeroVector;
             for (int32 J=I*3;J<I*3+3;++J)
                 D+=(Meters(X[Links[J]])-Start[Ids[Links[J]]])*Weights[J];
             const float W=P.Hybrid->Weight[I];
-            const float Alpha=Blend==1?1.f:Blend==2?FMath::RoundToFloat(W*3)/3:W;
+            float Alpha=Blend==1?1.f:Blend==2?FMath::RoundToFloat(W*3)/3:W;
+            if (Blend==3)
+            {
+                // V08.4. Reduce the visual pull of the guide when cloth departs from it.
+                // Both ends stay exact. No change to the state of the solver.
+                Unmixed.Add(Start[I]+D);
+                const float GapMm=(Raw[I]-(Start[I]+D)).Size()*1000.f;
+                Alpha+=W*(1.f-W)*FMath::SmoothStep(4.f,18.f,GapMm);
+            }
             Raw[I]=FMath::Lerp(Raw[I],Start[I]+D,Alpha);
         }
     }
@@ -254,7 +266,7 @@ struct FStudy
     int32 Index=0,Step=0,Warm=0;
     FCase Case;
     TUniquePtr<FSolve> Active;
-    TArray<FVec> Positions;
+    TArray<FVec> Positions,Unmixed;
     FString Rows,Level;
     double Last=0;
     bool Tick(FSurfacePlayback& P,UWorld* World)
@@ -284,6 +296,14 @@ struct FStudy
                 if (!Out) return false;
                 Out->Serialize(Positions.GetData(),Positions.Num()*sizeof(FVec));
                 if (!Out->Close() || !FFileHelper::SaveStringToFile(Rows,*(Stem+TEXT(".csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return false;
+                if (Case.Blend==3)
+                {
+                    if (Unmixed.Num()!=Positions.Num()) return false;
+                    TUniquePtr<FArchive> Raw(IFileManager::Get().CreateFileWriter(*(Stem+TEXT(".solver"))));
+                    if (!Raw) return false;
+                    Raw->Serialize(Unmixed.GetData(),Unmixed.Num()*sizeof(FVec));
+                    if (!Raw->Close()) return false;
+                }
                 UE_LOG(LogTemp,Display,TEXT("V07_END %s"),*Case.Id);
                 Active.Reset();
                 Step=0;
@@ -307,6 +327,7 @@ struct FStudy
             if (K<0 || P.Clips[K].Count<Case.Count || !P.Hybrid) return false;
             P.Select(K,false);
             Positions.Reset(Case.Count*P.Parts[1].Raw.Num());
+            Unmixed.Reset(Case.Blend==3 ? Case.Count*P.Parts[1].Raw.Num() : 0);
             Rows=TEXT("step,draw_ms,chaos_ms,rss_mib,cache_mib,dynamic,particles,proxy,sub,it,pin_mm,proxy_mm,mass_kg,ispc,level,restart,interval_ms,gpu_ms\n");
             Level.Empty();
         }
@@ -340,7 +361,8 @@ struct FStudy
             }
             else if ((Step==Case.Change || Step==Case.Undo) && !Active->Set(Case.Option,Step==Case.Undo)) return false;
             if (Step && Step%Case.Stride==0 && !Active->Advance(P,Case,Step)) return false;
-            if (Step) Active->Present(P,Case.Blend);
+            if (Step) Active->Present(P,Case.Blend,Unmixed);
+            else if (Case.Blend==3) Unmixed.Append(G);
         }
         const double Cost=(FPlatformTime::Seconds()-T)*1000;
         for (int I=0;I<2;++I) if (!P.Parts[I].Submit(*P.Display.Mesh,I,false)) return false;
