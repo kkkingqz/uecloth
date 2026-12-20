@@ -1,0 +1,4 @@
+pair,peak_mm,before,after,body,self,seconds,status
+W21_S,9.2279085,1.24893,0.8999944,0,0,3.1824,Solved
+W21_B,5.1157559,1.1550141,0.8999933,0,0,2.7564,AlmostSolved
+W21_T,19.1561561,1.541957,0.8999956,0,0,3.3563,Solved
