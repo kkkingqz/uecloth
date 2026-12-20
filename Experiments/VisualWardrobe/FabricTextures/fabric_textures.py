@@ -587,11 +587,20 @@ def build(fid, m, seed):
         sg = max(rad_mm / mmpp, 0.7)
         occ += w * np.clip(blur(hz, sg) - hz, 0, None) / max(hmm, 1e-6)
     ao = np.clip(1 - m.get("ao", 2.2) * occ, 0.25, 1).astype(np.float32)
-    out = dict(albedo=alb.astype(np.float32), normal=n.astype(np.float32), rough=rough, ao=ao,
+    # маска цвета: BaseColor без оттенка, BaseColor = цвет × маска (в линейном пространстве)
+    mask = np.clip(mod, 0, MASK_SCALE).astype(np.float32)
+    out = dict(albedo=alb.astype(np.float32), normal=n.astype(np.float32), rough=rough, ao=ao, mask=mask,
                height=hn.astype(np.float32), height_mm=float(hmm))
     if "opacity" in r:
         out["opacity"] = np.clip(r["opacity"], 0, 1).astype(np.float32)
     return out
+
+
+MASK_SCALE = 2.0  # ColorMask хранит маску / 2, чтобы поместить светлые места выше 1
+
+
+def save_mask(p, t):
+    Image.fromarray((t["mask"] / MASK_SCALE * 255 + 0.5).astype(np.uint8), "L").save(p + "_ColorMask.png")
 
 
 def fuzz_hex(m):
@@ -609,7 +618,8 @@ def save_maps(odir, fid, m, t, fabric_meta):
     Image.fromarray((t["rough"] * 255 + 0.5).astype(np.uint8), "L").save(p + "_Roughness.png")
     Image.fromarray((t["height"] * 65535 + 0.5).astype(np.uint16)).save(p + "_Height.png")
     Image.fromarray((t["ao"] * 255 + 0.5).astype(np.uint8), "L").save(p + "_AO.png")
-    files = ["BaseColor", "Normal_DX", "Roughness", "Height", "AO"]
+    save_mask(p, t)
+    files = ["BaseColor", "Normal_DX", "Roughness", "Height", "AO", "ColorMask"]
     if "opacity" in t:
         Image.fromarray((t["opacity"] * 255 + 0.5).astype(np.uint8), "L").save(p + "_Opacity.png")
         files.append("Opacity")
@@ -624,7 +634,9 @@ def save_maps(odir, fid, m, t, fabric_meta):
         "texel_per_mm": N / m["repeat"],
         "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
         "maps": {f: f"{fid}_{f}.png" for f in files},
-        "color_space": {"BaseColor": "sRGB", "Normal_DX": "linear, DirectX (−Y)", "Roughness": "linear", "Height": "linear 16 bit", "AO": "linear", "Opacity": "linear"},
+        "color_space": {"BaseColor": "sRGB", "Normal_DX": "linear, DirectX (−Y)", "Roughness": "linear", "Height": "linear 16 bit", "AO": "linear", "ColorMask": "linear, значение × 2", "Opacity": "linear"},
+        "color_mask_scale": MASK_SCALE,
+        "color_linear": [round(float(v), 6) for v in srgb_to_lin(hex_rgb(m["color"]))],
         "height_range_mm": [0.0, t["height_mm"]],
         "roughness_mean": round(float(t["rough"].mean()), 3),
         "ue_tiling_per_m": round(1000.0 / m["repeat"], 3),
@@ -641,6 +653,7 @@ def main():
     ap.add_argument("--size", type=int, default=4096)
     ap.add_argument("--only", default="")
     ap.add_argument("--fabrics", default="", help="fabrics.json для имён тканей")
+    ap.add_argument("--mask-only", action="store_true", help="дописать ColorMask к уже посчитанным тайлам")
     a = ap.parse_args()
     setup(a.size)
     meta_src = {}
@@ -653,12 +666,29 @@ def main():
             continue
         m = MATERIALS[fid]
         t = build(fid, m, seed=1000 + k)
-        meta = save_maps(os.path.join(a.out, fid), fid, m, t, meta_src.get(fid, {}))
-        np.savez_compressed(os.path.join(a.out, fid, ".cache.npz"), **{kk: (v.astype(np.float16) if isinstance(v, np.ndarray) else v) for kk, v in t.items()})
+        if a.mask_only:
+            # тот же seed даёт тот же тайл: пишем только маску и дополняем material.json
+            save_mask(os.path.join(a.out, fid, fid), t)
+            jp = os.path.join(a.out, fid, "material.json")
+            meta = json.load(open(jp, encoding="utf-8"))
+            meta["maps"]["ColorMask"] = f"{fid}_ColorMask.png"
+            meta["color_space"]["ColorMask"] = "linear, значение × 2"
+            meta["color_mask_scale"] = MASK_SCALE
+            meta["color_linear"] = [round(float(v), 6) for v in srgb_to_lin(hex_rgb(m["color"]))]
+            with open(jp, "w", encoding="utf-8") as f:
+                json.dump(meta, f, ensure_ascii=False, indent=1)
+        else:
+            meta = save_maps(os.path.join(a.out, fid), fid, m, t, meta_src.get(fid, {}))
         summary.append(meta)
         print(fid, "ok", flush=True)
+    # общий список по всем папкам тканей, а не только по посчитанным сейчас
+    allm = []
+    for fid in sorted(MATERIALS):
+        jp = os.path.join(a.out, fid, "material.json")
+        if os.path.exists(jp):
+            allm.append(json.load(open(jp, encoding="utf-8")))
     with open(os.path.join(a.out, "materials.json"), "w", encoding="utf-8") as f:
-        json.dump(summary, f, ensure_ascii=False, indent=1)
+        json.dump(allm, f, ensure_ascii=False, indent=1)
 
 
 if __name__ == "__main__":

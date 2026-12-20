@@ -36,6 +36,9 @@ def load_tile(d, fid):
     nrm = np.asarray(Image.open(p + "_Normal_DX.png"), np.float32) / 255 * 2 - 1
     nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
     rough = np.asarray(Image.open(p + "_Roughness.png"), np.float32) / 255
+    mk = None
+    if os.path.exists(p + "_ColorMask.png"):
+        mk = np.asarray(Image.open(p + "_ColorMask.png"), np.float32) / 255
     ao = None
     if os.path.exists(p + "_AO.png"):
         ao = np.asarray(Image.open(p + "_AO.png"), np.float32) / 255
@@ -43,7 +46,7 @@ def load_tile(d, fid):
     if os.path.exists(p + "_Opacity.png"):
         op = np.asarray(Image.open(p + "_Opacity.png"), np.float32) / 255
     meta = json.load(open(os.path.join(d, fid, "material.json"), encoding="utf-8"))
-    return dict(albedo=alb, normal=nrm, rough=rough, opacity=op, ao=ao), meta
+    return dict(albedo=alb, normal=nrm, rough=rough, opacity=op, ao=ao, mask=mk), meta
 
 
 class Pyramid:
@@ -53,7 +56,7 @@ class Pyramid:
     def __init__(self, t, repeat_mm):
         self.repeat = repeat_mm
         self.N = t["albedo"].shape[0]
-        lv = [dict(a=t["albedo"], n=t["normal"], r2=t["rough"] ** 2, o=t["opacity"], ao=t.get("ao"))]
+        lv = [dict(a=t["albedo"], n=t["normal"], r2=t["rough"] ** 2, o=t["opacity"], ao=t.get("ao"), mk=t.get("mask"))]
         while lv[-1]["a"].shape[0] > 8:
             p = lv[-1]
 
@@ -61,7 +64,7 @@ class Pyramid:
                 if x is None:
                     return None
                 return 0.25 * (x[0::2, 0::2] + x[1::2, 0::2] + x[0::2, 1::2] + x[1::2, 1::2])
-            lv.append(dict(a=d(p["a"]), n=d(p["n"]), r2=d(p["r2"]), o=d(p["o"]), ao=d(p["ao"])))
+            lv.append(dict(a=d(p["a"]), n=d(p["n"]), r2=d(p["r2"]), o=d(p["o"]), ao=d(p["ao"]), mk=d(p["mk"])))
         for L in lv:
             ln = np.linalg.norm(L["n"], axis=-1)
             L["rough"] = np.sqrt(np.clip(L["r2"] + (1 - ln) / np.maximum(ln, 0.2), 0, 1))
@@ -96,7 +99,7 @@ class Pyramid:
             s = 2 ** li
             cx = tmm_x * dens / s - 0.5
             cy = tmm_y * dens / s - 0.5
-            for k, src in (("albedo", "a"), ("normal", "nn"), ("rough", "rough"), ("opacity", "o"), ("ao", "ao")):
+            for k, src in (("albedo", "a"), ("normal", "nn"), ("rough", "rough"), ("opacity", "o"), ("ao", "ao"), ("mask", "mk")):
                 if L[src] is None:
                     continue
                 v = self._bilinear(L[src], cx, cy) * wt
@@ -280,8 +283,10 @@ def atlas_cmd(tiles, kit, out, codes=None, dilate=12):
         rgh = np.zeros((S, S), np.float32)
         opa = np.ones((S, S), np.float32)
         aom = np.ones((S, S), np.float32)
+        msk = np.full((S, S), 0.5, np.float32)  # ColorMask хранит маску / 2
         has_op = False
         sheens = {}
+        colors = {}
         fabrics = set()
         for k, name in enumerate(names, 1):
             part = g["parts"][name]
@@ -291,7 +296,9 @@ def atlas_cmd(tiles, kit, out, codes=None, dilate=12):
                 t, meta = load_tile(tiles, fid)
                 pyrs[fid] = Pyramid(t, meta["repeat_mm"][0])
                 pyrs[fid].sheen = meta.get("ue_cloth", {}).get("cloth", 0.0)
+                pyrs[fid].color = meta["color_srgb"]
             sheens[fid] = pyrs[fid].sheen
+            colors[fid] = pyrs[fid].color
             pyr = pyrs[fid]
             ys, xs = np.nonzero(lab == k)
             ox, oy = part["origin_px"]
@@ -314,6 +321,8 @@ def atlas_cmd(tiles, kit, out, codes=None, dilate=12):
             rgh[ys, xs] = o["rough"]
             if "ao" in o:
                 aom[ys, xs] = o["ao"]
+            if "mask" in o:
+                msk[ys, xs] = o["mask"]
             if "opacity" in o:
                 opa[ys, xs] = o["opacity"]
                 has_op = True
@@ -329,13 +338,16 @@ def atlas_cmd(tiles, kit, out, codes=None, dilate=12):
         Image.fromarray(((nrm * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)).save(p + "_Normal_DX.png")
         Image.fromarray((rgh * 255 + 0.5).astype(np.uint8)).save(p + "_Roughness.png")
         Image.fromarray((aom * 255 + 0.5).astype(np.uint8)).save(p + "_AO.png")
+        if (~empty).any():
+            msk[empty] = msk[~empty].mean()
+        Image.fromarray((msk * 255 + 0.5).astype(np.uint8)).save(p + "_ColorMask.png")
         if has_op:
             Image.fromarray((opa * 255 + 0.5).astype(np.uint8)).save(p + "_Opacity.png")
         # масштаб внутри фасона общий, поэтому бесшовный тайл ложится на UV0 простым множителем
         tiling = {fid: round(S / ppm / json.load(open(os.path.join(tiles, fid, "material.json")))["repeat_mm"][0], 4) for fid in sorted(fabrics)}
         rotated = sorted(n for n in names if tuple(g["parts"][n]["grain"]) not in ((0.0, 1.0), (-0.0, 1.0)))
         report.append(dict(code=code, name=g["name"], fabrics=sorted(fabrics), px_per_mm=round(ppm, 4), dilate_px=dilate,
-                           opacity=has_op, tile_uv_scale=tiling, parts_grain_rotated=rotated, cloth=sheens))
+                           opacity=has_op, tile_uv_scale=tiling, parts_grain_rotated=rotated, cloth=sheens, color_srgb=colors))
         print(code, "atlas", flush=True)
     with open(os.path.join(out, "atlases.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)

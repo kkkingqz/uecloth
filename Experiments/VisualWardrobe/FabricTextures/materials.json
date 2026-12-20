@@ -17,7 +17,8 @@
    "Normal_DX": "challis_Normal_DX.png",
    "Roughness": "challis_Roughness.png",
    "Height": "challis_Height.png",
-   "AO": "challis_AO.png"
+   "AO": "challis_AO.png",
+   "ColorMask": "challis_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -25,7 +26,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -37,7 +39,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#DCB4B0",
    "cloth": 0.5
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.584078,
+   0.258183,
+   0.238398
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -58,7 +66,8 @@
    "Roughness": "chiffon_Roughness.png",
    "Height": "chiffon_Height.png",
    "AO": "chiffon_AO.png",
-   "Opacity": "chiffon_Opacity.png"
+   "Opacity": "chiffon_Opacity.png",
+   "ColorMask": "chiffon_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -66,7 +75,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -78,7 +88,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#E6D9EC",
    "cloth": 0.4
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.686686,
+   0.55834,
+   0.760525
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -98,7 +114,8 @@
    "Normal_DX": "cotton_modal_Normal_DX.png",
    "Roughness": "cotton_modal_Roughness.png",
    "Height": "cotton_modal_Height.png",
-   "AO": "cotton_modal_AO.png"
+   "AO": "cotton_modal_AO.png",
+   "ColorMask": "cotton_modal_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -106,7 +123,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -118,7 +136,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#F3EDE2",
    "cloth": 0.6
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.846873,
+   0.768151,
+   0.651406
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -138,7 +162,8 @@
    "Normal_DX": "denim_Normal_DX.png",
    "Roughness": "denim_Roughness.png",
    "Height": "denim_Height.png",
-   "AO": "denim_AO.png"
+   "AO": "denim_AO.png",
+   "ColorMask": "denim_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -146,7 +171,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -158,7 +184,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#7687A4",
    "cloth": 0.5
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.025187,
+   0.061246,
+   0.171441
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -178,7 +210,8 @@
    "Normal_DX": "denim_stretch_Normal_DX.png",
    "Roughness": "denim_stretch_Roughness.png",
    "Height": "denim_stretch_Height.png",
-   "AO": "denim_stretch_AO.png"
+   "AO": "denim_stretch_AO.png",
+   "ColorMask": "denim_stretch_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -186,7 +219,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -198,7 +232,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#8B9FBD",
    "cloth": 0.5
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.072272,
+   0.14996,
+   0.323143
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -218,7 +258,8 @@
    "Normal_DX": "elastic_Normal_DX.png",
    "Roughness": "elastic_Roughness.png",
    "Height": "elastic_Height.png",
-   "AO": "elastic_AO.png"
+   "AO": "elastic_AO.png",
+   "ColorMask": "elastic_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -226,7 +267,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -238,7 +280,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#6D6D71",
    "cloth": 0.5
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.013702,
+   0.013702,
+   0.017642
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -258,7 +306,8 @@
    "Normal_DX": "faux_leather_Normal_DX.png",
    "Roughness": "faux_leather_Roughness.png",
    "Height": "faux_leather_Height.png",
-   "AO": "faux_leather_AO.png"
+   "AO": "faux_leather_AO.png",
+   "ColorMask": "faux_leather_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -266,7 +315,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -278,7 +328,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#817570",
    "cloth": 0.0
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.046665,
+   0.023153,
+   0.016807
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -298,7 +354,8 @@
    "Normal_DX": "fleece_Normal_DX.png",
    "Roughness": "fleece_Roughness.png",
    "Height": "fleece_Height.png",
-   "AO": "fleece_AO.png"
+   "AO": "fleece_AO.png",
+   "ColorMask": "fleece_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -306,7 +363,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -318,7 +376,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#C5C6C9",
    "cloth": 1.0
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.381326,
+   0.391573,
+   0.412543
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -338,7 +402,8 @@
    "Normal_DX": "foam_Normal_DX.png",
    "Roughness": "foam_Roughness.png",
    "Height": "foam_Height.png",
-   "AO": "foam_AO.png"
+   "AO": "foam_AO.png",
+   "ColorMask": "foam_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -346,7 +411,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -358,7 +424,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#E6D2C2",
    "cloth": 0.5
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.693872,
+   0.48515,
+   0.3564
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -378,7 +450,8 @@
    "Normal_DX": "french_terry_Normal_DX.png",
    "Roughness": "french_terry_Roughness.png",
    "Height": "french_terry_Height.png",
-   "AO": "french_terry_AO.png"
+   "AO": "french_terry_AO.png",
+   "ColorMask": "french_terry_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -386,7 +459,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -398,7 +472,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#BDCAB9",
    "cloth": 0.8
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.323143,
+   0.423268,
+   0.291771
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -418,7 +498,8 @@
    "Normal_DX": "jersey_ce_Normal_DX.png",
    "Roughness": "jersey_ce_Roughness.png",
    "Height": "jersey_ce_Height.png",
-   "AO": "jersey_ce_AO.png"
+   "AO": "jersey_ce_AO.png",
+   "ColorMask": "jersey_ce_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -426,7 +507,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -438,7 +520,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#F4F2EE",
    "cloth": 0.6
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.854993,
+   0.83077,
+   0.783538
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -458,7 +546,8 @@
    "Normal_DX": "jersey_cotton_Normal_DX.png",
    "Roughness": "jersey_cotton_Roughness.png",
    "Height": "jersey_cotton_Height.png",
-   "AO": "jersey_cotton_AO.png"
+   "AO": "jersey_cotton_AO.png",
+   "ColorMask": "jersey_cotton_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -466,7 +555,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -478,7 +568,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#DCC187",
    "cloth": 0.7
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.584078,
+   0.346704,
+   0.06301
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -498,7 +594,8 @@
    "Normal_DX": "jersey_viscose_Normal_DX.png",
    "Roughness": "jersey_viscose_Roughness.png",
    "Height": "jersey_viscose_Height.png",
-   "AO": "jersey_viscose_AO.png"
+   "AO": "jersey_viscose_AO.png",
+   "ColorMask": "jersey_viscose_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -506,7 +603,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -518,7 +616,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#779E93",
    "cloth": 0.45
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.027321,
+   0.144128,
+   0.099899
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -539,7 +643,8 @@
    "Roughness": "lace_Roughness.png",
    "Height": "lace_Height.png",
    "AO": "lace_AO.png",
-   "Opacity": "lace_Opacity.png"
+   "Opacity": "lace_Opacity.png",
+   "ColorMask": "lace_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -547,7 +652,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -559,7 +665,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#68676A",
    "cloth": 0.4
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.008023,
+   0.007499,
+   0.01033
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -579,7 +691,8 @@
    "Normal_DX": "linen_Normal_DX.png",
    "Roughness": "linen_Roughness.png",
    "Height": "linen_Height.png",
-   "AO": "linen_AO.png"
+   "AO": "linen_AO.png",
+   "ColorMask": "linen_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -587,7 +700,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -599,7 +713,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#DFD5C3",
    "cloth": 0.4
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.610496,
+   0.514918,
+   0.366253
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -619,7 +739,8 @@
    "Normal_DX": "microfiber_Normal_DX.png",
    "Roughness": "microfiber_Roughness.png",
    "Height": "microfiber_Height.png",
-   "AO": "microfiber_AO.png"
+   "AO": "microfiber_AO.png",
+   "ColorMask": "microfiber_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -627,7 +748,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -639,7 +761,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#ECDBCA",
    "cloth": 0.35
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.752942,
+   0.577581,
+   0.423268
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -659,7 +787,8 @@
    "Normal_DX": "poplin_Normal_DX.png",
    "Roughness": "poplin_Roughness.png",
    "Height": "poplin_Height.png",
-   "AO": "poplin_AO.png"
+   "AO": "poplin_AO.png",
+   "ColorMask": "poplin_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -667,7 +796,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -679,7 +809,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#D4E2EF",
    "cloth": 0.4
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.508881,
+   0.64448,
+   0.791298
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -700,7 +836,8 @@
    "Roughness": "power_mesh_Roughness.png",
    "Height": "power_mesh_Height.png",
    "AO": "power_mesh_AO.png",
-   "Opacity": "power_mesh_Opacity.png"
+   "Opacity": "power_mesh_Opacity.png",
+   "ColorMask": "power_mesh_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -708,7 +845,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -720,7 +858,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#DCC1B2",
    "cloth": 0.4
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.584078,
+   0.346704,
+   0.246201
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -740,7 +884,8 @@
    "Normal_DX": "rib_Normal_DX.png",
    "Roughness": "rib_Roughness.png",
    "Height": "rib_Height.png",
-   "AO": "rib_AO.png"
+   "AO": "rib_AO.png",
+   "ColorMask": "rib_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -748,7 +893,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -760,7 +906,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#CE9A89",
    "cloth": 0.7
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.456411,
+   0.127438,
+   0.068478
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -780,7 +932,8 @@
    "Normal_DX": "satin_Normal_DX.png",
    "Roughness": "satin_Roughness.png",
    "Height": "satin_Height.png",
-   "AO": "satin_AO.png"
+   "AO": "satin_AO.png",
+   "ColorMask": "satin_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -788,7 +941,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -800,7 +954,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#A06D7B",
    "cloth": 0.2
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.152926,
+   0.013702,
+   0.03434
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -820,7 +980,8 @@
    "Normal_DX": "sport_Normal_DX.png",
    "Roughness": "sport_Roughness.png",
    "Height": "sport_Height.png",
-   "AO": "sport_AO.png"
+   "AO": "sport_AO.png",
+   "ColorMask": "sport_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -828,7 +989,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -840,7 +1002,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#EB9F94",
    "cloth": 0.4
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.745404,
+   0.14996,
+   0.102242
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -860,7 +1028,8 @@
    "Normal_DX": "suiting_Normal_DX.png",
    "Roughness": "suiting_Roughness.png",
    "Height": "suiting_Height.png",
-   "AO": "suiting_AO.png"
+   "AO": "suiting_AO.png",
+   "ColorMask": "suiting_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -868,7 +1037,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -880,7 +1050,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#898C92",
    "cloth": 0.6
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.068478,
+   0.076185,
+   0.095307
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -900,7 +1076,8 @@
    "Normal_DX": "sweater_knit_Normal_DX.png",
    "Roughness": "sweater_knit_Roughness.png",
    "Height": "sweater_knit_Height.png",
-   "AO": "sweater_knit_AO.png"
+   "AO": "sweater_knit_AO.png",
+   "ColorMask": "sweater_knit_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -908,7 +1085,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -920,7 +1098,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#D1B9A1",
    "cloth": 0.9
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.47932,
+   0.291771,
+   0.155926
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -940,7 +1124,8 @@
    "Normal_DX": "swim_Normal_DX.png",
    "Roughness": "swim_Roughness.png",
    "Height": "swim_Height.png",
-   "AO": "swim_AO.png"
+   "AO": "swim_AO.png",
+   "ColorMask": "swim_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -948,7 +1133,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -960,7 +1146,13 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#6DB3BD",
    "cloth": 0.3
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.012983,
+   0.254152,
+   0.318547
+  ]
  },
  {
   "schema": "uecloth-fabric-texture/1",
@@ -980,7 +1172,8 @@
    "Normal_DX": "swim_lining_Normal_DX.png",
    "Roughness": "swim_lining_Roughness.png",
    "Height": "swim_lining_Height.png",
-   "AO": "swim_lining_AO.png"
+   "AO": "swim_lining_AO.png",
+   "ColorMask": "swim_lining_ColorMask.png"
   },
   "color_space": {
    "BaseColor": "sRGB",
@@ -988,7 +1181,8 @@
    "Roughness": "linear",
    "Height": "linear 16 bit",
    "AO": "linear",
-   "Opacity": "linear"
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
   },
   "height_range_mm": [
    0.0,
@@ -1000,6 +1194,12 @@
    "shading_model": "Cloth",
    "fuzz_color_srgb": "#EDE4D9",
    "cloth": 0.45
-  }
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.768151,
+   0.665387,
+   0.552011
+  ]
  }
 ]
