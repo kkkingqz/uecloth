@@ -1,0 +1,4 @@
+body,orthogonality_error,bind_round_trip_mm,root_shift_mm,nonroot_shift_max_mm,min_nonroot_length_mm,max_nonroot_length_mm,own_faces_equal,own_changed_triangle_rows,own_changed_uv_triangle_rows,shared_vertices_equal,shared_faces_equal,shared_weights_equal
+B,7.2284e-08,3.908e-13,80.26049,9.06e-05,9.447127,269.149359,False,133351,133351,True,True,True
+S,6.3968e-08,3.0198e-13,98.11751,0.0001202,9.247486,250.978622,True,0,0,True,True,True
+T,8.1981e-08,3.5527e-13,89.18399,0.0001837,10.220607,349.389785,False,128601,128601,True,True,True
