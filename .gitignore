@@ -19,3 +19,7 @@ __pycache__/
 .env.*
 !.env.example
 /Content/TRPGenerated/M_SF7.uasset
+
+# Local, continuously written model output, retained for review before versioning.
+/Docs/Reports/VisualWardrobe/V05/OpenRouter/
+/Docs/Reports/VisualWardrobe/V07/OpenRouter/
