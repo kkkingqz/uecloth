@@ -1,0 +1,4 @@
+body,frames,angle_deg,hand_knee_gap_mm,joint_mm,gravity_stand_replay_mm,zero_stand_replay_mm
+B,531,91.730652,-0.000715,3.553e-13,0.0,0.0
+S,531,90.462341,-3e-05,3.553e-13,0.0,0.0
+T,531,93.861389,0.001401,3.553e-13,0.0,0.0
