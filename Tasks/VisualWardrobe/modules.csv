@@ -15,6 +15,7 @@ MovingContact,V03 V04 V08,Experiments/VisualWardrobe/MovingContact/run.sh,Docs/R
 ContactMotion,V03 V08,Experiments/VisualWardrobe/ContactMotion/run.sh,Docs/Reports/VisualWardrobe/V03/V03_5/README.md
 Deformation,V02 V03 V08 V10,Experiments/BakedWardrobe/SideFX/RepeatedMotion/joints.py,Docs/Reports/BakedWardrobe/SF7_Preset_347/README.md
 Garment,V04 V05 V08 V10,Experiments/BakedWardrobe/SideFX/PatternShowcase/patterns.py,Docs/Reports/BakedWardrobe/SF7_PatternShowcase/README.md
+PatternResource,V04 V05 V08,Experiments/VisualWardrobe/PatternResource/run.sh,Docs/Reports/VisualWardrobe/V04/V04_1/README.md
 Fit,V04 V05 V08 V09,Experiments/BakedWardrobe/UEPlayback/Matrix/place_matrix.py,Docs/Reports/BakedWardrobe/UE1_3/README.md
 Equipment,V05 V09 V12,Source/TRP/Private/FittingRoom/SurfacePlayback.cpp,Experiments/BakedWardrobe/UEPlayback/Matrix/README.md
 Animation,V01 V02 V06 V08,Experiments/BakedWardrobe/motions.py,Docs/Reports/BakedWardrobe/P1_6/README.md
