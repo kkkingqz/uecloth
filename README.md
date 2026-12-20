@@ -2,6 +2,10 @@
 
 Исследование посадки одежды стандартных размеров на разных фигурах в Unreal Engine 5.9. В проекте проверяем Chaos Cloth, сжатие и перераспределение мягких тканей, движение персонажа и визуальную настройку одежды.
 
+**Действующий план 3.0 · [Visual Character & Garment System](Tasks/VisualWardrobe/README.md)** · [Старт сессии](Tasks/VisualWardrobe/Handoff.md) · [Состояние этапов](Tasks/VisualWardrobe/stages.csv) · [Контроль V00](Docs/Reports/VisualWardrobe/V00/README.md)
+
+Предыдущий план 2.1 в архиве. UE1.4.1 — контроль внешнего вида, дефектов и стоимости кадра. Ниже сохранены материалы предыдущих исследований.
+
 **[UE1.4.1 · Интерактивная примерочная Linux и производительность](Docs/Reports/BakedWardrobe/UE1_4/README.md)** · [Управление](Experiments/BakedWardrobe/UEPlayback/Studio/controls.txt) · [Повторение](Experiments/BakedWardrobe/UEPlayback/Studio/README.md)
 
 **[UE1.3 · Anny B, S и T, пять вещей и 13 движений](Docs/Reports/BakedWardrobe/UE1_3/README.md)** · [Запуск общей примерочной](Experiments/BakedWardrobe/UEPlayback/Matrix/README.md)
@@ -12,9 +16,9 @@
 
 **[UE1.0 · Anny S и W49 в UE](Docs/Reports/BakedWardrobe/UE1_0/README.md)** · [Запуск](Experiments/BakedWardrobe/UEPlayback/README.md)
 
-**[UE1 · План демосцены Houdini + Chaos Cloth](Tasks/UE1.md)** · [Три тела и пять изделий](Tasks/UE1.csv)
+**[UE1 · Архив демосцены Houdini + Chaos Cloth](Tasks/UE1.md)** · [Три тела и пять изделий](Tasks/UE1.csv)
 
-**[Общий отчёт · 19 декабря](Docs/Reports/BakedWardrobe/ProjectReview-2026-12-19.md)** · [План 2.1 и следующие проверки](Tasks/BakedWardrobe.md#следующие-проверки)
+**[Общий отчёт · 19 декабря](Docs/Reports/BakedWardrobe/ProjectReview-2026-12-19.md)** · [Архив плана 2.1](Tasks/BakedWardrobe.md)
 
 **[P1.6 · Перенос траекторий в UE](Docs/Reports/BakedWardrobe/P1_6/README.md)** · [Сравнение расчётов](Docs/Reports/BakedWardrobe/P1_6/comparison.csv) · [Повторение SF7 на пяти выкройках](Experiments/BakedWardrobe/SideFX/PatternShowcase/README.md)
 

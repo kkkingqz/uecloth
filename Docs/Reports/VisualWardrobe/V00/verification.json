@@ -1,0 +1,16 @@
+{
+  "sha256": "all",
+  "frame_arrays": true,
+  "files": 334,
+  "bytes": 101971826219,
+  "room_files": 91,
+  "pairs": 15,
+  "hybrid_pairs": 12,
+  "blocks": 45,
+  "clips": 195,
+  "frames": 33705,
+  "hybrid_clips": 156,
+  "hybrid_frames": 26964,
+  "runs": 507,
+  "gpu_ticks": 87633
+}

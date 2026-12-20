@@ -1,0 +1,14 @@
+id,subject,requires,status,report
+V00,Архив и контрольные данные,,recorded,Docs/Reports/VisualWardrobe/V00/README.md
+V01,Параметрическое тело,V00,planned,
+V02,Динамика мягких тканей,V01,planned,
+V03,Сдавливание и перенос объёма,V01,planned,
+V04,Стандартные размеры и посадка,V01,planned,
+V05,Регулируемый пояс,V00,planned,
+V06,Анимация и история движения,V01,planned,
+V07,Свободная ткань и стоимость кадра,V00,planned,
+V08,Облегающая одежда в движении,V02 V03 V04 V06,planned,
+V09,Связь с Chaos и комплекты,V05 V07 V08,planned,
+V10,ML Deformer по нерешённым дефектам,V09,optional,
+V11,Проверка на новых ресурсах,V09 V10,planned,
+V12,Итоговая демосцена,V11,planned,
