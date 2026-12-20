@@ -11,7 +11,10 @@
   "tile_uv_scale": {
    "sport": 28.0279
   },
-  "parts_grain_rotated": []
+  "parts_grain_rotated": [],
+  "cloth": {
+   "sport": 0.4
+  }
  },
  {
   "code": "W21",
@@ -25,7 +28,10 @@
   "tile_uv_scale": {
    "rib": 20.1777
   },
-  "parts_grain_rotated": []
+  "parts_grain_rotated": [],
+  "cloth": {
+   "rib": 0.7
+  }
  },
  {
   "code": "W30",
@@ -39,7 +45,10 @@
   "tile_uv_scale": {
    "linen": 35.7326
   },
-  "parts_grain_rotated": []
+  "parts_grain_rotated": [],
+  "cloth": {
+   "linen": 0.4
+  }
  },
  {
   "code": "W44",
@@ -53,7 +62,10 @@
   "tile_uv_scale": {
    "rib": 17.8162
   },
-  "parts_grain_rotated": []
+  "parts_grain_rotated": [],
+  "cloth": {
+   "rib": 0.7
+  }
  },
  {
   "code": "W49",
@@ -69,6 +81,9 @@
   },
   "parts_grain_rotated": [
    "waistband"
-  ]
+  ],
+  "cloth": {
+   "denim": 0.5
+  }
  }
 ]

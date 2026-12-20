@@ -22,31 +22,31 @@ from PIL import Image
 # color — единственный цвет ткани (sRGB). repeat — физический размер тайла, мм.
 # rough — средняя шероховатость. hmm — высота рельефа в мм на единицу поля.
 MATERIALS = {
-    "challis":       dict(color="#C98B86", repeat=25, rough=0.60, kind="weave", weave="plain", warp=30, weft=27, hmm=0.05, warp_w=0.9, weft_w=0.9, slub=0.10, thick=0.06, crimp=0.45, fiber=0.10, ak=0.10),
-    "chiffon":       dict(color="#D8C5E2", repeat=20, rough=0.58, kind="chiffon", warp=42, weft=38, hmm=0.035, ak=0.08),
-    "cotton_modal":  dict(color="#EDE3D3", repeat=25, rough=0.70, kind="knit", wales=18, courses=24, hmm=0.08, fuzz=0.12, ak=0.10),
-    "denim":         dict(color="#2C4673", repeat=50, rough=0.82, kind="weave", weave="twill31", warp=26, weft=18, hmm=0.16, warp_w=1.02, weft_w=1.0, weft_r=0.65, slub=0.22, thick=0.10, crimp=0.42, fiber=0.18, ak=0.20, tone=0.08),
-    "denim_stretch": dict(color="#4C6C9A", repeat=50, rough=0.78, kind="weave", weave="twill31", warp=30, weft=22, hmm=0.13, warp_w=1.02, weft_w=0.98, weft_r=0.7, slub=0.18, thick=0.08, crimp=0.4, fiber=0.15, ak=0.18, tone=0.06),
-    "elastic":       dict(color="#1F1F24", repeat=25, rough=0.72, kind="elastic", ridge_mm=1.4, hmm=0.20, ak=0.14),
-    "faux_leather":  dict(color="#3D2A23", repeat=50, rough=0.42, kind="leather", hmm=0.06, ak=0.10),
-    "fleece":        dict(color="#A6A8AC", repeat=50, rough=0.93, kind="knit", wales=11, courses=15, hmm=0.20, fuzz=0.45, heather=0.10, ak=0.14),
-    "foam":          dict(color="#D9B9A1", repeat=25, rough=0.66, kind="knit", wales=30, courses=40, hmm=0.03, fuzz=0.05, soft=0.6, ak=0.05),
-    "french_terry":  dict(color="#9AAE93", repeat=50, rough=0.85, kind="knit", wales=13, courses=17, hmm=0.14, fuzz=0.22, heather=0.04, ak=0.14),
-    "jersey_ce":     dict(color="#EEEBE5", repeat=25, rough=0.72, kind="knit", wales=15, courses=20, hmm=0.10, fuzz=0.15, ak=0.10),
-    "jersey_cotton": dict(color="#C99F47", repeat=25, rough=0.80, kind="knit", wales=14, courses=18, hmm=0.11, fuzz=0.20, ak=0.14),
-    "jersey_viscose":dict(color="#2E6A59", repeat=25, rough=0.55, kind="knit", wales=16, courses=21, hmm=0.08, fuzz=0.06, ak=0.12, hblur=1.1),
-    "lace":          dict(color="#16151A", repeat=100, rough=0.60, kind="lace", hmm=0.20, ak=0.12),
-    "linen":         dict(color="#CDBEA3", repeat=50, rough=0.86, kind="weave", weave="plain", warp=16, weft=15, hmm=0.13, warp_w=0.92, weft_w=0.92, slub=0.35, thick=0.08, crimp=0.5, fiber=0.22, ak=0.16, tone=0.05),
-    "microfiber":    dict(color="#E1C8AE", repeat=20, rough=0.45, kind="tricot", wales=30, courses=40, hmm=0.04, ak=0.06, hblur=1.1),
-    "poplin":        dict(color="#BDD2E6", repeat=25, rough=0.66, kind="weave", weave="plain", warp=50, weft=26, hmm=0.05, warp_w=0.96, weft_w=0.95, weft_r=1.25, slub=0.06, thick=0.05, crimp=0.4, fiber=0.08, ak=0.10),
-    "power_mesh":    dict(color="#C99F88", repeat=25, rough=0.55, kind="mesh", pitch_mm=1.25, hole=0.62, hmm=0.10, ak=0.08),
-    "rib":           dict(color="#B4644A", repeat=50, rough=0.78, kind="knit", wales=15, courses=19, rib=[0, 1], hmm=0.18, fuzz=0.15, ak=0.18),
-    "satin":         dict(color="#6D1F34", repeat=20, rough=0.24, kind="weave", weave="satin5", warp=100, weft=40, hmm=0.022, warp_w=1.12, weft_w=1.05, slub=0.02, thick=0.02, crimp=0.2, fiber=0.03, ak=0.05, hblur=2.0),
-    "sport":         dict(color="#E06C5A", repeat=25, rough=0.50, kind="knit", wales=22, courses=28, hmm=0.06, fuzz=0.04, interlock=True, ak=0.10, hblur=1.1),
-    "suiting":       dict(color="#4A4E57", repeat=25, rough=0.74, kind="weave", weave="twill22", warp=40, weft=34, hmm=0.06, warp_w=0.95, weft_w=0.93, slub=0.06, thick=0.06, crimp=0.45, fiber=0.12, ak=0.10, heather=0.05),
-    "sweater_knit":  dict(color="#B8936E", repeat=100, rough=0.92, kind="knit", wales=3.0, courses=4.0, hmm=0.70, fuzz=0.35, heather=0.06, ak=0.20, plies=True),
-    "swim":          dict(color="#1E8A99", repeat=20, rough=0.36, kind="tricot", wales=28, courses=36, hmm=0.04, ak=0.06, hblur=1.1),
-    "swim_lining":   dict(color="#E3D5C4", repeat=20, rough=0.62, kind="tricot", wales=30, courses=40, hmm=0.03, ak=0.05, hblur=1.1),
+    "challis":       dict(color="#C98B86", repeat=25, rough=0.60, kind="weave", weave="plain", warp=30, weft=27, hmm=0.05, warp_w=0.9, weft_w=0.9, slub=0.10, thick=0.06, crimp=0.45, fiber=0.10, ak=0.10, hair=(60, 1.2, 0.05), sheen=0.5),
+    "chiffon":       dict(color="#D8C5E2", repeat=20, rough=0.58, kind="chiffon", warp=42, weft=38, hmm=0.035, ak=0.08, hair=(20, 1.0, 0.03), sheen=0.4),
+    "cotton_modal":  dict(color="#EDE3D3", repeat=25, rough=0.70, kind="knit", wales=18, courses=24, hmm=0.08, fuzz=0.12, ak=0.10, hair=(150, 1.2, 0.08), sheen=0.6),
+    "denim":         dict(color="#2C4673", repeat=50, rough=0.82, kind="weave", weave="twill31", warp=26, weft=18, hmm=0.16, warp_w=1.02, weft_w=1.0, weft_r=0.7, slub=0.16, thick=0.04, crimp=0.6, wave=0.05, fiber=0.18, ak=0.20, tone=0.045, hair=(250, 1.8, 0.10), streak=0.04, sheen=0.5),
+    "denim_stretch": dict(color="#4C6C9A", repeat=50, rough=0.78, kind="weave", weave="twill31", warp=30, weft=22, hmm=0.13, warp_w=1.02, weft_w=0.98, weft_r=0.72, slub=0.14, thick=0.04, crimp=0.55, wave=0.05, fiber=0.15, ak=0.18, tone=0.06, hair=(200, 1.6, 0.09), streak=0.03, sheen=0.5),
+    "elastic":       dict(color="#1F1F24", repeat=25, rough=0.72, kind="elastic", ridge_mm=1.4, hmm=0.20, ak=0.14, hair=(40, 1.0, 0.04), sheen=0.5),
+    "faux_leather":  dict(color="#3D2A23", repeat=50, rough=0.42, kind="leather", hmm=0.06, ak=0.10, sheen=0.0),
+    "fleece":        dict(color="#A6A8AC", repeat=50, rough=0.93, kind="knit", wales=11, courses=15, hmm=0.20, fuzz=0.45, heather=0.10, ak=0.14, hair=(900, 2.5, 0.20), sheen=1.0),
+    "foam":          dict(color="#D9B9A1", repeat=25, rough=0.66, kind="knit", wales=30, courses=40, hmm=0.03, fuzz=0.05, soft=0.6, ak=0.05, hair=(40, 0.8, 0.03), sheen=0.5),
+    "french_terry":  dict(color="#9AAE93", repeat=50, rough=0.85, kind="knit", wales=13, courses=17, hmm=0.14, fuzz=0.22, heather=0.04, ak=0.14, hair=(400, 2.0, 0.14), sheen=0.8),
+    "jersey_ce":     dict(color="#EEEBE5", repeat=25, rough=0.72, kind="knit", wales=15, courses=20, hmm=0.10, fuzz=0.15, ak=0.10, hair=(200, 1.4, 0.09), sheen=0.6),
+    "jersey_cotton": dict(color="#C99F47", repeat=25, rough=0.80, kind="knit", wales=14, courses=18, hmm=0.11, fuzz=0.20, ak=0.14, hair=(300, 1.5, 0.11), sheen=0.7),
+    "jersey_viscose":dict(color="#2E6A59", repeat=25, rough=0.55, kind="knit", wales=16, courses=21, hmm=0.08, fuzz=0.06, ak=0.12, hblur=1.1, hair=(60, 1.0, 0.04), sheen=0.45),
+    "lace":          dict(color="#16151A", repeat=100, rough=0.60, kind="lace", hmm=0.20, ak=0.12, hair=(20, 0.8, 0.03), sheen=0.4),
+    "linen":         dict(color="#CDBEA3", repeat=50, rough=0.86, kind="weave", weave="plain", warp=16, weft=15, hmm=0.13, warp_w=0.92, weft_w=0.92, slub=0.35, thick=0.08, crimp=0.5, fiber=0.22, ak=0.16, tone=0.05, hair=(250, 2.5, 0.12), streak=0.05, sheen=0.4),
+    "microfiber":    dict(color="#E1C8AE", repeat=20, rough=0.45, kind="tricot", wales=30, courses=40, hmm=0.04, ak=0.06, hblur=1.1, sheen=0.35),
+    "poplin":        dict(color="#BDD2E6", repeat=25, rough=0.66, kind="weave", weave="plain", warp=50, weft=26, hmm=0.05, warp_w=0.96, weft_w=0.95, weft_r=1.25, slub=0.06, thick=0.05, crimp=0.4, fiber=0.08, ak=0.10, hair=(120, 1.2, 0.06), sheen=0.4),
+    "power_mesh":    dict(color="#C99F88", repeat=25, rough=0.55, kind="mesh", pitch_mm=1.25, hole=0.62, hmm=0.10, ak=0.08, sheen=0.4),
+    "rib":           dict(color="#B4644A", repeat=50, rough=0.78, kind="knit", wales=15, courses=19, rib=[0, 1], hmm=0.18, fuzz=0.15, ak=0.18, hair=(280, 1.5, 0.10), sheen=0.7),
+    "satin":         dict(color="#6D1F34", repeat=20, rough=0.24, kind="weave", weave="satin5", warp=100, weft=40, hmm=0.022, warp_w=1.12, weft_w=1.05, slub=0.02, thick=0.02, crimp=0.2, fiber=0.03, ak=0.05, hblur=2.0, sheen=0.2),
+    "sport":         dict(color="#E06C5A", repeat=25, rough=0.50, kind="knit", wales=22, courses=28, hmm=0.06, fuzz=0.04, interlock=True, ak=0.10, hblur=1.1, hair=(30, 0.8, 0.03), sheen=0.4),
+    "suiting":       dict(color="#4A4E57", repeat=25, rough=0.74, kind="weave", weave="twill22", warp=40, weft=34, hmm=0.06, warp_w=0.95, weft_w=0.93, slub=0.06, thick=0.06, crimp=0.45, fiber=0.12, ak=0.10, heather=0.05, hair=(200, 1.5, 0.08), sheen=0.6),
+    "sweater_knit":  dict(color="#B8936E", repeat=100, rough=0.92, kind="knit", wales=3.0, courses=4.0, hmm=0.70, fuzz=0.35, heather=0.06, ak=0.20, plies=True, hair=(300, 6.0, 0.22), sheen=0.9),
+    "swim":          dict(color="#1E8A99", repeat=20, rough=0.36, kind="tricot", wales=28, courses=36, hmm=0.04, ak=0.06, hblur=1.1, sheen=0.3),
+    "swim_lining":   dict(color="#E3D5C4", repeat=20, rough=0.62, kind="tricot", wales=30, courses=40, hmm=0.03, ak=0.05, hblur=1.1, sheen=0.45),
 }
 
 NAMES_RU = {}  # заполняется из fabrics.json при наличии
@@ -129,8 +129,10 @@ def weave(rng, m):
     p, q = M.shape
     nwarp = count(R, m["warp"], p)
     nweft = count(R, m["weft"], q)
-    u = X * nwarp / N
-    v = Y * nweft / N
+    # нити не идеально прямые: медленные отклонения основы и утка
+    wav = m.get("wave", 0.10)
+    u = X * nwarp / N + wav * fnoise(rng, N / nwarp * 6, N / nweft * 25)
+    v = Y * nweft / N + wav * fnoise(rng, N / nwarp * 25, N / nweft * 6)
     iu = np.floor(u).astype(np.int64)
     jv = np.floor(v).astype(np.int64)
     fu = u - iu
@@ -174,18 +176,23 @@ def weave(rng, m):
     h = np.maximum(hw, hf)
     cover = (dw < 1) | (df < 1)
     # волокна и крутка вдоль нити
+    # пряжа: волокна лежат по спирали под углом крутки, местами рвутся
     fib = m.get("fiber", 0.12)
+    tg = math.tan(math.radians(m.get("twist", 28)))
+    nf = m.get("fibers", 6)
     fw = fnoise(rng, 0.7, pitch_w * 1.2)
     ff = fnoise(rng, pitch_f * 1.2, 0.7)
-    twist_w = np.sin(2 * np.pi * (fu * 1.0 + v * 2.2))
-    twist_f = np.sin(2 * np.pi * (fv * 1.0 + u * 2.2))
-    det = np.where(top_w, fw + 0.5 * twist_w, ff + 0.5 * twist_f)
+    hel_w = np.sin(2 * np.pi * (nf * fu + (Y / pitch_w) * nf * tg)) * (0.65 + 0.35 * fnoise(rng, pitch_w * 0.3, pitch_w * 2.5))
+    hel_f = np.sin(2 * np.pi * (nf * fv + (X / pitch_f) * nf * tg)) * (0.65 + 0.35 * fnoise(rng, pitch_f * 2.5, pitch_f * 0.3))
+    prof = np.where(top_w, np.sqrt(np.clip(1 - dw * dw, 0, 1)), np.sqrt(np.clip(1 - df * df, 0, 1)))
+    det = np.where(top_w, 0.8 * hel_w + 0.5 * fw, 0.8 * hel_f + 0.5 * ff) * (0.4 + 0.6 * prof)
     h = h + fib * det * cover
     # тон отдельных нитей — без смены цвета, только светлота
     tone = m.get("tone", 0.03)
     tone_w = (tone * rng.standard_normal(nwarp)).astype(np.float32)[iu % nwarp]
     tone_f = (tone * rng.standard_normal(nweft)).astype(np.float32)[jv % nweft]
-    alb = np.where(top_w, tone_w, tone_f) + 0.04 * det
+    streak = m.get("streak", 0.0) * fnoise(rng, pitch_w * 0.5, N / 3)  # неровный прокрас пряжи вдоль основы
+    alb = np.where(top_w, tone_w + streak, tone_f) + 0.05 * det
     return dict(h=h, cover=cover.astype(np.float32), alb=alb)
 
 
@@ -200,14 +207,21 @@ def chiffon(rng, m):
 
 
 # ---------------------------------------------------------------- трикотаж
-def ellipse_bump(px, py, cx, cy, ang, L, W):
+def ellipse_bump(px, py, cx, cy, ang, L, W, twist=0.0, dip=0.0):
     ca, sa = math.cos(ang), math.sin(ang)
     dx = px - cx
     dy = py - cy
     a = dx * ca + dy * sa
     b = -dx * sa + dy * ca
     q = (a / L) ** 2 + (b / W) ** 2
-    return np.sqrt(np.clip(1 - q, 0, 1)), q < 1
+    bump = np.sqrt(np.clip(1 - q, 0, 1))
+    if dip:
+        # концы ноги уходят под соседние петли, середина лежит сверху
+        bump = bump * (1 - dip * smoothstep(0.3, 1.0, np.abs(a) / L))
+    if twist:
+        # две пряди, скрученные по спирали: ложбинка вдоль ноги петли
+        bump = bump * (0.82 + 0.18 * np.sin(2 * np.pi * (b / W + twist * a / L)))
+    return bump, q < 1
 
 
 def knit(rng, m):
@@ -225,7 +239,15 @@ def knit(rng, m):
     jv = np.floor(v).astype(np.int64)
     thick = (1 + 0.07 * rng.standard_normal(nw)).astype(np.float32)
     barre = (1 + 0.03 * rng.standard_normal(nc)).astype(np.float32)
+    # петли неровные: сдвиг, размер и наклон каждой петли свои
+    jit = m.get("jitter", 0.07)
+    jx = (jit * rng.standard_normal((nc, nw))).astype(np.float32)
+    jy = (jit * rng.standard_normal((nc, nw))).astype(np.float32)
+    js = (1 + 0.6 * jit * rng.standard_normal((nc, nw))).astype(np.float32)
+    ply = m.get("ply", 2.2)
     h = np.full((N, N), -1.0, np.float32)
+    soft = np.zeros((N, N), np.float32)  # мягкое объединение петель: без резких ступенек
+    ksoft = m.get("ksoft", 7.0)
     leg = np.zeros((N, N), np.float32)
     ang = math.radians(m.get("angle", 24))
     for dj in (-1, 0, 1):
@@ -235,30 +257,35 @@ def knit(rng, m):
             px = X - ci * cw
             py = Y - cj * ch
             kind = np.zeros_like(px, dtype=np.int64) if not pattern else np.array(pattern)[ci % len(pattern)]
-            t = thick[ci % nw] * barre[cj % nc]
-            L = 0.64 * ch
-            W = 0.25 * cw
+            sti = (cj % nc, ci % nw)
+            t = thick[ci % nw] * barre[cj % nc] * js[sti]
+            ox = jx[sti] * cw
+            oy = jy[sti] * ch
+            L = 0.86 * ch * js[sti]
+            W = 0.23 * cw * js[sti]
             # левая нога: верх наружу (меньший y — выше)
-            bl, il = ellipse_bump(px, py, 0.30 * cw, 0.52 * ch, math.pi / 2 - ang, L, W)
-            br, ir = ellipse_bump(px, py, 0.70 * cw, 0.52 * ch, math.pi / 2 + ang, L, W)
+            bl, il = ellipse_bump(px - ox, py - oy, 0.30 * cw, 0.52 * ch, math.pi / 2 - ang, L, W, ply, 0.6)
+            br, ir = ellipse_bump(px - ox, py - oy, 0.70 * cw, 0.52 * ch, math.pi / 2 + ang, L, W, ply, 0.6)
             knit_h = np.maximum(bl, br) * t
             if pattern:
                 # изнаночная петля: горизонтальный бугорок, утоплен
                 bp, ip = ellipse_bump(px, py, 0.5 * cw, 0.5 * ch, 0.0, 0.62 * cw, 0.36 * ch)
                 purl_h = bp * t * 0.8 - 0.9
-                hh = np.where(kind == 1, np.where(ip, purl_h, -1.0), np.where(il | ir, knit_h, -1.0))
+                hh = np.where(kind == 1, np.where(ip, purl_h, -1.0), np.where(il | ir, knit_h - 0.35, -1.0))
             else:
-                hh = np.where(il | ir, knit_h, -1.0)
+                hh = np.where(il | ir, knit_h - 0.35, -1.0)
             upd = hh > h
             leg = np.where(upd, np.where(bl >= br, 1.0, -1.0), leg)
             h = np.maximum(h, hh)
+            soft += np.exp(ksoft * (hh + 1.0))
+    h = np.log(soft) / ksoft - 1.0 - math.log(9) / ksoft
     if m.get("interlock"):
         # интерлок: плотнее, столбики почти сливаются
         h = 0.6 * h + 0.4 * blur(h, cw * 0.35)
     fuzz = m.get("fuzz", 0.1)
     # волокна вдоль ноги петли
     fib = fnoise(rng, 0.8, 3.0)
-    h = h + 0.25 * fib * (h > -0.9) + fuzz * fbm(rng, 2.0, 3)
+    h = h + 0.25 * fib * (h > -0.9) + 0.4 * fuzz * fbm(rng, 2.5, 3)
     if m.get("plies"):
         # видимые пряди в толстой пряже
         s = np.sin(2 * np.pi * (u * 5 + v * 1.5 * leg))
@@ -286,6 +313,30 @@ def elastic(rng, m):
     k = knit(rng, dict(m, wales=n * 10.0 / R * 2, courses=n * 10.0 / R * 2.6, fuzz=0.05))
     h = 1.2 * ridge + 0.35 * k["h"]
     return dict(h=h, alb=k["alb"] * 0.5)
+
+
+# ---------------------------------------------------------------- ворс
+def hair_layer(rng, repeat_mm, per_cm2, len_mm, curl=0.5):
+    """Отдельные торчащие волокна: короткие изогнутые штрихи, бесшовно по тайлу."""
+    from PIL import ImageDraw
+    n = int(min(per_cm2 * (repeat_mm / 10.0) ** 2, 90000))
+    ppm = N / repeat_mm
+    img = Image.new("L", (3 * N, 3 * N), 0)
+    dr = ImageDraw.Draw(img)
+    seg = 6
+    for _ in range(n):
+        x, y = N + rng.random() * N, N + rng.random() * N
+        a = rng.random() * 2 * np.pi
+        L = len_mm * ppm * (0.4 + 0.9 * rng.random()) / seg
+        pts = [(x, y)]
+        for _k in range(seg):
+            a += rng.normal(0, curl)
+            x += L * math.cos(a)
+            y += L * math.sin(a)
+            pts.append((x, y))
+        dr.line(pts, fill=int(110 + 145 * rng.random()), width=1)
+    a = np.asarray(img, np.float32).reshape(3, N, 3, N).max(axis=(0, 2)) / 255.0
+    return blur(a, 0.5)
 
 
 # ---------------------------------------------------------------- экокожа
@@ -373,63 +424,111 @@ def mesh(rng, m):
 
 
 def lace(rng, m):
-    """Эластичное кружево: тюль-сетка и рельефные розетки с обводным шнуром."""
+    """Эластичное кружево в духе шантильи: тонкий тюль, цветы и листья
+    плотной «полотняной» вязкой с ажурной серединой, обводка рельефным шнуром."""
     R = m["repeat"]
     ppm = N / R
-    dx, dy, ax = hex_lattice(1.3 * ppm)
+    dx, dy, ax = hex_lattice(1.0 * ppm)
     hn = hexnorm(dx, dy) / (ax / 2)
-    net = smoothstep(0.80, 0.90, hn)  # нити тюля по краям шестиугольников
-    h = -1.0 + 0.9 * net
-    op = net * 0.95
-    motif = np.zeros((N, N), np.float32)
-    cord = np.zeros((N, N), np.float32)
-    holes = np.zeros((N, N), np.float32)
-
+    net = smoothstep(0.89, 0.95, hn)  # тонкие нити тюля по краям шестиугольников
     def wrap(a):
         return (a + N / 2) % N - N / 2
 
-    # крупные розетки в шахматном порядке 2 × 3 на тайл
-    centers = []
-    for r in range(3):
-        for c in range(2):
-            centers.append(((c + 0.5 * (r % 2) + 0.25) * N / 2, (r + 0.5) * N / 3, 1.0))
-    # мелкие цветки между ними
-    for r in range(3):
-        for c in range(2):
-            centers.append(((c + 0.5 * ((r + 1) % 2) + 0.25) * N / 2, (r + 1.0) * N / 3, 0.42))
-    for k, (cx, cy, sc) in enumerate(centers):
+    dense = np.zeros((N, N), np.float32)   # плотная вязка
+    half = np.zeros((N, N), np.float32)    # полуплотная (ажур)
+    cord = np.zeros((N, N), np.float32)    # шнур обводки
+    knots = np.zeros((N, N), np.float32)   # узелки в серединах
+
+    def petal(ddx, ddy, ang, dist, A, B, kind="petal"):
+        ca, sa = math.cos(ang), math.sin(ang)
+        a = (ddx * ca + ddy * sa) / ppm - dist
+        b = (-ddx * sa + ddy * ca) / ppm
+        if kind == "leaf":
+            wdt = B * np.sqrt(np.clip(1 - (a / A) ** 2, 0, 1)) + 1e-3
+        else:  # лепесток: шире к краю, острый у центра
+            wdt = B * np.sqrt(np.clip(1 - (a / A) ** 2, 0, 1)) * (0.45 + 0.55 * smoothstep(-A, 0.3 * A, a)) + 1e-3
+        inside_a = np.abs(a) < A
+        e = np.abs(b) / wdt
+        ins = inside_a & (e < 1)
+        edge = np.clip(1 - np.abs(e - 1) * wdt / 0.32, 0, 1) * (np.abs(a) < A * 1.02)
+        return ins, edge, a, b, wdt
+
+    # два цветка на тайл и стебель-волна между ними
+    flowers = [(0.27 * N, 0.30 * N, 15.0, 0.0), (0.77 * N, 0.80 * N, 12.5, 0.6)]
+    for cx, cy, Rm, rot in flowers:
         ddx = wrap(X - cx)
         ddy = wrap(Y - cy)
+        k = 5
+        for i in range(k):
+            ang = rot + 2 * np.pi * i / k
+            ins, edge, a, b, wdt = petal(ddx, ddy, ang, Rm * 0.55, Rm * 0.48, Rm * 0.58)
+            # внешняя часть лепестка плотная, ближе к центру ажур
+            inner = (a < -0.05 * Rm)
+            dense = np.maximum(dense, (ins & ~inner).astype(np.float32))
+            half = np.maximum(half, (ins & inner).astype(np.float32))
+            cord = np.maximum(cord, edge)
+            # прожилка лепестка
+            vein = np.clip(1 - np.abs(b) / 0.16, 0, 1) * ins * (a > -0.3 * Rm)
+            cord = np.maximum(cord, 0.55 * vein)
         rho = np.hypot(ddx, ddy) / ppm
-        th = np.arctan2(ddy, ddx) + 0.4 * k
-        Rm = 13.0 * sc
-        petals = 6 if sc > 0.5 else 5
-        rb = Rm * (0.74 + 0.26 * np.abs(np.cos(petals / 2 * th)) ** 0.7)
-        inside = rho < rb
-        motif = np.maximum(motif, inside.astype(np.float32))
-        cord = np.maximum(cord, np.clip(1 - np.abs(rho - rb) / 0.55, 0, 1))
-        # внутреннее кольцо со шнуром и центром
-        ring = Rm * 0.42
-        cord = np.maximum(cord, np.clip(1 - np.abs(rho - ring) / 0.45, 0, 1))
-        cord = np.maximum(cord, np.clip(1 - rho / (Rm * 0.12), 0, 1) * 1.2)
-        # прожилки лепестков
-        vein = np.clip(1 - np.abs(np.sin(petals / 2 * th + np.pi / 2)) * rho / 0.35, 0, 1) * ((rho > ring) & inside)
-        cord = np.maximum(cord, 0.7 * vein)
-        # ажурные просветы между кольцом и центром
-        eyes = (rho > Rm * 0.2) & (rho < Rm * 0.34)
-        eyes &= np.abs(np.sin(petals / 2 * (th + 0.3))) > 0.55
-        holes = np.maximum(holes, eyes.astype(np.float32))
-    motif = blur(motif, 1.2)
-    fill = fnoise(rng, 1.0) * 0.12 + 0.15 * np.sin(2 * np.pi * (X + Y) / (0.35 * ppm))  # плотный «полотняный» настил
-    h = np.where(motif > 0.5, 0.15 + fill, h)
-    op = np.maximum(op, smoothstep(0.35, 0.65, motif) * 0.98)
-    h = np.maximum(h, 0.2 + 0.9 * cord)
-    op = np.maximum(op, smoothstep(0.1, 0.4, cord))
-    hb = blur(holes, 1.0)
-    op = op * (1 - smoothstep(0.4, 0.7, hb) * (cord < 0.2))
-    h = np.where((hb > 0.5) & (cord < 0.2), -1.0 + 0.9 * net, h)
-    h = h + 0.10 * fnoise(rng, 0.9, 2.5)
-    return dict(h=h, alb=0.03 * fnoise(rng, 1.0), opacity=np.clip(op, 0, 1))
+        core = rho < Rm * 0.2
+        dense = np.where(core, 0.0, dense)
+        half = np.where(core, 0.0, half)
+        # узелки в середине цветка
+        th = np.arctan2(ddy, ddx)
+        for rr, nn in ((Rm * 0.07, 1), (Rm * 0.14, 7)):
+            for j in range(nn):
+                kx = rr * math.cos(2 * np.pi * j / nn) if nn > 1 else 0
+                ky = rr * math.sin(2 * np.pi * j / nn) if nn > 1 else 0
+                d = np.hypot(ddx / ppm - kx, ddy / ppm - ky)
+                knots = np.maximum(knots, np.sqrt(np.clip(1 - (d / 0.55) ** 2, 0, 1)))
+        cord = np.maximum(cord, np.clip(1 - np.abs(rho - Rm * 0.2) / 0.3, 0, 1))
+    # стебель: волна поперёк тайла (целое число периодов — бесшовно)
+    for y0, ph in ((0.55 * N, 0.0), (0.05 * N, np.pi)):
+        amp = 0.09 * N
+        f = y0 + amp * np.sin(2 * np.pi * X / N + ph)
+        fp = amp * 2 * np.pi / N * np.cos(2 * np.pi * X / N + ph)
+        dist = np.abs(wrap(Y - f)) / np.sqrt(1 + fp * fp) / ppm
+        cord = np.maximum(cord, np.clip(1 - dist / 0.45, 0, 1))
+        # листья вдоль стебля, поочерёдно
+        for i in range(6):
+            xs = (i + 0.5) / 6 * N
+            ys = y0 + amp * math.sin(2 * np.pi * xs / N + ph)
+            slope = math.atan(amp * 2 * np.pi / N * math.cos(2 * np.pi * xs / N + ph))
+            side = 1 if i % 2 else -1
+            ang = slope + side * 0.9
+            ddx = wrap(X - xs)
+            ddy = wrap(Y - ys)
+            ins, edge, a, b, wdt = petal(ddx, ddy, ang, 5.2, 4.6, 2.0, "leaf")
+            dense = np.maximum(dense, ins.astype(np.float32))
+            cord = np.maximum(cord, edge)
+            cord = np.maximum(cord, 0.5 * np.clip(1 - np.abs(b) / 0.12, 0, 1) * ins)
+    # пико: точки-горошины по тюлю
+    pk = rng.random((40, 2)) * N
+    for px_, py_ in pk:
+        d = np.hypot(wrap(X - px_), wrap(Y - py_)) / ppm
+        knots = np.maximum(knots, 0.8 * np.sqrt(np.clip(1 - (d / 0.45) ** 2, 0, 1)))
+    dense = blur(dense, 0.8)
+    half = blur(half, 0.8)
+    # «полотняная» вязка: мелкая сетка перекрещенных нитей
+    cs = ppm / 2.2
+    weave_fill = 0.5 + 0.25 * (np.sin(2 * np.pi * (X + Y) / cs) + np.sin(2 * np.pi * (X - Y) / cs))
+    half_fill = smoothstep(0.55, 0.8, 0.5 + 0.5 * np.sin(2 * np.pi * (X + Y) / (cs * 1.6))) * 0.6 + smoothstep(0.55, 0.8, 0.5 + 0.5 * np.sin(2 * np.pi * (X - Y) / (cs * 1.6))) * 0.6
+    h = -1.0 + 0.8 * net
+    op = 0.95 * net
+    h = np.maximum(h, np.where(dense > 0.5, 0.05 + 0.25 * weave_fill, -9))
+    op = np.maximum(op, smoothstep(0.3, 0.7, dense) * (0.82 + 0.15 * weave_fill))
+    hh = np.clip(half_fill, 0, 1)
+    h = np.maximum(h, np.where(half > 0.5, -0.4 + 0.5 * hh, -9))
+    op = np.maximum(op, smoothstep(0.3, 0.7, half) * np.clip(0.15 + 0.85 * hh, 0, 1))
+    # шнур скрученный: спиральные полосы вдоль
+    cord_h = 0.35 + 0.75 * cord * (0.85 + 0.15 * np.sin(2 * np.pi * (X - Y) / (0.3 * ppm)))
+    h = np.where(cord > 0.05, np.maximum(h, cord_h), h)
+    op = np.maximum(op, smoothstep(0.05, 0.35, cord))
+    h = np.maximum(h, 0.3 + 0.7 * knots * (knots > 0.05) - 9 * (knots <= 0.05))
+    op = np.maximum(op, smoothstep(0.05, 0.3, knots))
+    h = h + 0.08 * fnoise(rng, 0.9, 2.5)
+    return dict(h=h, alb=0.03 * fnoise(rng, 1.0) + 0.05 * cord, opacity=np.clip(op, 0, 1))
 
 
 GEN = dict(weave=weave, chiffon=chiffon, knit=knit, tricot=tricot, elastic=elastic,
@@ -456,6 +555,12 @@ def build(fid, m, seed):
     rng = np.random.default_rng(seed)
     r = GEN[m["kind"]](rng, m)
     h = blur(r["h"].astype(np.float32), m.get("hblur", 0.6))
+    hair = None
+    if m.get("hair"):
+        dens, ln, amp = m["hair"]
+        hair = hair_layer(rng, m["repeat"], dens, ln)
+        span = float(np.percentile(h, 99.5) - np.percentile(h, 0.5))
+        h = h + amp * span * hair
     lo, hi = np.percentile(h, [0.5, 99.5])
     hn = np.clip((h - lo) / (hi - lo + 1e-8), 0, 1)
     mmpp = m["repeat"] / N
@@ -469,14 +574,31 @@ def build(fid, m, seed):
     mod = 1 + m.get("ak", 0.1) * (hn - hn.mean()) * 2 + r.get("alb", 0)
     if "cover" in r and "opacity" not in r:
         mod = mod * (1 - m.get("gapdark", 0.12) * (1 - blur(r["cover"], 0.7)))  # просветы плотной ткани темнее
+    if hair is not None:
+        mod = mod + 0.10 * hair  # волокна на свету чуть светлее
     alb = np.clip(base[None, None, :] * mod[..., None], 0, 1)
     rough = m["rough"] + 0.10 * (0.5 - hn) + r.get("rough", 0) + 0.015 * fnoise(rng, 2.0)
+    if hair is not None:
+        rough = rough + 0.08 * hair
     rough = np.clip(rough, 0.04, 1.0).astype(np.float32)
-    out = dict(albedo=alb.astype(np.float32), normal=n.astype(np.float32), rough=rough,
+    # затенение впадин: насколько точка ниже окрестности на нескольких масштабах (мм)
+    occ = np.zeros_like(hz)
+    for rad_mm, w in ((0.05, 0.5), (0.15, 0.35), (0.4, 0.15)):
+        sg = max(rad_mm / mmpp, 0.7)
+        occ += w * np.clip(blur(hz, sg) - hz, 0, None) / max(hmm, 1e-6)
+    ao = np.clip(1 - m.get("ao", 2.2) * occ, 0.25, 1).astype(np.float32)
+    out = dict(albedo=alb.astype(np.float32), normal=n.astype(np.float32), rough=rough, ao=ao,
                height=hn.astype(np.float32), height_mm=float(hmm))
     if "opacity" in r:
         out["opacity"] = np.clip(r["opacity"], 0, 1).astype(np.float32)
     return out
+
+
+def fuzz_hex(m):
+    """Цвет ворса для Cloth в UE: тот же оттенок, светлее."""
+    c = hex_rgb(m["color"])
+    f = np.clip(c + (1 - c) * 0.35, 0, 1)
+    return "#" + "".join(f"{int(v * 255 + 0.5):02X}" for v in f)
 
 
 def save_maps(odir, fid, m, t, fabric_meta):
@@ -486,7 +608,8 @@ def save_maps(odir, fid, m, t, fabric_meta):
     Image.fromarray(((t["normal"] * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8), "RGB").save(p + "_Normal_DX.png")
     Image.fromarray((t["rough"] * 255 + 0.5).astype(np.uint8), "L").save(p + "_Roughness.png")
     Image.fromarray((t["height"] * 65535 + 0.5).astype(np.uint16)).save(p + "_Height.png")
-    files = ["BaseColor", "Normal_DX", "Roughness", "Height"]
+    Image.fromarray((t["ao"] * 255 + 0.5).astype(np.uint8), "L").save(p + "_AO.png")
+    files = ["BaseColor", "Normal_DX", "Roughness", "Height", "AO"]
     if "opacity" in t:
         Image.fromarray((t["opacity"] * 255 + 0.5).astype(np.uint8), "L").save(p + "_Opacity.png")
         files.append("Opacity")
@@ -501,10 +624,11 @@ def save_maps(odir, fid, m, t, fabric_meta):
         "texel_per_mm": N / m["repeat"],
         "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
         "maps": {f: f"{fid}_{f}.png" for f in files},
-        "color_space": {"BaseColor": "sRGB", "Normal_DX": "linear, DirectX (−Y)", "Roughness": "linear", "Height": "linear 16 bit", "Opacity": "linear"},
+        "color_space": {"BaseColor": "sRGB", "Normal_DX": "linear, DirectX (−Y)", "Roughness": "linear", "Height": "linear 16 bit", "AO": "linear", "Opacity": "linear"},
         "height_range_mm": [0.0, t["height_mm"]],
         "roughness_mean": round(float(t["rough"].mean()), 3),
         "ue_tiling_per_m": round(1000.0 / m["repeat"], 3),
+        "ue_cloth": {"shading_model": "Cloth", "fuzz_color_srgb": fuzz_hex(m), "cloth": m.get("sheen", 0.5)},
     }
     with open(p.rsplit("/", 1)[0] + "/material.json", "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)

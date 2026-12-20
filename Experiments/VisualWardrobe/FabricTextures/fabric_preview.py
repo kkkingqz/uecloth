@@ -36,11 +36,14 @@ def load_tile(d, fid):
     nrm = np.asarray(Image.open(p + "_Normal_DX.png"), np.float32) / 255 * 2 - 1
     nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
     rough = np.asarray(Image.open(p + "_Roughness.png"), np.float32) / 255
+    ao = None
+    if os.path.exists(p + "_AO.png"):
+        ao = np.asarray(Image.open(p + "_AO.png"), np.float32) / 255
     op = None
     if os.path.exists(p + "_Opacity.png"):
         op = np.asarray(Image.open(p + "_Opacity.png"), np.float32) / 255
     meta = json.load(open(os.path.join(d, fid, "material.json"), encoding="utf-8"))
-    return dict(albedo=alb, normal=nrm, rough=rough, opacity=op), meta
+    return dict(albedo=alb, normal=nrm, rough=rough, opacity=op, ao=ao), meta
 
 
 class Pyramid:
@@ -50,7 +53,7 @@ class Pyramid:
     def __init__(self, t, repeat_mm):
         self.repeat = repeat_mm
         self.N = t["albedo"].shape[0]
-        lv = [dict(a=t["albedo"], n=t["normal"], r2=t["rough"] ** 2, o=t["opacity"])]
+        lv = [dict(a=t["albedo"], n=t["normal"], r2=t["rough"] ** 2, o=t["opacity"], ao=t.get("ao"))]
         while lv[-1]["a"].shape[0] > 8:
             p = lv[-1]
 
@@ -58,7 +61,7 @@ class Pyramid:
                 if x is None:
                     return None
                 return 0.25 * (x[0::2, 0::2] + x[1::2, 0::2] + x[0::2, 1::2] + x[1::2, 1::2])
-            lv.append(dict(a=d(p["a"]), n=d(p["n"]), r2=d(p["r2"]), o=d(p["o"])))
+            lv.append(dict(a=d(p["a"]), n=d(p["n"]), r2=d(p["r2"]), o=d(p["o"]), ao=d(p["ao"])))
         for L in lv:
             ln = np.linalg.norm(L["n"], axis=-1)
             L["rough"] = np.sqrt(np.clip(L["r2"] + (1 - ln) / np.maximum(ln, 0.2), 0, 1))
@@ -93,7 +96,7 @@ class Pyramid:
             s = 2 ** li
             cx = tmm_x * dens / s - 0.5
             cy = tmm_y * dens / s - 0.5
-            for k, src in (("albedo", "a"), ("normal", "nn"), ("rough", "rough"), ("opacity", "o")):
+            for k, src in (("albedo", "a"), ("normal", "nn"), ("rough", "rough"), ("opacity", "o"), ("ao", "ao")):
                 if L[src] is None:
                     continue
                 v = self._bilinear(L[src], cx, cy) * wt
@@ -103,22 +106,38 @@ class Pyramid:
 
 
 # ---------------------------------------------------------------- освещение
-def shade(alb, n, rough, L=(-0.45, -0.55, 0.70), amb=0.18, kd=0.95, spec=1.0):
-    L = np.array(L, np.float32)
-    L /= np.linalg.norm(L)
+LIGHTS = (((-0.45, -0.55, 0.70), 1.0), ((0.6, 0.25, 0.75), 0.30))  # основной и заполняющий свет
+
+
+def shade(alb, n, rough, L=None, amb=0.20, kd=0.95, spec=1.0, sheen=0.0, ao=None):
+    """GGX + бархатистый блеск ворса (распределение Charlie, как Cloth в UE)."""
+    lights = LIGHTS if L is None else ((L, 1.0),)
     V = np.array([0, 0, 1], np.float32)
-    H = (L + V) / np.linalg.norm(L + V)
-    ndl = np.clip((n * L).sum(-1), 0, 1)
-    ndh = np.clip((n * H).sum(-1), 0, 1)
     ndv = np.clip(n[..., 2], 1e-3, 1)
     a = np.maximum(rough ** 2, 0.002)
     a2 = a * a
-    D = a2 / (np.pi * (ndh * ndh * (a2 - 1) + 1) ** 2)
-    k = (rough + 1) ** 2 / 8
-    G = (ndl / (ndl * (1 - k) + k)) * (ndv / (ndv * (1 - k) + k))
-    F = 0.04 + 0.96 * (1 - max(float((H * V).sum()), 0)) ** 5
-    sp = D * G * F / np.maximum(4 * ndl * ndv, 1e-3)
-    col = alb * (amb + kd * ndl[..., None]) + spec * (sp * ndl)[..., None] * 2.2
+    fuzz = alb + (1 - alb) * 0.35
+    occ = 1.0 if ao is None else ao[..., None]
+    col = alb * amb * occ
+    for Ld, I in lights:
+        Ld = np.array(Ld, np.float32)
+        Ld /= np.linalg.norm(Ld)
+        H = (Ld + V) / np.linalg.norm(Ld + V)
+        ndl = np.clip((n * Ld).sum(-1), 0, 1)
+        ndh = np.clip((n * H).sum(-1), 0, 1)
+        D = a2 / (np.pi * (ndh * ndh * (a2 - 1) + 1) ** 2)
+        k = (rough + 1) ** 2 / 8
+        G = (ndl / (ndl * (1 - k) + k)) * (ndv / (ndv * (1 - k) + k))
+        F = 0.04 + 0.96 * (1 - max(float((H * V).sum()), 0)) ** 5
+        sp = D * G * F / np.maximum(4 * ndl * ndv, 1e-3)
+        c = alb * kd * ndl[..., None] * (1 - 0.5 * sheen) + spec * (sp * ndl)[..., None] * 2.2 * (1 - 0.6 * sheen)
+        if sheen > 0:
+            ar = np.maximum(rough, 0.3)
+            sinh = np.sqrt(np.clip(1 - ndh * ndh, 1e-4, 1))
+            Dc = (2 + 1 / ar) * sinh ** (1 / ar) / (2 * np.pi)
+            Vc = 1 / (4 * (ndl + ndv - ndl * ndv) + 1e-3)
+            c = c + sheen * fuzz * (Dc * Vc * ndl * np.pi)[..., None] * 1.3
+        col = col + I * c
     return col
 
 
@@ -135,20 +154,21 @@ def backdrop(alb):
     return BACKDROP_LIGHT if float(alb.mean()) < 0.1 else BACKDROP_DARK
 
 
-def closeup(t, size=512, crop=None):
+def closeup(t, size=512, sheen=0.0):
     """Освещённый фрагмент тайла 1:1, верхний левый угол."""
     s = slice(0, size)
     alb = t["albedo"][s, s]
     n = t["normal"][s, s]
     r = t["rough"][s, s]
-    col = shade(alb, n, r)
+    ao = None if t.get("ao") is None else t["ao"][s, s]
+    col = shade(alb, n, r, sheen=sheen, ao=ao)
     if t["opacity"] is not None:
         o = t["opacity"][s, s][..., None]
         col = col * o + shade(np.broadcast_to(backdrop(alb), alb.shape), np.dstack([np.zeros_like(r), np.zeros_like(r), np.ones_like(r)]), np.full_like(r, 0.5)) * (1 - o) * 0.9
     return tonemap(col)
 
 
-def sphere(pyr, size=512, radius_mm=60.0):
+def sphere(pyr, size=512, radius_mm=60.0, sheen=0.0):
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     x = (xx + 0.5 - size / 2) / (size / 2)
     y = (yy + 0.5 - size / 2) / (size / 2)
@@ -167,7 +187,7 @@ def sphere(pyr, size=512, radius_mm=60.0):
     tn = o["normal"]
     n = tn[..., :1] * T + tn[..., 1:2] * B + tn[..., 2:3] * Ng
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
-    col = shade(o["albedo"], n, o["rough"])
+    col = shade(o["albedo"], n, o["rough"], sheen=sheen, ao=o.get("ao"))
     if "opacity" in o:
         op = o["opacity"][..., None]
         under = shade(np.broadcast_to(backdrop(o["albedo"]), col.shape), Ng, np.full(x.shape, 0.5, np.float32))
@@ -187,8 +207,9 @@ def tiles_cmd(d):
         fid = m["fabric"]
         t, meta = load_tile(d, fid)
         pyr = Pyramid(t, meta["repeat_mm"][0])
-        c = Image.fromarray(closeup(t, 512))
-        s = Image.fromarray(sphere(pyr, 512))
+        sh = meta.get("ue_cloth", {}).get("cloth", 0.0)
+        c = Image.fromarray(closeup(t, 512, sh))
+        s = Image.fromarray(sphere(pyr, 512, sheen=sh))
         pv = Image.new("RGB", (1024, 512 + 70), (238, 238, 238))
         pv.paste(c, (0, 70))
         pv.paste(s, (512, 70))
@@ -246,7 +267,9 @@ def atlas_cmd(tiles, kit, out, codes=None, dilate=12):
         nrm[..., 2] = 1
         rgh = np.zeros((S, S), np.float32)
         opa = np.ones((S, S), np.float32)
+        aom = np.ones((S, S), np.float32)
         has_op = False
+        sheens = {}
         fabrics = set()
         for k, name in enumerate(names, 1):
             part = g["parts"][name]
@@ -255,6 +278,8 @@ def atlas_cmd(tiles, kit, out, codes=None, dilate=12):
             if fid not in pyrs:
                 t, meta = load_tile(tiles, fid)
                 pyrs[fid] = Pyramid(t, meta["repeat_mm"][0])
+                pyrs[fid].sheen = meta.get("ue_cloth", {}).get("cloth", 0.0)
+            sheens[fid] = pyrs[fid].sheen
             pyr = pyrs[fid]
             ys, xs = np.nonzero(lab == k)
             ox, oy = part["origin_px"]
@@ -275,6 +300,8 @@ def atlas_cmd(tiles, kit, out, codes=None, dilate=12):
             alb[ys, xs] = o["albedo"]
             nrm[ys, xs] = np.stack([ax_, ay_, tn[:, 2]], -1)
             rgh[ys, xs] = o["rough"]
+            if "ao" in o:
+                aom[ys, xs] = o["ao"]
             if "opacity" in o:
                 opa[ys, xs] = o["opacity"]
                 has_op = True
@@ -289,13 +316,14 @@ def atlas_cmd(tiles, kit, out, codes=None, dilate=12):
         nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
         Image.fromarray(((nrm * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)).save(p + "_Normal_DX.png")
         Image.fromarray((rgh * 255 + 0.5).astype(np.uint8)).save(p + "_Roughness.png")
+        Image.fromarray((aom * 255 + 0.5).astype(np.uint8)).save(p + "_AO.png")
         if has_op:
             Image.fromarray((opa * 255 + 0.5).astype(np.uint8)).save(p + "_Opacity.png")
         # масштаб внутри фасона общий, поэтому бесшовный тайл ложится на UV0 простым множителем
         tiling = {fid: round(S / ppm / json.load(open(os.path.join(tiles, fid, "material.json")))["repeat_mm"][0], 4) for fid in sorted(fabrics)}
         rotated = sorted(n for n in names if tuple(g["parts"][n]["grain"]) not in ((0.0, 1.0), (-0.0, 1.0)))
         report.append(dict(code=code, name=g["name"], fabrics=sorted(fabrics), px_per_mm=round(ppm, 4), dilate_px=dilate,
-                           opacity=has_op, tile_uv_scale=tiling, parts_grain_rotated=rotated))
+                           opacity=has_op, tile_uv_scale=tiling, parts_grain_rotated=rotated, cloth=sheens))
         print(code, "atlas", flush=True)
     with open(os.path.join(out, "atlases.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
@@ -389,6 +417,7 @@ def render_mesh(obj, maps, size=900, yaw=0.0):
     alb = maps["albedo"][py, px]
     tn = maps["normal"][py, px]
     rg = maps["rough"][py, px]
+    ao = maps["ao"][py, px] if "ao" in maps else None
     n = tn[:, :1] * Tg + tn[:, 1:2] * Bd + tn[:, 2:3] * nn
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
     # двусторонность: изнанку разворачиваем к камере
@@ -396,7 +425,7 @@ def render_mesh(obj, maps, size=900, yaw=0.0):
     n[flip] *= -1
     # экранные оси: y вниз
     n_s = n * np.array([1, -1, 1], np.float32)
-    col = shade(alb, n_s, rg, L=(-0.4, -0.5, 0.77), amb=0.22)
+    col = shade(alb, n_s, rg, amb=0.24, sheen=maps.get("sheen", 0.0), ao=ao)
     img = np.full((size, size, 3), srgb_to_lin(0.94), np.float32)
     img[hit] = col
     return tonemap(img)
@@ -414,7 +443,8 @@ def garments_cmd(out, kit):
         nr = np.asarray(Image.open(p + "_Normal_DX.png"), np.float32) / 255 * 2 - 1
         nr /= np.linalg.norm(nr, axis=-1, keepdims=True)
         rg = np.asarray(Image.open(p + "_Roughness.png"), np.float32) / 255
-        maps = dict(albedo=alb, normal=nr, rough=rg)
+        ao = np.asarray(Image.open(p + "_AO.png"), np.float32) / 255
+        maps = dict(albedo=alb, normal=nr, rough=rg, ao=ao, sheen=max(g.get("cloth", {}).values(), default=0.0))
         fig = "T" if code == "W49" else "S"  # на B юбка W49 сползла
         obj = os.path.join(kit, "Meshes", f"{code}_L_Anny_{fig}.obj")
         # рендер вдвое крупнее и уменьшение — без муара от мелкого рельефа
