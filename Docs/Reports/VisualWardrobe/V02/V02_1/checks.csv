@@ -1,0 +1,4 @@
+body,frames,first_input,last_input,pre_input_max_mm,cache_max_mm,measured_max_m_s2,moving_particles,controls_s
+B,318,164,246,0.0,1.879e-06,24.000002,26767,238.954509
+S,437,121,365,0.0,2.942e-06,24.000002,26767,294.591791
+T,318,164,246,0.0,2.383e-06,24.000002,26767,218.53967

@@ -62,7 +62,8 @@ def drive(motion,parents,binding):
     r=motion[:,:,:3,:3]
     h=rest[:,:3,3]
     pos=np.empty((len(r),J,3))
-    pos[:,0]=h[0]+motion[:,0,:,3]
+    # Rest-world to posed-world affine transform. SF7 yaw also rotates the root pivot.
+    pos[:,0]=r[:,0]@h[0]+motion[:,0,:,3]
     for i,parent in enumerate(parents[1:],1):
         pos[:,i]=pos[:,parent]+r[:,parent]@(h[i]-h[parent])
     pose=np.empty((len(r),J,3,4))
