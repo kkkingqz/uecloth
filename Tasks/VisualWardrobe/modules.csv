@@ -28,6 +28,7 @@ PoseCorrections,V06 V08 V12,Experiments/VisualWardrobe/PoseCorrections/run.sh,Do
 Retarget,V06 V08 V12,Experiments/VisualWardrobe/Retarget/run.sh,Docs/Reports/VisualWardrobe/V06/V06_1/README.md
 Animation,V01 V02 V06 V08,Experiments/BakedWardrobe/motions.py,Docs/Reports/BakedWardrobe/P1_6/README.md
 CloseFit,V08 V09 V12,Experiments/VisualWardrobe/CloseFit/run.sh,Docs/Reports/VisualWardrobe/V08/V08_1/README.md
+LengthTransfer,V08 V09 V12,Experiments/VisualWardrobe/LengthTransfer/run.sh,Docs/Reports/VisualWardrobe/V08/V08_2/README.md
 FreeCloth,V07 V08 V09 V12,Experiments/VisualWardrobe/FreeCloth/run.sh,Docs/Reports/VisualWardrobe/V07/README.md
 Cloth,V07 V09,Source/TRP/Private/FittingRoom/SurfaceChaos.cpp,Docs/Reports/BakedWardrobe/UE1_3/README.md
 Studio,V02 V03 V07 V09 V12,Source/TRP/Private/FittingRoom/SurfaceStudy.cpp,Experiments/BakedWardrobe/UEPlayback/Studio/README.md
