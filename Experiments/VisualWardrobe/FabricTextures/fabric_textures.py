@@ -5,7 +5,7 @@
 (полотняное, саржа, атлас, кулирная гладь, ластик, интерлок, трико,
 сетка, кружево, экокожа). Нужны только NumPy и Pillow.
 
-Запуск: python3 fabric_textures.py OUT_DIR [--size 2048] [--only id,id]
+Запуск: python3 fabric_textures.py OUT_DIR [--size 4096] [--only id,id]
 Для каждой ткани пишет OUT_DIR/<id>/<id>_{BaseColor,Normal_DX,Roughness,Height[,Opacity]}.png
 и material.json. Тайл квадратный, повтор repeat_mm × repeat_mm,
 основа (долевая, петельные столбики) идёт вдоль вертикали изображения.
@@ -554,7 +554,7 @@ def hex_rgb(s):
 def build(fid, m, seed):
     rng = np.random.default_rng(seed)
     r = GEN[m["kind"]](rng, m)
-    h = blur(r["h"].astype(np.float32), m.get("hblur", 0.6))
+    h = blur(r["h"].astype(np.float32), m.get("hblur", 0.6) * N / 2048)  # сглаживание в мм не зависит от размера
     hair = None
     if m.get("hair"):
         dens, ln, amp = m["hair"]
@@ -638,7 +638,7 @@ def save_maps(odir, fid, m, t, fabric_meta):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--size", type=int, default=2048)
+    ap.add_argument("--size", type=int, default=4096)
     ap.add_argument("--only", default="")
     ap.add_argument("--fabrics", default="", help="fabrics.json для имён тканей")
     a = ap.parse_args()

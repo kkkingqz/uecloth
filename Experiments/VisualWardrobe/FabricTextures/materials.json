@@ -5,12 +5,12 @@
   "name": "Штапель",
   "construction": "ткань, полотняное переплетение",
   "color_srgb": "#C98B86",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    25,
    25
   ],
-  "texel_per_mm": 81.92,
+  "texel_per_mm": 163.84,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "challis_BaseColor.png",
@@ -45,12 +45,12 @@
   "name": "Шифон",
   "construction": "ткань, креповое полотняное",
   "color_srgb": "#D8C5E2",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    20,
    20
   ],
-  "texel_per_mm": 102.4,
+  "texel_per_mm": 204.8,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "chiffon_BaseColor.png",
@@ -72,7 +72,7 @@
    0.0,
    0.035
   ],
-  "roughness_mean": 0.574,
+  "roughness_mean": 0.573,
   "ue_tiling_per_m": 50.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -86,12 +86,12 @@
   "name": "Бельевой хлопок-модал",
   "construction": "трикотаж, кулирная гладь",
   "color_srgb": "#EDE3D3",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    25,
    25
   ],
-  "texel_per_mm": 81.92,
+  "texel_per_mm": 163.84,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "cotton_modal_BaseColor.png",
@@ -112,7 +112,7 @@
    0.0,
    0.08
   ],
-  "roughness_mean": 0.7,
+  "roughness_mean": 0.697,
   "ue_tiling_per_m": 40.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -126,12 +126,12 @@
   "name": "Деним 12 oz",
   "construction": "ткань, саржа 3/1",
   "color_srgb": "#2C4673",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    50,
    50
   ],
-  "texel_per_mm": 40.96,
+  "texel_per_mm": 81.92,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "denim_BaseColor.png",
@@ -152,7 +152,7 @@
    0.0,
    0.16
   ],
-  "roughness_mean": 0.817,
+  "roughness_mean": 0.816,
   "ue_tiling_per_m": 20.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -166,12 +166,12 @@
   "name": "Деним стрейч 9,5 oz",
   "construction": "ткань, саржа 3/1",
   "color_srgb": "#4C6C9A",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    50,
    50
   ],
-  "texel_per_mm": 40.96,
+  "texel_per_mm": 81.92,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "denim_stretch_BaseColor.png",
@@ -192,7 +192,7 @@
    0.0,
    0.13
   ],
-  "roughness_mean": 0.777,
+  "roughness_mean": 0.775,
   "ue_tiling_per_m": 20.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -206,12 +206,12 @@
   "name": "Бельевая резинка",
   "construction": "тканая или вязаная лента",
   "color_srgb": "#1F1F24",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    25,
    25
   ],
-  "texel_per_mm": 81.92,
+  "texel_per_mm": 163.84,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "elastic_BaseColor.png",
@@ -232,7 +232,7 @@
    0.0,
    0.2
   ],
-  "roughness_mean": 0.702,
+  "roughness_mean": 0.701,
   "ue_tiling_per_m": 40.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -246,12 +246,12 @@
   "name": "Экокожа на трикотажной основе",
   "construction": "плёнка ПУ на трикотажной основе",
   "color_srgb": "#3D2A23",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    50,
    50
   ],
-  "texel_per_mm": 40.96,
+  "texel_per_mm": 81.92,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "faux_leather_BaseColor.png",
@@ -272,7 +272,7 @@
    0.0,
    0.06
   ],
-  "roughness_mean": 0.459,
+  "roughness_mean": 0.458,
   "ue_tiling_per_m": 20.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -286,12 +286,12 @@
   "name": "Футер трёхнитка с начёсом",
   "construction": "трикотаж, футер с начёсом",
   "color_srgb": "#A6A8AC",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    50,
    50
   ],
-  "texel_per_mm": 40.96,
+  "texel_per_mm": 81.92,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "fleece_BaseColor.png",
@@ -312,7 +312,7 @@
    0.0,
    0.2
   ],
-  "roughness_mean": 0.947,
+  "roughness_mean": 0.937,
   "ue_tiling_per_m": 20.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -326,12 +326,12 @@
   "name": "Поролон для чашек",
   "construction": "формованный спейсер 3,5 мм",
   "color_srgb": "#D9B9A1",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    25,
    25
   ],
-  "texel_per_mm": 81.92,
+  "texel_per_mm": 163.84,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "foam_BaseColor.png",
@@ -352,7 +352,7 @@
    0.0,
    0.03
   ],
-  "roughness_mean": 0.661,
+  "roughness_mean": 0.658,
   "ue_tiling_per_m": 40.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -366,12 +366,12 @@
   "name": "Футер двухнитка",
   "construction": "трикотаж, футер петля",
   "color_srgb": "#9AAE93",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    50,
    50
   ],
-  "texel_per_mm": 40.96,
+  "texel_per_mm": 81.92,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "french_terry_BaseColor.png",
@@ -392,7 +392,7 @@
    0.0,
    0.14
   ],
-  "roughness_mean": 0.856,
+  "roughness_mean": 0.85,
   "ue_tiling_per_m": 20.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -406,12 +406,12 @@
   "name": "Кулирка с эластаном",
   "construction": "трикотаж, кулирная гладь",
   "color_srgb": "#EEEBE5",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    25,
    25
   ],
-  "texel_per_mm": 81.92,
+  "texel_per_mm": 163.84,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "jersey_ce_BaseColor.png",
@@ -432,7 +432,7 @@
    0.0,
    0.1
   ],
-  "roughness_mean": 0.721,
+  "roughness_mean": 0.718,
   "ue_tiling_per_m": 40.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -446,12 +446,12 @@
   "name": "Кулирная гладь",
   "construction": "трикотаж, кулирная гладь",
   "color_srgb": "#C99F47",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    25,
    25
   ],
-  "texel_per_mm": 81.92,
+  "texel_per_mm": 163.84,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "jersey_cotton_BaseColor.png",
@@ -472,7 +472,7 @@
    0.0,
    0.11
   ],
-  "roughness_mean": 0.801,
+  "roughness_mean": 0.798,
   "ue_tiling_per_m": 40.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -486,12 +486,12 @@
   "name": "Вискозный трикотаж",
   "construction": "трикотаж, кулирная гладь",
   "color_srgb": "#2E6A59",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    25,
    25
   ],
-  "texel_per_mm": 81.92,
+  "texel_per_mm": 163.84,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "jersey_viscose_BaseColor.png",
@@ -512,7 +512,7 @@
    0.0,
    0.08
   ],
-  "roughness_mean": 0.548,
+  "roughness_mean": 0.545,
   "ue_tiling_per_m": 40.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -526,12 +526,12 @@
   "name": "Эластичное кружево",
   "construction": "кружевное полотно",
   "color_srgb": "#16151A",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    100,
    100
   ],
-  "texel_per_mm": 20.48,
+  "texel_per_mm": 40.96,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "lace_BaseColor.png",
@@ -567,12 +567,12 @@
   "name": "Лён",
   "construction": "ткань, полотняное переплетение",
   "color_srgb": "#CDBEA3",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    50,
    50
   ],
-  "texel_per_mm": 40.96,
+  "texel_per_mm": 81.92,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "linen_BaseColor.png",
@@ -593,7 +593,7 @@
    0.0,
    0.13
   ],
-  "roughness_mean": 0.853,
+  "roughness_mean": 0.851,
   "ue_tiling_per_m": 20.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -607,12 +607,12 @@
   "name": "Бельевая микрофибра",
   "construction": "трикотаж, основовязаное трико",
   "color_srgb": "#E1C8AE",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    20,
    20
   ],
-  "texel_per_mm": 102.4,
+  "texel_per_mm": 204.8,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "microfiber_BaseColor.png",
@@ -633,7 +633,7 @@
    0.0,
    0.04
   ],
-  "roughness_mean": 0.446,
+  "roughness_mean": 0.442,
   "ue_tiling_per_m": 50.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -647,12 +647,12 @@
   "name": "Поплин стрейч",
   "construction": "ткань, полотняное переплетение",
   "color_srgb": "#BDD2E6",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    25,
    25
   ],
-  "texel_per_mm": 81.92,
+  "texel_per_mm": 163.84,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "poplin_BaseColor.png",
@@ -673,7 +673,7 @@
    0.0,
    0.05
   ],
-  "roughness_mean": 0.648,
+  "roughness_mean": 0.647,
   "ue_tiling_per_m": 40.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -687,12 +687,12 @@
   "name": "Сетка высокой упругости",
   "construction": "основовязаная сетка",
   "color_srgb": "#C99F88",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    25,
    25
   ],
-  "texel_per_mm": 81.92,
+  "texel_per_mm": 163.84,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "power_mesh_BaseColor.png",
@@ -714,7 +714,7 @@
    0.0,
    0.1
   ],
-  "roughness_mean": 0.539,
+  "roughness_mean": 0.538,
   "ue_tiling_per_m": 40.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -728,12 +728,12 @@
   "name": "Рибана 1×1",
   "construction": "трикотаж, ластик 1×1",
   "color_srgb": "#B4644A",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    50,
    50
   ],
-  "texel_per_mm": 40.96,
+  "texel_per_mm": 81.92,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "rib_BaseColor.png",
@@ -754,7 +754,7 @@
    0.0,
    0.18
   ],
-  "roughness_mean": 0.794,
+  "roughness_mean": 0.793,
   "ue_tiling_per_m": 20.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -768,12 +768,12 @@
   "name": "Атлас (шармёз)",
   "construction": "ткань, атласное переплетение",
   "color_srgb": "#6D1F34",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    20,
    20
   ],
-  "texel_per_mm": 102.4,
+  "texel_per_mm": 204.8,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "satin_BaseColor.png",
@@ -808,12 +808,12 @@
   "name": "Спортивный интерлок",
   "construction": "трикотаж, интерлок",
   "color_srgb": "#E06C5A",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    25,
    25
   ],
-  "texel_per_mm": 81.92,
+  "texel_per_mm": 163.84,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "sport_BaseColor.png",
@@ -834,7 +834,7 @@
    0.0,
    0.06
   ],
-  "roughness_mean": 0.495,
+  "roughness_mean": 0.493,
   "ue_tiling_per_m": 40.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -848,12 +848,12 @@
   "name": "Костюмная стрейч",
   "construction": "ткань, саржа",
   "color_srgb": "#4A4E57",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    25,
    25
   ],
-  "texel_per_mm": 81.92,
+  "texel_per_mm": 163.84,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "suiting_BaseColor.png",
@@ -874,7 +874,7 @@
    0.0,
    0.06
   ],
-  "roughness_mean": 0.722,
+  "roughness_mean": 0.721,
   "ue_tiling_per_m": 40.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -888,12 +888,12 @@
   "name": "Вязаное полушерстяное полотно",
   "construction": "вязаный трикотаж, гладь",
   "color_srgb": "#B8936E",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    100,
    100
   ],
-  "texel_per_mm": 20.48,
+  "texel_per_mm": 40.96,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "sweater_knit_BaseColor.png",
@@ -914,7 +914,7 @@
    0.0,
    0.7
   ],
-  "roughness_mean": 0.945,
+  "roughness_mean": 0.933,
   "ue_tiling_per_m": 10.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -928,12 +928,12 @@
   "name": "Бифлекс",
   "construction": "трикотаж, основовязаное трико",
   "color_srgb": "#1E8A99",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    20,
    20
   ],
-  "texel_per_mm": 102.4,
+  "texel_per_mm": 204.8,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "swim_BaseColor.png",
@@ -954,7 +954,7 @@
    0.0,
    0.04
   ],
-  "roughness_mean": 0.356,
+  "roughness_mean": 0.353,
   "ue_tiling_per_m": 50.0,
   "ue_cloth": {
    "shading_model": "Cloth",
@@ -968,12 +968,12 @@
   "name": "Подкладочное трико для купальников",
   "construction": "трикотаж, трико",
   "color_srgb": "#E3D5C4",
-  "size_px": 2048,
+  "size_px": 4096,
   "repeat_mm": [
    20,
    20
   ],
-  "texel_per_mm": 102.4,
+  "texel_per_mm": 204.8,
   "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
   "maps": {
    "BaseColor": "swim_lining_BaseColor.png",
@@ -994,7 +994,7 @@
    0.0,
    0.03
   ],
-  "roughness_mean": 0.616,
+  "roughness_mean": 0.613,
   "ue_tiling_per_m": 50.0,
   "ue_cloth": {
    "shading_model": "Cloth",

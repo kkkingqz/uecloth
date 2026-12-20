@@ -155,7 +155,19 @@ def backdrop(alb):
 
 
 def closeup(t, size=512, sheen=0.0):
-    """Освещённый фрагмент тайла 1:1, верхний левый угол."""
+    """Освещённый фрагмент тайла, верхний левый угол. Фрагмент всегда тот же в мм,
+    что у тайла 2048: у 4096 берётся 1024 px и уменьшается до size."""
+    k = max(1, t["albedo"].shape[0] // 2048)
+    if k > 1:
+        def dn(x):
+            if x is None:
+                return None
+            c = x[:size * k, :size * k]
+            sh = (size, k, size, k) + c.shape[2:]
+            return c.reshape(sh).mean(axis=(1, 3))
+        nn = dn(t["normal"])
+        nn = nn / np.linalg.norm(nn, axis=-1, keepdims=True)
+        t = dict(albedo=dn(t["albedo"]), normal=nn, rough=dn(t["rough"]), opacity=dn(t["opacity"]), ao=dn(t.get("ao")))
     s = slice(0, size)
     alb = t["albedo"][s, s]
     n = t["normal"][s, s]
@@ -215,7 +227,7 @@ def tiles_cmd(d):
         pv.paste(s, (512, 70))
         dr = ImageDraw.Draw(pv)
         dr.text((16, 8), f"{meta['name']} · {fid}", font=font, fill=(30, 30, 30))
-        crop_mm = 512 / meta["texel_per_mm"]
+        crop_mm = 512 * max(1, meta["size_px"] // 2048) / meta["texel_per_mm"]
         dr.text((16, 40), f"{m['color_srgb']} · фрагмент {crop_mm:.1f} мм · шар Ø 120 мм · повтор {meta['repeat_mm'][0]} мм", font=small, fill=(90, 90, 90))
         pv.save(os.path.join(d, fid, f"{fid}_preview.png"), optimize=True)
         cells.append(pv)
