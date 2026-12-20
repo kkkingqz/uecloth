@@ -39,27 +39,32 @@ struct FInput
         In.Serialize(A.GetData(),N*sizeof(T));
         return !In.IsError();
     }
-    bool Load(const FString& Path)
+    bool ReadShape(FArchive& In,FShape& Shape)
+    {
+        Shape.Bind.Reset();
+        if (!Read(In,Shape.Points,Vertices)) return false;
+        for (int32 I=0;I<Bones;++I)
+        {
+            FMatrix M;
+            In.Serialize(&M.M[0][0],sizeof(double)*16);
+            if (In.IsError() || Parent[I]>=I || Parent[I]<(I==0?-1:0)) return false;
+            FTransform T(M);
+            if (!T.IsValid()) return false;
+            Shape.Bind.Add(T);
+        }
+        for (const auto& V:Shape.Points) if (V.ContainsNaN()) return false;
+        return true;
+    }
+    bool Load(const FString& Path, bool Batch)
     {
         TUniquePtr<FArchive> File(IFileManager::Get().CreateFileReader(*(Path/TEXT("input.bin"))));
         if (!File || !FFileHelper::LoadFileToStringArray(Names,*(Path/TEXT("bones.txt"))) ||
             Names.Num()!=Bones || !Read(*File,Parent,Bones) || !Read(*File,Faces,3*Triangles) ||
             !Read(*File,UV,3*Triangles) || !Read(*File,Indices,Vertices*Slots) ||
             !Read(*File,Weights,Vertices*Slots)) return false;
-        for (auto& Shape:Shapes)
-        {
-            if (!Read(*File,Shape.Points,Vertices)) return false;
-            for (int32 I=0;I<Bones;++I)
-            {
-                FMatrix M;
-                File->Serialize(&M.M[0][0],sizeof(double)*16);
-                if (File->IsError() || Parent[I]>=I || Parent[I]<(I==0?-1:0)) return false;
-                FTransform T(M);
-                if (!T.IsValid()) return false;
-                Shape.Bind.Add(T);
-            }
-            for (const auto& V:Shape.Points) if (V.ContainsNaN()) return false;
-        }
+        if (!Batch)
+            for (auto& Shape:Shapes)
+                if (!ReadShape(*File,Shape)) return false;
         for (int32 I:Faces) if (I<0 || I>=Vertices) return false;
         for (int32 I=0;I<Indices.Num();++I)
             if (Indices[I]>=Bones || !(Weights[I]>=0 && Weights[I]<=1)) return false;
@@ -144,6 +149,14 @@ static bool Build(const FInput& Data, int32 ShapeIndex, bool Shared, const FStri
     for (int32 I=0;I<Bones;++I)
         if (Mesh->GetRefSkeleton().GetBoneName(I)!=FName(*Data.Names[I]) ||
             Mesh->GetRefSkeleton().GetParentIndex(I)!=Data.Parent[I]) return false;
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPProfileWeights16")))
+    {
+        FSkeletalMeshLODInfo* Info=Mesh->GetLODInfo(0);
+        if (!Info) return false;
+        Info->BuildSettings.bUseHighPrecisionSkinWeights=true;
+        Mesh->Build();
+        FAssetCompilingManager::Get().FinishAllCompilation();
+    }
     const double Built=FPlatformTime::Seconds();
     const auto* Render=Mesh->GetResourceForRendering();
     if (!Render || Render->LODRenderData.IsEmpty()) return false;
@@ -152,6 +165,7 @@ static bool Build(const FInput& Data, int32 ShapeIndex, bool Shared, const FStri
     const auto* Buffer=LOD.GetSkinWeightVertexBuffer();
     const int32 Count=Ids.Num();
     if (!Buffer) return false;
+    UE_LOG(LogTemp,Display,TEXT("TRP_PROFILE_WEIGHT_BITS=%d"),Buffer->Use16BitBoneWeight()?16:8);
     const int32 Max=Buffer->GetMaxBoneInfluences();
     UE_LOG(LogTemp,Display,TEXT("TRP_VARIANT shared=%d shape=%d count=%d bones=%d influences=%d morphs=%d prep_ms=%.3f build_ms=%.3f bytes=%llu"),
         int32(Shared),ShapeIndex,Count,Mesh->GetRefSkeleton().GetNum(),Max,Mesh->GetMorphTargets().Num(),
@@ -191,7 +205,7 @@ static bool Build(const FInput& Data, int32 ShapeIndex, bool Shared, const FStri
         return true;
     };
     if (!WriteBind(Mesh->GetRefSkeleton().GetRefBonePose(),Mesh->GetRefBasesInvMatrix())) return false;
-    if (!Shared)
+    if (!Shared && IFileManager::Get().FileExists(*(Path+TEXT(".poses"))))
     {
         // Cross-check the external playback against UE's CPU skinning at every clip peak.
         TUniquePtr<FArchive> Poses(IFileManager::Get().CreateFileReader(*(Path+TEXT(".poses"))));
@@ -241,7 +255,27 @@ static bool Build(const FInput& Data, int32 ShapeIndex, bool Shared, const FStri
 bool Run(const FString& Path)
 {
     FInput Data;
-    if (!Data.Load(Path)) return false;
+    // V01.4. Common LOD0 topology plus independent rest positions and bind poses.
+    const FString List=Path/TEXT("profiles.txt");
+    const bool Batch=IFileManager::Get().FileExists(*List);
+    if (!Data.Load(Path,Batch)) return false;
+    if (Batch)
+    {
+        TArray<FString> Profiles;
+        if (!FFileHelper::LoadFileToStringArray(Profiles,*List) || Profiles.IsEmpty()) return false;
+        for (const FString& Name:Profiles)
+        {
+            if (Name.IsEmpty()) return false;
+            for (TCHAR Ch:Name)
+                if (!FChar::IsAlnum(Ch) && Ch!=TEXT('_')) return false;
+            const FString Dir=Path/Name;
+            TUniquePtr<FArchive> Body(IFileManager::Get().CreateFileReader(*(Dir/TEXT("body.bin"))));
+            if (!Body || !Data.ReadShape(*Body,Data.Shapes[0]) || !Body->AtEnd()) return false;
+            UE_LOG(LogTemp,Display,TEXT("TRP_PROFILE name=%s"),*Name);
+            if (!Build(Data,0,false,Dir/TEXT("mesh.bin"))) return false;
+        }
+        return true;
+    }
     for (int32 I=0;I<3;++I)
         if (!Build(Data,I,false,Path/FString::Printf(TEXT("mesh%d.bin"),I))) return false;
     return Build(Data,0,true,Path/TEXT("shared.bin"));

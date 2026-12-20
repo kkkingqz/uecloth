@@ -1,0 +1,8 @@
+{
+  "Mid": {"height_cm": 167, "weight": 0.52, "muscle": 0.46, "proportions": 0.46, "cupsize": 0.52, "firmness": 0.55, "local_changes": {}},
+  "Sport": {"height_cm": 176, "weight": 0.49, "muscle": 0.84, "proportions": 0.37, "cupsize": 0.4, "firmness": 0.64, "local_changes": {"measure-shoulder-dist-incr": 0.22, "measure-upperarm-circ-incr": 0.15}},
+  "Wide": {"height_cm": 168, "weight": 0.51, "muscle": 0.45, "proportions": 0.46, "cupsize": 0.55, "firmness": 0.56, "waist_mm": 740, "local_changes": {"torso-scale-horiz-incr": 0.48, "torso-scale-depth-incr": -0.45, "hip-scale-horiz-incr": 0.4, "hip-scale-depth-incr": -0.38}},
+  "Deep": {"height_cm": 168, "weight": 0.51, "muscle": 0.45, "proportions": 0.46, "cupsize": 0.55, "firmness": 0.56, "waist_mm": 740, "local_changes": {"torso-scale-horiz-incr": -0.48, "torso-scale-depth-incr": 0.45, "hip-scale-horiz-incr": -0.4, "hip-scale-depth-incr": 0.38}},
+  "Compact": {"height_cm": 152, "weight": 0.98, "muscle": 0.22, "proportions": 0.68, "cupsize": 0.86, "firmness": 0.38, "local_changes": {"measure-hips-circ-incr": 0.38, "measure-waist-circ-incr": 0.48, "measure-upperarm-circ-incr": 0.38}},
+  "Lean": {"height_cm": 187, "weight": 0.11, "muscle": 0.26, "proportions": 0.28, "cupsize": 0.21, "firmness": 0.6, "local_changes": {"measure-upperleg-height-incr": 0.16, "measure-lowerleg-height-incr": 0.12, "measure-upperarm-length-incr": 0.16, "measure-lowerarm-length-incr": 0.16}}
+}

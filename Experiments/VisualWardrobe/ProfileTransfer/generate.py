@@ -1,0 +1,127 @@
+"""Materialize one or more Anny profiles using a shared V01.1 template."""
+import json
+import re
+import shutil
+import sys
+import time
+import traceback
+from pathlib import Path
+import anny
+from anny.shape_distribution import SimpleShapeDistribution
+import numpy as np
+import torch
+from scipy.optimize import brentq
+from scipy.sparse import csr_matrix
+
+here=Path(__file__).resolve().parent
+sys.path[:0]=[str(here.parent/'Reserve'),str(here.parents[1]/'BakedWardrobe'),str(here.parents[2]/'Automation')]
+from sections import chain
+from motions import CLIPS,check,matrices,table
+from torso_section import circumference_section
+
+
+def bind(top,n):
+    h=n['bone_heads_cm']
+    w=n['rest_bone_poses_m'].astype(float)
+    w[:,:3,3]*=100
+    np.testing.assert_array_equal(w[:,:3,3],h)
+    np.testing.assert_allclose(np.linalg.det(w[:,:3,:3]),1,atol=1e-6,rtol=0)
+    inverse=np.linalg.inv(w)
+    local=w.copy()
+    local[1:]=inverse[top['parents'][1:]]@w[1:]
+    return dict(world=w,inverse=inverse,local=local,heads=h,parents=top['parents'],labels=top['labels'])
+
+
+def make(model,measure,age,profile,top,dense,refine,folder):
+    start=time.monotonic()
+    local=profile['local_changes'].copy()
+    params=dict(age=age,gender=1.,**{k:profile[k] for k in ('weight','muscle','proportions','cupsize','firmness')})
+    if set(local)-set(model.local_change_labels):
+        raise ValueError('unknown Anny channel')
+    def pose(h):
+        return model(phenotype_kwargs={**params,'height':h},local_changes_kwargs=local)
+    def geometry():
+        lo,hi=[float(measure.height(pose(h)['rest_vertices']))*100 for h in (0.,1.)]
+        height=(profile['height_cm']-lo)/(hi-lo)
+        if not 0<height<1:
+            raise ValueError(f'height outside attainable range {lo} .. {hi}')
+        result=pose(height)
+        vertices=result['rest_vertices'][0].numpy().astype(float)*100
+        heads=result['rest_bone_heads'][0].numpy().astype(float)*100
+        assert abs(np.ptp(vertices[:,2])-profile['height_cm'])<.05
+        waist=vertices[measure.waist_vertex_indices,2].mean()
+        ring=chain((refine@vertices)*10,dense['faces'],np.array([0.,heads[0,1]*10,waist*10]),np.array([0.,0.,1.]))
+        return vertices,heads,result['rest_bone_poses'][0].numpy(),waist,ring
+    if 'waist_mm' in profile:
+        key='measure-waist-circ-incr'
+        def difference(k):
+            local[key]=float(k)
+            return geometry()[-1][1]['length_mm']-profile['waist_mm']
+        local[key]=float(brentq(difference,-.95,.95,xtol=1e-6))
+    v,h,poses,waist,ring=geometry()
+    j=dict(zip(top['labels'],h))
+    shoulder=j['upperarm01.L'][2]
+    hip=j['upperleg01.L'][2]
+    def widest(z0,z1):
+        return max((circumference_section(v,top['faces'],z),z) for z in np.linspace(z0,z1,31))[1]
+    height=profile['height_cm']
+    neutral=dict(vertices_cm=v,bone_heads_cm=h,rest_bone_poses_m=poses,waist_z=waist,
+                 bust_z=widest(waist+.35*(shoulder-waist),shoulder-.105*height/2),
+                 hips_z=widest(hip-.028*height,hip+.05*height))
+    resolved={k:v for k,v in profile.items() if k!='waist_mm'}
+    resolved['local_changes']=local
+    (folder/'profile.json').write_text(json.dumps(resolved,indent=2,ensure_ascii=False)+'\n')
+    np.savez_compressed(folder/'neutral.npz',**neutral)
+    np.savez_compressed(folder/'topology.npz',**top)
+    np.savez_compressed(folder/'bind_cm.npz',**bind(top,neutral))
+    np.savez_compressed(folder/'dense.npz',**dict(dense,vertices_cm=refine@v))
+    prepared=time.monotonic()
+    for name in CLIPS:
+        t,u,peak,m=matrices(name,top,neutral)
+        check(name,top,neutral,peak,m)
+        np.savez_compressed(folder/(name+'.npz'),seconds=t,envelope=u,peak=peak,transform_cm=m)
+    width,depth=np.ptp(ring[0]['xyz'],axis=0)[:2]
+    return dict(height_cm=np.ptp(v[:,2]),waist_mm=ring[1]['length_mm'],width_mm=width,depth_mm=depth,
+                shape_s=prepared-start,tracks_s=time.monotonic()-prepared)
+
+
+def export(template,out,profiles):
+    torch.set_num_threads(3)
+    torch.set_grad_enabled(False)
+    start=time.monotonic()
+    model=anny.Anny(rig='anny',topology='anny',skinning_method='lbs',phenotypes='all',local_changes='default').float()
+    age=float(SimpleShapeDistribution(model).morphological_age_mapping.morphological_to_anny_age(torch.tensor([25.])))
+    measure=anny.Anthropometry(model)
+    print(anny.__version__,torch.__version__,'init_s',time.monotonic()-start,flush=True)
+    top=dict(np.load(template/'S/topology.npz'))
+    for k,value in dict(faces=model.faces.numpy(),indices=model.vertex_bone_indices.numpy(),
+                        weights=model.vertex_bone_weights.numpy(),labels=model.bone_labels,parents=model.bone_parents,
+                        uv=model.texture_coordinates.numpy(),uv_faces=model.face_texture_coordinate_indices.numpy()).items():
+        np.testing.assert_array_equal(value,top[k])
+    dense=dict(np.load(template/'S/dense.npz'))
+    s=np.load(template/'stencil.npz')
+    refine=csr_matrix((s['weight'],s['ids'],s['start']),shape=(68558,13718))
+    shutil.copyfile(template/'stencil.npz',out/'stencil.npz')
+    rows=[]
+    reserved={'Editor','BodyCache','summary','Precision16','ControlTrial'}
+    if reserved.intersection(profiles):
+        raise ValueError('profile ID overlaps a working directory')
+    for b,profile in profiles.items():
+        if not re.fullmatch('[A-Za-z][A-Za-z0-9_]*',b):
+            raise ValueError('invalid profile ID')
+        folder=out/b
+        folder.mkdir()
+        try:
+            row=make(model,measure,age,profile,top,dense,refine,folder)
+            rows.append(dict(body=b,**row))
+            table(out/'shapes.csv',rows)
+            print(b,row,flush=True)
+        except Exception:
+            (folder/'generation-error.log').write_text(traceback.format_exc())
+            print(b,'generation-error',traceback.format_exc(),flush=True)
+    if not rows:
+        raise RuntimeError('no generated bodies')
+
+
+if __name__=='__main__':
+    export(Path(sys.argv[1]),Path(sys.argv[2]),json.loads(Path(sys.argv[3]).read_text()))

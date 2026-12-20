@@ -1,0 +1,67 @@
+body,clip,frame,rest_pairs,total,extra,lost,dominant
+Mid,stand,0,708,708,0,0,
+Mid,walk,0,708,708,0,0,
+Mid,wide_step,0,708,708,0,0,
+Mid,bend,0,708,708,0,0,
+Mid,turn,0,708,708,0,0,
+Mid,arms_up,0,708,708,0,0,
+Mid,elbow,0,708,708,0,0,
+Mid,leg_out,0,708,708,0,0,
+Mid,squat,67,708,1154,446,0,spine05/spine05=150 spine05/upperleg01.L=101 spine05/upperleg01.R=101
+Mid,sit,64,708,1146,438,0,spine04/upperleg01.L=89 spine04/upperleg01.R=89 spine05/upperleg01.L=68
+Mid,bend_arms,0,708,708,0,0,
+Sport,stand,0,736,736,0,0,
+Sport,walk,0,736,736,0,0,
+Sport,wide_step,0,736,736,0,0,
+Sport,bend,0,736,736,0,0,
+Sport,turn,0,736,736,0,0,
+Sport,arms_up,0,736,736,0,0,
+Sport,elbow,0,736,736,0,0,
+Sport,leg_out,0,736,736,0,0,
+Sport,squat,63,736,814,78,0,spine05/spine05=78
+Sport,sit,63,736,1262,526,0,spine05/upperleg01.R=126 spine05/upperleg01.L=126 spine05/spine05=94
+Sport,bend_arms,0,736,736,0,0,
+Wide,stand,0,712,712,0,0,
+Wide,walk,0,712,712,0,0,
+Wide,wide_step,0,712,712,0,0,
+Wide,bend,0,712,712,0,0,
+Wide,turn,0,712,712,0,0,
+Wide,arms_up,0,712,712,0,0,
+Wide,elbow,0,712,712,0,0,
+Wide,leg_out,0,712,712,0,0,
+Wide,squat,66,712,828,116,0,spine05/spine05=108 spine05/upperleg01.R=4 spine05/upperleg01.L=4
+Wide,sit,55,712,1168,456,0,spine05/upperleg01.R=115 spine05/upperleg01.L=115 spine05/spine05=114
+Wide,bend_arms,0,712,712,0,0,
+Deep,stand,0,712,712,0,0,
+Deep,walk,0,712,712,0,0,
+Deep,wide_step,0,712,712,0,0,
+Deep,bend,0,712,712,0,0,
+Deep,turn,0,712,712,0,0,
+Deep,arms_up,0,712,712,0,0,
+Deep,elbow,0,712,712,0,0,
+Deep,leg_out,0,712,712,0,0,
+Deep,squat,56,712,1176,464,0,spine05/upperleg01.L=138 spine05/upperleg01.R=138 spine05/spine05=78
+Deep,sit,67,712,1192,480,0,spine04/upperleg01.L=116 spine04/upperleg01.R=116 spine05/upperleg01.R=66
+Deep,bend_arms,0,712,712,0,0,
+Compact,stand,0,714,714,0,0,
+Compact,walk,33,714,720,6,0,spine05/spine05=6
+Compact,wide_step,48,714,732,18,0,spine05/spine05=18
+Compact,bend,59,714,884,170,0,spine02/spine03=108 spine02/spine02=62
+Compact,turn,0,714,714,0,0,
+Compact,arms_up,0,714,714,0,0,
+Compact,elbow,0,714,714,0,0,
+Compact,leg_out,0,714,714,0,0,
+Compact,squat,63,714,1396,682,0,spine04/upperleg01.R=138 spine04/upperleg01.L=138 spine02/spine03=94
+Compact,sit,63,714,1360,646,0,spine04/upperleg01.L=155 spine04/upperleg01.R=155 spine05/upperleg01.R=74
+Compact,bend_arms,65,714,854,140,0,spine02/spine02=96 spine02/spine03=44
+Lean,stand,0,718,718,0,0,
+Lean,walk,0,718,718,0,0,
+Lean,wide_step,0,718,718,0,0,
+Lean,bend,0,718,718,0,0,
+Lean,turn,0,718,718,0,0,
+Lean,arms_up,0,718,718,0,0,
+Lean,elbow,0,718,718,0,0,
+Lean,leg_out,0,718,718,0,0,
+Lean,squat,52,718,738,20,0,spine05/spine05=20
+Lean,sit,66,718,1088,370,0,spine05/upperleg01.R=93 spine05/upperleg01.L=93 spine05/spine05=48
+Lean,bend_arms,0,718,718,0,0,

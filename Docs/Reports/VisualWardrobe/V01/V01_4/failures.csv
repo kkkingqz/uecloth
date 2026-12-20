@@ -1,0 +1,17 @@
+body,clip,frame,issue,correction,skin,pairs,bones
+Deep,sit,67,skin_reserve,combined,editor,10,spine04/upperleg01.R=6 spine04/upperleg01.L=4
+Deep,sit,67,skin_reserve,combined,full_weights,0,
+Deep,sit,67,skin_reserve,combined,base_mesh,0,
+Deep,sit,67,skin_reserve,combined,subdivide_after_skinning,0,
+Deep,sit,67,skin_reserve,no_corrections,editor,10,spine04/upperleg01.R=6 spine04/upperleg01.L=4
+Deep,sit,67,skin_reserve,no_corrections,full_weights,0,
+Deep,sit,67,skin_reserve,no_corrections,base_mesh,0,
+Deep,sit,67,skin_reserve,no_corrections,subdivide_after_skinning,0,
+Compact,squat,59,reserve_self,combined,editor,1,spine05/spine05=1
+Compact,squat,59,reserve_self,no_corrections,editor,1,spine05/spine05=1
+Compact,squat,58,core_self,combined,editor,22,upperleg01.L/upperleg01.L=11 upperleg01.R/upperleg01.R=5 upperleg01.L/spine05=4
+Compact,squat,58,core_self,no_corrections,editor,22,upperleg01.L/upperleg01.L=11 upperleg01.R/upperleg01.R=5 upperleg01.L/spine05=4
+Compact,sit,65,reserve_self,combined,editor,15,upperleg01.R/upperleg01.R=5 spine05/upperleg01.R=4 spine05/spine05=3
+Compact,sit,65,reserve_self,no_corrections,editor,15,upperleg01.R/upperleg01.R=5 spine05/upperleg01.R=4 spine05/spine05=3
+Compact,sit,60,core_self,combined,editor,32,upperleg01.R/upperleg01.R=11 upperleg01.L/upperleg01.L=10 upperleg01.R/spine05=4
+Compact,sit,60,core_self,no_corrections,editor,32,upperleg01.R/upperleg01.R=11 upperleg01.L/upperleg01.L=10 upperleg01.R/spine05=4

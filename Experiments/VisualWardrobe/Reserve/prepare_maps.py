@@ -1,4 +1,5 @@
 """Separate material coordinates, motion control and compressible depth."""
+import ctypes as ct
 import json
 import os
 import sys
@@ -11,22 +12,50 @@ from sections import measure
 sf=Path(__file__).resolve().parents[2]/'BakedWardrobe/SideFX'
 sys.path[:0]=[str(sf/'AdaptiveCore'),str(sf/'BodyRig')]
 from maps import config,fields
-from validate import closest,read,table
+from validate import closest,read,table,lib
 from model import profile,compression
+
+
+def skin_clearance(reserve,points):
+    f=np.ascontiguousarray(reserve['f'],dtype='i')
+    v=np.ascontiguousarray(reserve['v'],dtype='d')
+    gap=-closest(v,f,points)[0]
+    # On concave edges a nearest face can suggest a false penetration. Only
+    # reverse the sign if the full closed shell confirms an exterior point.
+    ids=np.flatnonzero(gap<0)
+    if len(ids):
+        query=np.ascontiguousarray(points[ids],dtype='d')
+        winding=np.empty(len(ids))
+        array=np.ctypeslib.ndpointer
+        evaluate=lib['winding']
+        evaluate.argtypes=[ct.c_int,array(np.int32,2,flags='C_CONTIGUOUS'),
+                              array(np.float64,2,flags='C_CONTIGUOUS'),ct.c_int,
+                              array(np.float64,2,flags='C_CONTIGUOUS'),array(np.float64,1,flags='C_CONTIGUOUS')]
+        evaluate.restype=None
+        evaluate(len(f),f,v,len(ids),query,winding)
+        outside=np.abs(winding)<.1
+        print('clearance signs',list(zip(ids.tolist(),gap[ids].tolist(),winding.tolist())),flush=True)
+        gap[ids[outside]]*=-1
+    return gap
 
 
 def controls(w,mobility,depth,clearance):
     return w@mobility,np.minimum(w@depth,np.maximum(clearance,0))
 
 
-def build(src,root,bodies):
+def build(src,root,bodies,calibration=None):
     out=root/'summary'
     out.mkdir(exist_ok=True)
     s=np.load(src/'stencil.npz')
-    template=read('S')
+    baseline=np.load(Path(os.environ['SF70'])/'rig.npz')
+    if calibration is None:
+        template=read('S')
+    else:
+        template=baseline
+        ref_gap=calibration['gap_mm']
+        ref_height=float(calibration['height_cm'])
     params=config()
     base=fields(template,template,params)
-    baseline=np.load(Path(os.environ['SF70'])/'rig.npz')
     np.testing.assert_array_equal(base['region_weights'],baseline['region_weights'])
     zones=base['zones']
     refine=csr_matrix((s['weight'],s['ids'],s['start']),shape=(68558,13718))
@@ -43,10 +72,10 @@ def build(src,root,bodies):
         dense=dict(np.load(src/b/'dense.npz'))
         reserve=dict(np.load(folder/'Reserve.npz'))
         np.testing.assert_allclose(refine@rig['vertices_cm'],dense['vertices_cm'],atol=1.e-7,rtol=0)
-        clearance=-closest(reserve['v'],reserve['f'],dense['vertices_cm']*10)[0]
+        clearance=skin_clearance(reserve,dense['vertices_cm']*10)
         assert (clearance[w[:,1:].sum(1)>0]>0).all()
         height=json.loads((src/b/'profile.json').read_text())['height_cm']
-        if b=='S':
+        if calibration is None and b=='S':
             ref_gap,ref_height=clearance,height
         c=np.load(folder/'maps.npz')
         np.testing.assert_allclose(c['compression'],compression(rig,profile())['compression'],atol=1.e-6)

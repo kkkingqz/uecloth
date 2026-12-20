@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 import numpy as np
-from motion import (ORDER,CLIPS,read_mesh,compose,drive,skin_matrix,column,
+from motion import (CLIPS,read_body_mesh,compose,drive,skin_matrix,column,
                     table,correction)
 
 
@@ -30,9 +30,9 @@ def check(src,ue,root,b):
     rig=dict(np.load(src/b/'topology.npz'),**dict(np.load(src/b/'neutral.npz')))
     reserve=dict(np.load(folder/'Reserve.npz'))
     cuts=dict(np.load(folder/'sections.npz'))
-    pts,ref,weights,_=read_mesh(ue/'shared.bin',True)
-    rest=dict(skin=pts[ORDER.index(b)].astype(float)*10,reserve=reserve['v'],core=data['core_vertices_mm'])
-    binding=compose(ref[ORDER.index(b)],rig['parents'])
+    pts,ref,weights,_=read_body_mesh(ue,b)
+    rest=dict(skin=pts.astype(float)*10,reserve=reserve['v'],core=data['core_vertices_mm'])
+    binding=compose(ref,rig['parents'])
     influences=dict(skin=weights,reserve=reserve,core=dict(indices=data['core_indices'],weights=data['core_weights']))
     matrices={name:skin_matrix(dict(vertices_cm=p/10,labels=data['labels'],indices=influences[name]['indices'],
                                     weights=influences[name]['weights'])) for name,p in rest.items()}

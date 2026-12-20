@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 import numpy as np
-from motion import ORDER,read_mesh,knee_weights,elbow_weights,table
+from motion import read_body_mesh,knee_weights,elbow_weights,table
 
 
 def export(src,ue,root,bodies):
@@ -13,8 +13,8 @@ def export(src,ue,root,bodies):
         original=np.load(src/b/'dense.npz')
         reserve=np.load(folder/'Reserve.npz')
         core=np.load(folder/'bound.npz')
-        pts,ref,weights,_=read_mesh(ue/'shared.bin',True)
-        skin=pts[ORDER.index(b)].astype(float)*10
+        pts,ref,weights,_=read_body_mesh(ue,b)
+        skin=pts.astype(float)*10
         np.testing.assert_allclose(skin,original['vertices_cm']*10,atol=.0002,rtol=0)
         data=dict(labels=rig['labels'],core_vertices_mm=core['minimum_mm'],core_faces=core['minimum_faces'],
                   core_weights=core['minimum_weights'],core_indices=core['minimum_indices'])

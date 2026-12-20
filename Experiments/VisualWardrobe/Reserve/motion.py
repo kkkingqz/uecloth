@@ -15,6 +15,19 @@ COUNTS=('reserve_self','skin_reserve','core_reserve','core_self','skin_self','kn
         'forearm_self','bad_shell_winding','bad_core_winding','ambiguous')
 
 
+def read_body_mesh(ue,b):
+    # V01.4 profiles use native independent meshes. V01.3 keeps the shared morph control.
+    if (ue/'profiles.txt').is_file():
+        if b not in (ue/'profiles.txt').read_text().splitlines():
+            raise ValueError('unknown editor input')
+        pts,ref,weights,pick=read_mesh(ue/b/'mesh.bin')
+        index=0
+    else:
+        pts,ref,weights,pick=read_mesh(ue/'shared.bin',True)
+        index=ORDER.index(b)
+    return pts[index],ref[index],weights,pick
+
+
 def regions(points,rig):
     j=dict(zip(rig['labels'],rig['bone_heads_cm']*10))
     masks={}
@@ -133,9 +146,9 @@ def run(src,ue,root,b,mode,limit=0):
     refine=csr_matrix((s['weight'],s['ids'],s['start']),shape=(len(dense['vertices_cm']),len(rig['vertices_cm'])))
     rest=rig['vertices_cm']*10
     if mode!='sf7':
-        pts,ref,weights,_=read_mesh(ue/'shared.bin',True)
-        rest=pts[ORDER.index(b)].astype(float)*10
-        binding=compose(ref[ORDER.index(b)],rig['parents'])
+        pts,ref,weights,_=read_body_mesh(ue,b)
+        rest=pts.astype(float)*10
+        binding=compose(ref,rig['parents'])
         body=transform(rest/10,weights)
     correct=correction(rest,rig,mode=='combined')
     guard=correction(reserve['v'],rig)

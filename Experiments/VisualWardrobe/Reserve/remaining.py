@@ -4,7 +4,7 @@ from collections import Counter
 import sys
 from pathlib import Path
 import numpy as np
-from motion import ORDER,CLIPS,read_mesh,compose,drive,skin_matrix,column,table
+from motion import CLIPS,read_body_mesh,compose,drive,skin_matrix,column,table
 from replay import restore
 from report import read
 
@@ -14,10 +14,10 @@ def locate(src,ue,root,b):
     rig=np.load(src/b/'topology.npz')
     data=dict(np.load(folder/'joints.npz'))
     f=np.ascontiguousarray(np.load(src/b/'dense.npz')['faces'],dtype='i')
-    pts,ref,w,_=read_mesh(ue/'shared.bin',True)
-    v=pts[ORDER.index(b)].astype(float)*10
+    pts,ref,w,_=read_body_mesh(ue,b)
+    v=pts.astype(float)*10
     mat=skin_matrix(dict(vertices_cm=v/10,labels=rig['labels'],**w))
-    binding=compose(ref[ORDER.index(b)],rig['parents'])
+    binding=compose(ref,rig['parents'])
     lib=ct.CDLL(str(root/'pairs.so'))
     lib.create_surface.restype=ct.c_void_p
     ptr=ct.c_void_p

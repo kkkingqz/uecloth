@@ -2,6 +2,7 @@ module,stages,entry,reference
 Body,V01,Experiments/VisualWardrobe/Body/run.sh,Docs/Reports/VisualWardrobe/V01/V01_1/README.md
 BodyVariants,V01,Experiments/VisualWardrobe/BodyVariants/run.sh,Docs/Reports/VisualWardrobe/V01/V01_2/README.md
 Reserve,V01,Experiments/VisualWardrobe/Reserve/run.sh,Docs/Reports/VisualWardrobe/V01/V01_3/README.md
+ProfileTransfer,V01 V02 V03 V04 V06 V08,Experiments/VisualWardrobe/ProfileTransfer/run.sh,Docs/Reports/VisualWardrobe/V01/V01_4/README.md
 Deformation,V02 V03 V08 V10,Experiments/BakedWardrobe/SideFX/RepeatedMotion/joints.py,Docs/Reports/BakedWardrobe/SF7_Preset_347/README.md
 Garment,V04 V05 V08 V10,Experiments/BakedWardrobe/SideFX/PatternShowcase/patterns.py,Docs/Reports/BakedWardrobe/SF7_PatternShowcase/README.md
 Fit,V04 V05 V08 V09,Experiments/BakedWardrobe/UEPlayback/Matrix/place_matrix.py,Docs/Reports/BakedWardrobe/UE1_3/README.md
