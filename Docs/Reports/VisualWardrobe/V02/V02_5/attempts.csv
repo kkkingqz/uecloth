@@ -1,0 +1,19 @@
+operation,logs,result,comment
+export,export.log,failed,/usr/bin/time отсутствует
+export,export2.log,failed,SciPy ожидает углы одной оси в массиве N×1
+export,export3.log,completed,pack · Bash time · 0.517 s
+editor_build,build1.log,failed,сериализация const int через FArchive
+editor_build,build2.log,failed,UBT первого запуска ещё держал блокировку
+editor_build,build3.log,completed,изменяемый индекс для FArchive
+timing,check.log,failed,выход за конец ряда в тесте временного скачка
+editor_build,build4.log,completed,граница проверяется до увеличения времени · добавлены полные циклы reach
+timing,check2.log repeat.log,completed,два совпавших прогона по шесть настроек
+inspector,gcc.log review.log,completed,180 сравнений
+editor_smoke,smoke.log,completed,Entry
+vulkan,preview.log,completed,пять снимков
+editor_build,build5.log,completed,добавлены четыре однофакторных контроля
+timing,full.log full-repeat.log,completed,два совпавших прогона по десять настроек
+inspector,final-review.log,completed,180 сравнений совпали с коротким набором
+editor_smoke,smoke2.log,completed,Entry
+vulkan,preview2.log,completed,пять снимков
+regression,regression.log regression-compare.log,completed,15 файлов V02.4 совпали по SHA-256

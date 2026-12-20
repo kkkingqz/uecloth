@@ -1,7 +1,7 @@
 id,subject,requires,status,report
 V00,Архив и контрольные данные,,recorded,Docs/Reports/VisualWardrobe/V00/README.md
 V01,Параметрическое тело,V00,recorded,Docs/Reports/VisualWardrobe/V01/README.md
-V02,Динамика мягких тканей,V01,active,Docs/Reports/VisualWardrobe/V02/README.md
+V02,Динамика мягких тканей,V01,recorded,Docs/Reports/VisualWardrobe/V02/README.md
 V03,Сдавливание и перенос объёма,V01,planned,
 V04,Стандартные размеры и посадка,V01,planned,
 V05,Регулируемый пояс,V00,active,Docs/Reports/VisualWardrobe/V05/README.md

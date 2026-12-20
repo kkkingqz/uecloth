@@ -8,10 +8,12 @@ mode=${2:-play}
 args=(-vulkan -windowed -ResX=1600 -ResY=1000 -ForceRes -NoVSync
     '-ExecCmds=DisableAllScreenMessages,r.AntiAliasingMethod 1,r.MotionBlurQuality 0,r.ScreenPercentage 100,r.BloomQuality 0')
 case "$mode" in
-    check|preview)
+    check|timing|preview)
         dest=$(realpath -m "${3:?new output directory}")
         mkdir "$dest"
-        if [[ $mode == check ]]; then
+        if [[ $mode == timing ]]; then
+            args=(-nullrhi -unattended "-TRPTissueTiming=$dest")
+        elif [[ $mode == check ]]; then
             args=(-nullrhi -unattended "-TRPTissueCheck=$dest")
         else
             args+=(-RenderOffscreen -unattended "-TRPTissuePreview=$dest")

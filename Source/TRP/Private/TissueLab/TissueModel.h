@@ -66,7 +66,7 @@ struct FModel
     bool Init(UWorld* World,const FString& Path);
     bool Select(int32 Index);
     bool Start(int32 Index);
-    bool Advance();
+    bool Advance(bool Surface=true);
     bool Pose(bool First,bool Surface=true);
     bool Seek(int32 Target);
     bool Apply();

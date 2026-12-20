@@ -167,11 +167,11 @@ bool FModel::Start(int32 Index)
     return Pose(true);
 }
 
-bool FModel::Advance()
+bool FModel::Advance(bool Surface)
 {
     if (Frame>=Last()) return false;
     ++Frame;
-    return Pose(false);
+    return Pose(false,Surface);
 }
 
 bool FModel::Seek(int32 Target)

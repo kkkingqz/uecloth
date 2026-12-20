@@ -1,4 +1,4 @@
-#include "TissueModel.h"
+#include "TissuePlayback.h"
 #if WITH_EDITOR
 #include "../FitOrbit.h"
 #include "Engine/GameViewportClient.h"
@@ -18,9 +18,8 @@
 
 namespace TRPTissue
 {
-struct FStudio
+struct FStudio : FPlayback
 {
-    FModel L;
     TRPNative::FFitDisplay Display;
     TRPNative::FSceneModel Model;
     TWeakObjectPtr<UGameViewportClient> Viewport;
@@ -35,17 +34,8 @@ struct FStudio
         const TCHAR* Files[]={TEXT("TissueLab.json"),TEXT("TissueLab_B.json"),TEXT("TissueLab_C.json")};
         File=FPaths::ConvertRelativePathToFull((Preview.IsEmpty()?FPaths::ProjectSavedDir():Preview)/Files[N]);
     }
-    void Seek(int N)
-    {
-        Playing=false;
-        Clock=0;
-        Failed|=!L.Seek(N);
-        Dirty=true;
-    }
     int32 Zone=0, Ticks=0, Preset=2;
-    bool Playing=false, Loop=false, Highlight=true, Rebind=true, Dirty=true, Failed=false, All=false;
-    double Clock=0;
-    float Rate=1.f;
+    bool Highlight=true, Rebind=true, All=false;
     void Camera()
     {
         Display.View(false);
@@ -71,13 +61,6 @@ struct FStudio
         Dirty=true;
         Reapply=true;
         Preset=-1;
-    }
-    void Play(int Clip,bool Active)
-    {
-        Failed|=!L.Start(Clip);
-        Playing=Active;
-        Clock=0;
-        Dirty=true;
     }
     void Switch(int B)
     {
@@ -125,13 +108,6 @@ struct FStudio
         }
         Display.Publish(Rebind);
         Rebind=Dirty=false;
-    }
-    void Advance()
-    {
-        if (L.Frame<L.Last()) Failed|=!L.Advance();
-        else if (Loop) Failed|=!L.Start(L.Clip);
-        else Playing=false;
-        Dirty=true;
     }
 };
 
@@ -251,6 +227,7 @@ class STissuePanel final : public TRPNative::SFitOrbit
         for (int I=0;I<P->L.Keys.Num();++I)
         {
             FString Title=I<UE_ARRAY_COUNT(Names)?FString(Names[I]):P->L.Keys[I];
+            if (P->L.Keys[I]==TEXT("reach")) Title=TEXT("Потянуться с разворотом");
             Box->AddSlot().AutoHeight().Padding(1)[Button(Title,TEXT("Начать с первого кадра и сбросить историю"),
                 [this,I]{P->Play(I,I!=0);},[this,I]{return P->L.Clip==I;})];
         }
@@ -264,9 +241,9 @@ class STissuePanel final : public TRPNative::SFitOrbit
         R->AddSlot().Padding(1)[Button(TEXT("Пуск"),TEXT("Продолжить с сохранением скорости тканей"),[this]{
             if (P->L.Frame==P->L.Last()) P->Play(P->L.Clip,true); else P->Playing=true;},[this]{return P->Playing;})];
         R->AddSlot().Padding(1)[Button(TEXT("Пауза"),TEXT("Остановить время"),[this]{P->Playing=false;},[this]{return !P->Playing;})];
-        R->AddSlot().Padding(1)[Button(TEXT("+1"),TEXT("Один шаг в 1/60 с"),[this]{P->Playing=false; P->Advance();})];
+        R->AddSlot().Padding(1)[Button(TEXT("+1"),TEXT("Один шаг в 1/60 с"),[this]{P->Step();})];
         R=Row(Box);
-        R->AddSlot().Padding(1)[Button(TEXT("Цикл"),TEXT("При повторе начать с исходного состояния"),
+        R->AddSlot().Padding(1)[Button(TEXT("Цикл"),TEXT("Сбросить историю на границе. Если позы различаются, будет скачок"),
             [this]{P->Loop=!P->Loop;},[this]{return P->Loop;})];
         R->AddSlot().Padding(1)[Button(TEXT("С начала"),TEXT("Очистить историю и вернуться в начало"),
             [this]{P->Play(P->L.Clip,false);})];
@@ -316,6 +293,13 @@ bool Tick(UWorld* World,const FString& Path,float Seconds)
         auto& P=*Current;
         if (!P.L.Init(World,Path)) return false;
         FString Dir;
+        if (FParse::Value(FCommandLine::Get(),TEXT("TRPTissueTiming="),Dir))
+        {
+            if (!Timing(P,Dir)) return false;
+            UE_LOG(LogTemp,Display,TEXT("TRP_TISSUE_TIMING_COMPLETE"));
+            FPlatformMisc::RequestExitWithStatus(false,0);
+            return true;
+        }
         if (FParse::Value(FCommandLine::Get(),TEXT("TRPTissueCheck="),Dir))
         {
             if (!Check(P.L,Dir)) return false;
@@ -375,18 +359,22 @@ bool Tick(UWorld* World,const FString& Path,float Seconds)
         if (P.Ticks==203) FScreenshotRequest::RequestScreenshot(P.Preview/TEXT("turn.png"),true,false);
         if (P.Ticks==209) { P.Playing=false; P.Focus(); }
         if (P.Ticks==217) FScreenshotRequest::RequestScreenshot(P.Preview/TEXT("focus.png"),true,false);
-        if (P.Ticks==230)
+        const int Reach=P.L.Keys.IndexOfByKey(TEXT("reach"));
+        if (Reach!=INDEX_NONE && P.Ticks==220)
+        {
+            P.Switch(0); P.L.Settings.Mode=Spring; P.Choose(2);
+            P.Play(Reach,true); P.Display.Angle=25;
+        }
+        if (Reach!=INDEX_NONE && P.Ticks==245) P.Seek(30);
+        if (Reach!=INDEX_NONE && P.Ticks==252) FScreenshotRequest::RequestScreenshot(P.Preview/TEXT("reach.png"),true,false);
+        if (P.Ticks==(Reach==INDEX_NONE ? 230 : 260))
         {
             UE_LOG(LogTemp,Display,TEXT("TRP_TISSUE_PREVIEW_COMPLETE"));
             FPlatformMisc::RequestExitWithStatus(false,0);
             return true;
         }
     }
-    if (P.Playing)
-    {
-        P.Clock+=FMath::Min(Seconds,.1f)*P.Rate;
-        while (P.Clock>=Dt && P.Playing) { P.Clock-=Dt; P.Advance(); }
-    }
+    P.Pump(Seconds);
     if (P.Failed || (P.Reapply && !P.L.Apply())) return false;
     P.Reapply=false;
     if (P.Dirty || P.Rebind) P.Draw();
