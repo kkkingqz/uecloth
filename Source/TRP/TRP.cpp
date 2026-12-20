@@ -2,6 +2,7 @@
 #include "Private/FittingRoom/Room.h"
 #include "Private/SleeveMotion.h"
 #include "CoreMinimal.h"
+#include "Private/TissueLab/TissueModel.h"
 #include "Engine/World.h"
 #include "Modules/ModuleManager.h"
 
@@ -15,13 +16,14 @@ namespace TRPFabric { bool Run(const FString& Path); }
 class FTRPModule final : public FDefaultGameModuleImpl
 {
     FString RoomPath, FitPath, SleevePath;
-    FString FabricPath, BakedTeePath, BodyVariantsPath, SecondaryMotionPath;
+    FString FabricPath, BakedTeePath, BodyVariantsPath, SecondaryMotionPath, TissuePath;
     bool bActive = false;
 public:
     virtual void StartupModule() override
     {
         if (FParse::Value(FCommandLine::Get(), TEXT("TRPFittingRoom="), RoomPath) ||
 #if WITH_EDITOR
+            FParse::Value(FCommandLine::Get(), TEXT("TRPTissueLab="), TissuePath) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPSecondaryMotion="), SecondaryMotionPath) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPBodyVariants="), BodyVariantsPath) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPBakedTee="), BakedTeePath) ||
@@ -37,6 +39,9 @@ public:
     virtual void ShutdownModule() override
     {
         FWorldDelegates::OnWorldTickStart.RemoveAll(this);
+#if WITH_EDITOR
+        TRPTissue::End();
+#endif
         TRPRoom::End();
         TRPNative::EndScene();
     }
@@ -47,6 +52,15 @@ private:
         if (World && World->IsGameWorld() && World->HasBegunPlay() && !IsEngineExitRequested())
         {
 #if WITH_EDITOR
+            if (!TissuePath.IsEmpty())
+            {
+                if (!TRPTissue::Tick(World,TissuePath,World->GetDeltaSeconds()))
+                {
+                    UE_LOG(LogTemp,Error,TEXT("TRP_TISSUE_FAILED"));
+                    FPlatformMisc::RequestExitWithStatus(false,1);
+                }
+                return;
+            }
             if (!SecondaryMotionPath.IsEmpty())
             {
                 const bool Success = TRPSecondaryMotion::Run(World, SecondaryMotionPath);

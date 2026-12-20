@@ -6,6 +6,7 @@ ProfileTransfer,V01 V02 V03 V04 V06 V08,Experiments/VisualWardrobe/ProfileTransf
 TissueMotion,V02 V03 V06 V08,Experiments/VisualWardrobe/TissueMotion/review.sh,Docs/Reports/VisualWardrobe/V02/V02_1/README.md
 Gravity,V02 V03 V08,Experiments/VisualWardrobe/Gravity/review.sh,Docs/Reports/VisualWardrobe/V02/V02_2/README.md
 SecondaryMotion,V02 V03 V08 V09,Experiments/VisualWardrobe/SecondaryMotion/run.sh,Docs/Reports/VisualWardrobe/V02/V02_3/README.md
+TissueLab,V02 V03 V06 V08 V09,Experiments/VisualWardrobe/TissueLab/run.sh,Docs/Reports/VisualWardrobe/V02/V02_4/README.md
 Deformation,V02 V03 V08 V10,Experiments/BakedWardrobe/SideFX/RepeatedMotion/joints.py,Docs/Reports/BakedWardrobe/SF7_Preset_347/README.md
 Garment,V04 V05 V08 V10,Experiments/BakedWardrobe/SideFX/PatternShowcase/patterns.py,Docs/Reports/BakedWardrobe/SF7_PatternShowcase/README.md
 Fit,V04 V05 V08 V09,Experiments/BakedWardrobe/UEPlayback/Matrix/place_matrix.py,Docs/Reports/BakedWardrobe/UE1_3/README.md
