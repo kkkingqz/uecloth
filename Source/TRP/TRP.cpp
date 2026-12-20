@@ -6,6 +6,7 @@
 #include "Modules/ModuleManager.h"
 
 #if WITH_EDITOR
+namespace TRPBodyVariants { bool Run(const FString& Path); }
 namespace TRPBakedTee { bool Run(UWorld* World, const FString& Path); }
 namespace TRPFabric { bool Run(const FString& Path); }
 #endif
@@ -13,13 +14,14 @@ namespace TRPFabric { bool Run(const FString& Path); }
 class FTRPModule final : public FDefaultGameModuleImpl
 {
     FString RoomPath, FitPath, SleevePath;
-    FString FabricPath, BakedTeePath;
+    FString FabricPath, BakedTeePath, BodyVariantsPath;
     bool bActive = false;
 public:
     virtual void StartupModule() override
     {
         if (FParse::Value(FCommandLine::Get(), TEXT("TRPFittingRoom="), RoomPath) ||
 #if WITH_EDITOR
+            FParse::Value(FCommandLine::Get(), TEXT("TRPBodyVariants="), BodyVariantsPath) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPBakedTee="), BakedTeePath) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPFabricMechanics="), FabricPath) ||
 #endif
@@ -43,6 +45,14 @@ private:
         if (World && World->IsGameWorld() && World->HasBegunPlay() && !IsEngineExitRequested())
         {
 #if WITH_EDITOR
+            if (!BodyVariantsPath.IsEmpty())
+            {
+                const bool Success = TRPBodyVariants::Run(BodyVariantsPath);
+                if (Success) { UE_LOG(LogTemp, Display, TEXT("TRP_BODY_VARIANTS_COMPLETE")); }
+                else { UE_LOG(LogTemp, Error, TEXT("TRP_BODY_VARIANTS_FAILED")); }
+                FPlatformMisc::RequestExitWithStatus(false, Success ? 0 : 1);
+                return;
+            }
             if (!BakedTeePath.IsEmpty())
             {
                 const bool Success = TRPBakedTee::Run(World, BakedTeePath);
