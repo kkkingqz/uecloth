@@ -172,6 +172,22 @@ fr = sstep(0.32,0.12,fr_f1)*(fr_id>0.62)*frzone
 
 # areola, nipple
 base = mix(base, col((204,140,126)), 0.80*areW*(0.85+0.3*n_mott)); base = mix(base, col((186,116,108)), 0.65*areW*sstep(0.016,0.007,dn)); base = mix(base, col((178,106,100)), 0.7*nipW)
+# navel: vertical slit under a soft upper hood (pigment only, no baked shading)
+NAV = (0.0, 0.1035, 0.158)
+navzone = body & (np.abs(X)<0.02) & (np.abs(Y-NAV[1])<0.025) & (Z>0.13)
+def navel_h(x, y):
+    ex = x/0.0026; ey = (y-NAV[1]+0.0005)/0.0075
+    slit = -0.0014*np.exp(-(ex**2+ey**2)**1.2)
+    hood = 0.00050*np.exp(-((x/0.0058)**2+((y-NAV[1]-0.0060)/0.0028)**2))
+    rim = -0.00025*np.exp(-((np.sqrt((x/0.0062)**2+((y-NAV[1])/0.0085)**2)-1.0)/0.35)**2)
+    return slit+hood+rim
+nx_ = X/0.0021; ny_ = (Y-NAV[1]+0.0005)/0.0068
+navIn = np.exp(-(nx_**2+ny_**2)**1.5)*navzone
+navRim = np.exp(-((np.sqrt((X/0.0062)**2+((Y-NAV[1])/0.0100)**2)-0.9)/0.45)**2)*navzone
+navHood = np.exp(-((X/0.0050)**2+((Y-NAV[1]-0.0045)/0.0020)**2))*navzone
+base = mix(base, col((214,160,140)), 0.45*navRim)
+base = mix(base, col((186,128,114)), 0.50*navHood)
+base = mix(base, col((142,98,88)), 0.85*navIn)
 # lips with soft gradient (fuller centre)
 lipcol = mix(np.broadcast_to(col((204,122,120)),(R,R,3)), col((190,104,106)), sstep(0.0,0.004,-dy)*0.5)
 base = mix(base, lipcol, 0.88*lipW)
@@ -231,6 +247,7 @@ rough -= 0.10*np.clip(tz,0,1)*skin
 rough += 0.04*n_mott
 rough = rough*(1-lipW)+0.45*lipW
 rough = rough*(1-areW*0.3)+0.5*areW*0.3
+rough = rough*(1-navIn*0.5)+0.40*navIn*0.5
 rough[mouth]=0.30; rough[tongue]=0.32; rough[eyeC]=0.22; rough[eyeF]=0.05; rough[eyeB]=0.08
 rough = rough*(1-nails)+0.28*nails
 rough = np.clip(rough + 0.03*n_fine,0.03,1)
@@ -241,6 +258,11 @@ rough = np.clip(rough + 0.03*n_fine,0.03,1)
 softW = np.clip(lipW + browW*0 + (eyeF|eyeB|eyeC|mouth|tongue),0,1)
 g = np.zeros((R,R,3),np.float32); heightfield(pos, nrm, faceW.astype(np.float32), lipW.astype(np.float32), softW.astype(np.float32), g, PERM, GRAD)
 nonskin = (eyeF|eyeB|eyeC|mouth)
+_e = 5e-5; _h0 = navel_h(X, Y)
+_gx = (navel_h(X+_e, Y)-_h0)/_e; _gy = (navel_h(X, Y+_e)-_h0)/_e
+_gn = np.stack([_gx, _gy, np.zeros_like(_gx)],-1)*navzone[...,None]
+_gn -= nrm*(_gn*nrm).sum(-1,keepdims=True)
+g += _gn.astype(np.float32)
 g[nonskin] = 0
 g[tongue] *= 0.5
 npert = nrm - g*2.2
