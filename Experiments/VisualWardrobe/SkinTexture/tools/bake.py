@@ -28,14 +28,20 @@ def rast(px, F, V, N, R, pos, nor, tid, cov):
                     for k in range(6):
                         nor[y,x,k] = w0*N[a,k]+w1*N[b,k]+w2*N[c,k]
                     tid[y,x] = t; cov[y,x] = 1
+import os
+outdir = sys.argv[3]; os.makedirs(outdir, exist_ok=True)
 pos = np.zeros((R,R,3),np.float32); nor=np.zeros((R,R,6),np.float32)
 tid = np.full((R,R),-1,np.int32); cov=np.zeros((R,R),np.uint8)
 rast(px,F,V,N,R,pos,nor,tid,cov)
-nn = nor[...,:3]/np.maximum(np.linalg.norm(nor[...,:3],axis=2,keepdims=True),1e-9)
-tt = nor[...,3:]; tt = tt - nn*(tt*nn).sum(2,keepdims=True); tt/=np.maximum(np.linalg.norm(tt,axis=2,keepdims=True),1e-9)
-nor = np.concatenate([nn,tt],2).astype(np.float32)
-# dilate: nearest covered pixel
-_, (iy, ix) = ndimage.distance_transform_edt(cov==0, return_indices=True)
-posd = pos[iy,ix]; nord = nor[iy,ix]; tidd = tid[iy,ix]
-np.savez(sys.argv[3], pos=posd, nor=nord, tid=tidd, cov=cov)
-print('covered', cov.sum())
+np.save(outdir+'/cov.npy', cov)
+iy, ix = ndimage.distance_transform_edt(cov==0, return_distances=False, return_indices=True)
+iy = iy.astype(np.int32); ix = ix.astype(np.int32)
+np.save(outdir+'/tid.npy', tid[iy,ix]); del tid
+np.save(outdir+'/pos.npy', pos[iy,ix]); del pos
+for r0 in range(0, R, 1024):       # normalise normal+tangent strip by strip
+    blk = nor[iy[r0:r0+1024], ix[r0:r0+1024]]
+    nn = blk[...,:3]/np.maximum(np.linalg.norm(blk[...,:3],axis=2,keepdims=True),1e-9)
+    tt = blk[...,3:]; tt = tt - nn*(tt*nn).sum(2,keepdims=True); tt/=np.maximum(np.linalg.norm(tt,axis=2,keepdims=True),1e-9)
+    nor[r0:r0+1024] = np.concatenate([nn,tt],2) if False else nor[r0:r0+1024]
+    np.save(outdir+'/nor_%05d.npy'%r0, np.concatenate([nn,tt],2).astype(np.float32))
+print('covered', int(cov.sum()))
