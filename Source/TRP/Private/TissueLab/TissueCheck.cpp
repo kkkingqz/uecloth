@@ -109,8 +109,10 @@ static bool CaptureContactLayers(FModel& L,const FString& Dir)
     return true;
 }
 
+bool CaptureHistory(FModel& L,const FString& Dir);
 bool Check(FModel& L,const FString& Dir)
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPTissueHistory"))) return CaptureHistory(L,Dir);
     auto& S=L.Settings;
     if (FParse::Param(FCommandLine::Get(),TEXT("TRPTissueLayerCapture"))) return CaptureContactLayers(L,Dir);
     if (!SettingsTest(S,Dir) || !InspectControls(L,Dir)) return false;
