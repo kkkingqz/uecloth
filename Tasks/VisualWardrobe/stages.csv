@@ -5,7 +5,7 @@ V02,Динамика мягких тканей,V01,recorded,Docs/Reports/VisualW
 V03,Сдавливание и перенос объёма,V01,recorded,Docs/Reports/VisualWardrobe/V03/README.md
 V04,Стандартные размеры и посадка,V01,recorded,Docs/Reports/VisualWardrobe/V04/README.md
 V05,Регулируемый пояс,V00,recorded,Docs/Reports/VisualWardrobe/V05/README.md
-V06,Анимация и история движения,V01,active,Docs/Reports/VisualWardrobe/V06/README.md
+V06,Анимация и история движения,V01,recorded,Docs/Reports/VisualWardrobe/V06/README.md
 V07,Свободная ткань и стоимость кадра,V00,active,Docs/Reports/VisualWardrobe/V07/README.md
 V08,Облегающая одежда в движении,V02 V03 V04 V06,planned,
 V09,Связь с Chaos и комплекты,V05 V07 V08,planned,

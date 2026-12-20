@@ -110,8 +110,10 @@ static bool CaptureContactLayers(FModel& L,const FString& Dir)
 }
 
 bool CaptureHistory(FModel& L,const FString& Dir);
+bool CheckStream(FModel& L,const FString& Dir);
 bool Check(FModel& L,const FString& Dir)
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPMotionStream"))) return CheckStream(L,Dir);
     if (FParse::Param(FCommandLine::Get(),TEXT("TRPTissueHistory"))) return CaptureHistory(L,Dir);
     auto& S=L.Settings;
     if (FParse::Param(FCommandLine::Get(),TEXT("TRPTissueLayerCapture"))) return CaptureContactLayers(L,Dir);
