@@ -1,0 +1,12 @@
+// Diffuse the return fields along actual mesh edges. Boundaries stay at zero.
+if (i@free_rim) {
+    int nb[] = neighbours(0,@ptnum);
+    vector l = 0;
+    vector h = 0;
+    foreach (int q; nb) {
+        l += point(0,"lateral",q);
+        h += point(0,"edgeward",q);
+    }
+    v@lateral = lerp(v@lateral,l/max(1,len(nb)),0.5);
+    v@edgeward = lerp(v@edgeward,h/max(1,len(nb)),0.5);
+}

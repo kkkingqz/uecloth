@@ -1,0 +1,18 @@
+// SOP point wrangle. Anny +Y maps to Houdini -Z, positions in metres.
+function float ease32(float q) {
+    float u = clamp(q, 0.0, 1.0);
+    return u*u*(3.0-2.0*u);
+}
+float u = (@P.x*1000.0 - chf("cx"))/54.0;
+float v = (@P.y*1000.0 - chf("cz"))/46.0;
+float r = sqrt(u*u + v*v);
+float w = ease32((f@region-0.03)/0.32);
+float press = ease32((1.0-r)/0.75)*w;
+float rim = ease32((r-1.0)/0.55)*ease32((2.1-r)/0.55)*w;
+float c = u/max(r,1e-8);
+float s = v/max(r,1e-8);
+float dir = chf("orient_y");
+v@inward = set(0.0,0.0,dir*press);
+v@lateral = set(0.45*rim*c*c*c,0.0,-dir*rim*c*c);
+v@edgeward = set(0.0,0.45*rim*s*s*s,-dir*rim*s*s);
+i@free_rim = rim>0.0;
