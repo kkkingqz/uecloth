@@ -1,0 +1,6 @@
+W30_ref W30 rapid_squats trim local100 base 175 2 2 1 1 0 0 999 999
+W30_damped W30 rapid_squats trim local100 damping 175 2 2 1 1 0 0 55 999
+W30_skin W30 rapid_squats trim local100 friction 55 2 2 1 1 0 0 1 999
+W44_ref W44 rapid_squats trim local100 base 175 2 2 1 1 0 0 999 999
+W44_damped W44 rapid_squats trim local100 damping 175 2 2 1 1 0 0 55 999
+W44_skin W44 rapid_squats trim local100 friction 55 2 2 1 1 0 0 1 999

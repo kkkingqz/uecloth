@@ -1,0 +1,9 @@
+warp W44 rapid_squats trim local100 warp 8 2 2 1 1 0 0 3 6
+bend W44 rapid_squats trim local100 bend 8 2 2 1 1 0 0 3 6
+bias W44 rapid_squats trim local100 bias 8 2 2 1 1 0 0 3 6
+weft W44 rapid_squats trim local100 weft 8 2 2 1 1 0 0 3 6
+damping W44 rapid_squats trim local100 damping 8 2 2 1 1 0 0 3 6
+thickness W44 rapid_squats trim local100 thickness 8 2 2 1 1 0 0 3 6
+friction W44 rapid_squats trim local100 friction 8 2 2 1 1 0 0 3 6
+density W44 rapid_squats trim local100 density 8 2 2 1 1 0 0 3 6
+a W30 rapid_squats full all base 8 4 4 1 1 0 0 999 999

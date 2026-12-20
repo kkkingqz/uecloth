@@ -499,6 +499,13 @@ bool FSurfacePlayback::CheckPlayback()
 
 bool FSurfacePlayback::Tick(UWorld* World,float Seconds)
 {
+#if WITH_EDITOR
+    if (!ProfileDir.IsEmpty() && FParse::Param(FCommandLine::Get(),TEXT("TRPFreeStudy")))
+    {
+        extern bool TickFreeStudy(FSurfacePlayback&,UWorld*);
+        return TickFreeStudy(*this,World);
+    }
+#endif
     if (!ProfileDir.IsEmpty()) return Measure(World);
     // Automated shots use the same crop and object angles as reference.py.
     struct FShot {const TCHAR* Key; int32 Sample; const TCHAR* File; bool ShowGrid=false;};
