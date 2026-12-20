@@ -54,7 +54,9 @@ def snapshot(m,pose,x,d,k):
             level=k['pressure']
             # Use a broad carry field through the contact and fade at its edges.
             carry=m.near@(level*m.w)
-            shear=k['held']*travel*np.minimum(1.,(m.near@m.w)*1.5)[:,None]
+            # V08.3 replay can supply local tissue displacement from measured cloth.
+            # Its shape is independent of the scalar guide offset on the garment.
+            shear=k.get("local_held",k["held"])*travel*np.minimum(1.,(m.near@m.w)*1.5)[:,None]
         else:
             level=m.active.astype(float)*(k['gain'] if mode=='baked' else 0.)
             carry=m.near@(level*m.w)

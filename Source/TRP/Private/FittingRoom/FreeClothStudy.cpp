@@ -90,8 +90,26 @@ struct FSolve
         Props.SetDirty(K);
         return true;
     }
+    static bool SkinOnly(const FString& Key)
+    {
+        return Key==TEXT("skin0") || Key==TEXT("skin95");
+    }
+    bool SkinFriction(const FString& Key,bool Restore)
+    {
+        // V08.3 changes cloth/body friction only. Preserve cloth/cloth friction.
+        auto& P=Config.GetProperties();
+        const FName SkinKey(TEXT("SelfCollisionKinematicColliderFriction"));
+        const FName SelfKey(TEXT("SelfCollisionFriction"));
+        const float Target=Restore?Material.Friction:(Key==TEXT("skin0")?0.f:.95f);
+        if (!DynamicProp(P,TEXT("SelfCollisionKinematicColliderFriction"),Target)) return false;
+        const float SkinValue=P.GetValue<float>(SkinKey,-1.f);
+        const float SelfValue=P.GetValue<float>(SelfKey,-1.f);
+        UE_LOG(LogTemp,Display,TEXT("V08_FRICTION skin=%.2f self=%.2f"),SkinValue,SelfValue);
+        return SkinValue==Target && SelfValue==Material.Friction;
+    }
     bool Set(const FString& Key,bool Restore)
     {
+        if (SkinOnly(Key)) return SkinFriction(Key,Restore);
         const auto V=Restore?Material:Fabric(Key);
         auto& P=Config.GetProperties();
         if (Key==TEXT("warp")) return DynamicProp(P,TEXT("XPBDAnisoSpringStiffnessWarp"),V.Warp);
@@ -179,6 +197,7 @@ struct FSolve
             Props.SetValue(FName(TEXT("MaxNumIterations")),Case.It)<0) return false;
         if (Case.Kinematic) Props.AddValue(FName(TEXT("SelfCollideAgainstKinematicCollidersOnly")),true);
         Config.Initialize({Collection},true);
+        if (SkinOnly(Case.Option) && !SkinFriction(Case.Option,!Changed)) return false;
         Cloth=MakeUnique<Chaos::FClothingSimulationCloth>(&Config,&Mesh,TArray<Chaos::FClothingSimulationCollider*>(),0);
         Solver=MakeUnique<Chaos::FClothingSimulationSolver>(&Config,false);
         Solver->SetGravity(FVec(0,0,-981));
