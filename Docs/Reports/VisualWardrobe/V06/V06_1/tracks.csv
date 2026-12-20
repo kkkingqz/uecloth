@@ -1,0 +1,13 @@
+clip,offset,frames,snapshot,left,right
+stand,0,61,0,1,1
+walk,61,241,75,1,1
+wide_step,302,181,90,1,1
+bend,483,181,90,1,1
+turn,664,181,90,1,1
+arms_up,845,181,90,1,1
+elbow,1026,181,90,1,1
+leg_out,1207,181,90,0,1
+squat,1388,181,90,1,1
+sit,1569,181,90,1,1
+bend_arms,1750,181,90,1,1
+travel,1931,181,90,1,1
