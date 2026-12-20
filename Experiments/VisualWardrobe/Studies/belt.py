@@ -157,7 +157,7 @@ def run_case(source, root, mode, mm, loops, block, steps):
     (root/'config.json').write_text(json.dumps(meta))
     os.chdir(directory)
     run.root = source/'launcher-16'
-    run.run_job('W49', [HERE/'belt.py','hython',str(steps)], timeout=3600, allow_unattributed=True)
+    run.run_job('W49', [HERE/'belt.py','hython',str(steps)], timeout=0, allow_unattributed=True)
     return dict(**meta, **measure(root,directory/'W49'))
 
 

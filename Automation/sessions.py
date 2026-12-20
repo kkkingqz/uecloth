@@ -133,7 +133,7 @@ def key():
     return value
 
 
-def ask(payload, token, seconds):
+def ask(payload, token, seconds, *, response_limit=2**20):
     # No redirects or automatic retries. A lost response may already be billable.
     conn = http.client.HTTPSConnection("openrouter.ai", timeout=seconds)
     try:
@@ -141,8 +141,8 @@ def ask(payload, token, seconds):
                      headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
         response = conn.getresponse()
         check(response.status == 200, f"OpenRouter HTTP {response.status}")
-        body = response.read(2**20)
-        check(len(body) < 2**20, "response too large")
+        body = response.read(response_limit)
+        check(response_limit is None or len(body) < response_limit, "response too large")
         return json.loads(body)
     finally:
         conn.close()

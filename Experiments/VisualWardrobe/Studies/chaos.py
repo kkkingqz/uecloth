@@ -73,7 +73,7 @@ def run(matrix, linux, root, item, config, short=False):
     if short:
         args.append('-TRPStudioSmoke')
     with (root/'run.log').open('x') as f:
-        subprocess.run(args,cwd=app,check=True,stdout=f,stderr=subprocess.STDOUT,timeout=1500)
+        subprocess.run(args,cwd=app,check=True,stdout=f,stderr=subprocess.STDOUT)
     log = (root/'run.log').read_text(errors='replace')
     for mark in ('TRP_RENDER api=Vulkan','hardware=1 timestamps=1','TRP_STUDIO_COMPLETE'):
         if mark not in log:

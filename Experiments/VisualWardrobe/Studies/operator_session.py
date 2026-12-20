@@ -5,7 +5,6 @@ import csv
 import fcntl
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import time
@@ -21,7 +20,6 @@ BASE = ROOT/'Artifacts/BakedWardrobe'
 M = BASE/MATRIX
 PLAN = ROOT/'Tasks/VisualWardrobe/README.md'
 REPORT = ROOT/'Docs/Reports/VisualWardrobe'
-BUDGET = .50
 OPERATOR = """Ты ведёшь одну большую исследовательскую сессию TRP. Иди строго последовательно по подзадачам плана.
 Результат каждого шага и текст твоего ответа автоматически сохраняются в документации проекта.
 При выборе опыта верни первую строку ровно ID из предоставленного меню. Далее дай промежуточную запись на русском:
@@ -89,16 +87,49 @@ def controls(stage):
     return dict(source=name, rows=rows)
 
 
-def spec(stage):
+def spec(stage, previous=None):
     task = PLAN.read_text().split('## '+stage+' · ')[1].split('\n## ')[0]
-    return dict(stage=stage, task=task, scope=SCOPE[stage], directive=OPERATOR,
+    data = dict(stage=stage, task=task, scope=SCOPE[stage], directive=OPERATOR,
                 controls=controls(stage), steps=options(stage), model=sessions.PRESET,
-                limit_usd=BUDGET, revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+                revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
                 code={p.name:sessions.digest(p) for p in HERE.glob('*.py')})
 
 
-def reserve(stage):
-    data = spec(stage)
+    if previous:
+        root = ROOT/'Artifacts/VisualWardrobe'
+        folder = (root/previous).resolve()
+        if folder.parent != root.resolve() or folder.name != previous:
+            raise ValueError('invalid study directory')
+        prior = json.loads((folder/'plan.json').read_text())
+        state = json.loads((folder/'status.json').read_text())
+        docs = REPORT/stage/'OpenRouter'/previous
+        if (state['approval_id']!=sessions.fingerprint(prior) or not state['status'].startswith('Остановлено')
+                or state['stage']!=stage or (folder/'STOP').exists()):
+            raise ValueError('expected an interrupted study')
+        for key in ('stage','task','controls','scope','model','steps'):
+            if sessions.encode(prior[key])!=sessions.encode(data[key]):
+                raise ValueError('changed study: '+key)
+        history = json.loads((docs/'observations.json').read_text())['history']
+        if len(history)!=state['completed']+state['failed'] or len(history)>len(data['steps']):
+            raise ValueError('incomplete checkpoint')
+        for i,entry in enumerate(history):
+            title,choices = data['steps'][i]
+            if entry['step']!=title or entry['parameters'] not in choices:
+                raise ValueError('invalid selection')
+            original = entry.get('source',previous)
+            if Path(original).name!=original or original in ('.','..',''):
+                raise ValueError('invalid source')
+            saved = json.loads((root/original/f'{i+1:02}'/'result.json').read_text())
+            if saved!={k:v for k,v in entry.items() if k!='source'}:
+                raise ValueError('changed result')
+            entry['source']=original
+        data['checkpoint']=dict(previous=previous,history=history,cost_usd=state['cost_usd'],
+                                calls=state['calls'],completed=state['completed'],failed=state['failed'])
+    return data
+
+
+def reserve(stage,previous=None):
+    data = spec(stage,previous)
     folder = ROOT/'Artifacts/VisualWardrobe'/(time.strftime('%Y-%m-%d_%H-%M-%SZ_',time.gmtime())+stage+'_OpenRouter')
     folder.mkdir(parents=True)
     sessions.save(folder/'plan.json',data)
@@ -109,8 +140,8 @@ def reserve(stage):
 def gpu(folder):
     with (folder.parent/'studies-gpu.lock').open('a') as f:
         fcntl.flock(f.fileno(),fcntl.LOCK_EX)
-        if (folder/'STOP').exists() or shutil.disk_usage(folder).free < 20*2**30:
-            raise RuntimeError('STOP or disk space')
+        if (folder/'STOP').exists():
+            raise RuntimeError('STOP')
         yield
 
 
@@ -123,7 +154,7 @@ def trial(stage, args, dest):
            ROOT/'Experiments/BakedWardrobe/UEPlayback/Matrix/env.sh', HERE/'belt.py','run',M/'B',
            dest,args['mode'],str(args['mm']),str(args['loops']),str(args['block']),str(args['steps'])]
     with (dest/'console.log').open('x') as f:
-        subprocess.run(cmd,cwd=ROOT,stdout=f,stderr=subprocess.STDOUT,check=True,timeout=3900)
+        subprocess.run(cmd,cwd=ROOT,stdout=f,stderr=subprocess.STDOUT,check=True)
     return json.loads((dest/'data.json').read_text())
 
 
@@ -136,14 +167,21 @@ def note(path, text):
 def run(folder, approved):
     data = json.loads((folder/'plan.json').read_text())
     stage = data['stage']
-    if approved!=sessions.fingerprint(data) or sessions.fingerprint(spec(stage))!=approved:
+    checkpoint = data.get('checkpoint',{})
+    previous = checkpoint.get('previous')
+    if approved!=sessions.fingerprint(data) or sessions.fingerprint(spec(stage,previous))!=approved:
         raise ValueError('changed plan')
     (folder/'started').touch(exist_ok=False)
     docs = REPORT/stage/'OpenRouter'/folder.name
     docs.mkdir(parents=True)
     state = dict(stage=stage, started=sessions.now(), directory=str(folder.relative_to(ROOT)),
                  approval_id=approved, calls=0, cost_usd=0., completed=0, failed=0, status='started')
-    history = []
+    history = list(checkpoint.get('history',[]))
+    if previous:
+        state.update({k:checkpoint[k] for k in ('calls','cost_usd','completed','failed','previous')})
+        for i,entry in enumerate(history,1):
+            name=f'{i:02}.md'
+            note(docs/name,(REPORT/stage/'OpenRouter'/entry['source']/name).read_text())
     def publish(status):
         state.update(status=status,updated=sessions.now())
         sessions.save(folder/'status.json',state)
@@ -158,15 +196,17 @@ def run(folder, approved):
         publish('Подготовка')
         token = sessions.key()
         for i,(task,choices) in enumerate(data['steps']+[['Итоговый отчёт и передача следующей сессии',[]]],1):
-            if (folder/'STOP').exists() or state['cost_usd']>=BUDGET:
-                raise RuntimeError('STOP or cost limit')
+            if i<=len(history):
+                continue
+            if (folder/'STOP').exists():
+                raise RuntimeError('STOP')
             menu = {f'C{k:02}':v for k,v in enumerate(choices,1)}
             title = f'{i:02} · {task}'
             publish(f'{title} · запрос')
-            request = dict(model=data['model'],stream=False,max_tokens=4608 if not choices else 2304,
-                           messages=[dict(role='system',content=OPERATOR),dict(role='user',content=sessions.encode(
+            request = dict(model=data['model'],stream=False,
+                           messages=[dict(role='system',content=data['directive'] + (' Продолжай с первого незавершённого шага. Учитывай все сохранённые опыты.' if previous else '')),dict(role='user',content=sessions.encode(
                                dict(plan=data['task'],scope=data['scope'],control=data['controls'],
-                                    history=history,now=task,options=menu,
+                                    history=[{k:v for k,v in r.items() if k!='source'} for r in history],now=task,options=menu,
                                     instruction='Выбери один вариант и запиши выводы.' if choices else
                                     'Опыты завершены. Верни отчёт без ID.')))])
             state['calls']+=1
@@ -175,7 +215,7 @@ def run(folder, approved):
             dest=folder/prefix
             dest.mkdir()
             publish(f'{title} · ожидание ответа')
-            response=sessions.ask(request,token,180)
+            response=sessions.ask(request,token,None,response_limit=None)
             sessions.save(dest/'response.json',response)
             choice=response['choices'][0]
             answer=(choice['message']['content'] or '').strip()
@@ -211,8 +251,6 @@ def run(folder, approved):
                 note(page,text+'\n## Запись стенда\n\n```json\n'+json.dumps(
                     {k:v for k,v in entry.items() if k!='note'},ensure_ascii=False,indent=2)+'\n```\n')
                 publish(f'{title} · сохранено')
-            if state['failed']>=2 and state['completed']==0:
-                raise RuntimeError('bench unavailable')
         publish('Ответ получен, требуется разбор')
     except Exception as exc:
         (folder/'error.log').write_text(traceback.format_exc())
@@ -226,11 +264,12 @@ def run(folder, approved):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--prepare',choices=['V05','V07'])
+    parser.add_argument('--continue-from',type=Path)
     parser.add_argument('--run',type=Path)
     parser.add_argument('--approved')
     args=parser.parse_args()
     if args.prepare:
-        reserve(args.prepare)
+        reserve(args.prepare,args.continue_from.name if args.continue_from else None)
     elif args.run and args.approved:
         run(args.run.absolute(),args.approved)
     else:
