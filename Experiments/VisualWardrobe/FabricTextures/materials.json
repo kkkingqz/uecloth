@@ -1,0 +1,830 @@
+[
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "challis",
+  "name": "Штапель",
+  "construction": "ткань, полотняное переплетение",
+  "color_srgb": "#C98B86",
+  "size_px": 2048,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "challis_BaseColor.png",
+   "Normal_DX": "challis_Normal_DX.png",
+   "Roughness": "challis_Roughness.png",
+   "Height": "challis_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.05
+  ],
+  "roughness_mean": 0.576,
+  "ue_tiling_per_m": 40.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "chiffon",
+  "name": "Шифон",
+  "construction": "ткань, креповое полотняное",
+  "color_srgb": "#D8C5E2",
+  "size_px": 2048,
+  "repeat_mm": [
+   20,
+   20
+  ],
+  "texel_per_mm": 102.4,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "chiffon_BaseColor.png",
+   "Normal_DX": "chiffon_Normal_DX.png",
+   "Roughness": "chiffon_Roughness.png",
+   "Height": "chiffon_Height.png",
+   "Opacity": "chiffon_Opacity.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.035
+  ],
+  "roughness_mean": 0.574,
+  "ue_tiling_per_m": 50.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "cotton_modal",
+  "name": "Бельевой хлопок-модал",
+  "construction": "трикотаж, кулирная гладь",
+  "color_srgb": "#EDE3D3",
+  "size_px": 2048,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "cotton_modal_BaseColor.png",
+   "Normal_DX": "cotton_modal_Normal_DX.png",
+   "Roughness": "cotton_modal_Roughness.png",
+   "Height": "cotton_modal_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.08
+  ],
+  "roughness_mean": 0.688,
+  "ue_tiling_per_m": 40.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "denim",
+  "name": "Деним 12 oz",
+  "construction": "ткань, саржа 3/1",
+  "color_srgb": "#2C4673",
+  "size_px": 2048,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 40.96,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "denim_BaseColor.png",
+   "Normal_DX": "denim_Normal_DX.png",
+   "Roughness": "denim_Roughness.png",
+   "Height": "denim_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.16
+  ],
+  "roughness_mean": 0.816,
+  "ue_tiling_per_m": 20.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "denim_stretch",
+  "name": "Деним стрейч 9,5 oz",
+  "construction": "ткань, саржа 3/1",
+  "color_srgb": "#4C6C9A",
+  "size_px": 2048,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 40.96,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "denim_stretch_BaseColor.png",
+   "Normal_DX": "denim_stretch_Normal_DX.png",
+   "Roughness": "denim_stretch_Roughness.png",
+   "Height": "denim_stretch_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.13
+  ],
+  "roughness_mean": 0.776,
+  "ue_tiling_per_m": 20.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "elastic",
+  "name": "Бельевая резинка",
+  "construction": "тканая или вязаная лента",
+  "color_srgb": "#1F1F24",
+  "size_px": 2048,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "elastic_BaseColor.png",
+   "Normal_DX": "elastic_Normal_DX.png",
+   "Roughness": "elastic_Roughness.png",
+   "Height": "elastic_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.2
+  ],
+  "roughness_mean": 0.699,
+  "ue_tiling_per_m": 40.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "faux_leather",
+  "name": "Экокожа на трикотажной основе",
+  "construction": "плёнка ПУ на трикотажной основе",
+  "color_srgb": "#3D2A23",
+  "size_px": 2048,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 40.96,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "faux_leather_BaseColor.png",
+   "Normal_DX": "faux_leather_Normal_DX.png",
+   "Roughness": "faux_leather_Roughness.png",
+   "Height": "faux_leather_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.06
+  ],
+  "roughness_mean": 0.459,
+  "ue_tiling_per_m": 20.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "fleece",
+  "name": "Футер трёхнитка с начёсом",
+  "construction": "трикотаж, футер с начёсом",
+  "color_srgb": "#A6A8AC",
+  "size_px": 2048,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 40.96,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "fleece_BaseColor.png",
+   "Normal_DX": "fleece_Normal_DX.png",
+   "Roughness": "fleece_Roughness.png",
+   "Height": "fleece_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.2
+  ],
+  "roughness_mean": 0.919,
+  "ue_tiling_per_m": 20.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "foam",
+  "name": "Поролон для чашек",
+  "construction": "формованный спейсер 3,5 мм",
+  "color_srgb": "#D9B9A1",
+  "size_px": 2048,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "foam_BaseColor.png",
+   "Normal_DX": "foam_Normal_DX.png",
+   "Roughness": "foam_Roughness.png",
+   "Height": "foam_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.03
+  ],
+  "roughness_mean": 0.656,
+  "ue_tiling_per_m": 40.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "french_terry",
+  "name": "Футер двухнитка",
+  "construction": "трикотаж, футер петля",
+  "color_srgb": "#9AAE93",
+  "size_px": 2048,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 40.96,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "french_terry_BaseColor.png",
+   "Normal_DX": "french_terry_Normal_DX.png",
+   "Roughness": "french_terry_Roughness.png",
+   "Height": "french_terry_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.14
+  ],
+  "roughness_mean": 0.838,
+  "ue_tiling_per_m": 20.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "jersey_ce",
+  "name": "Кулирка с эластаном",
+  "construction": "трикотаж, кулирная гладь",
+  "color_srgb": "#EEEBE5",
+  "size_px": 2048,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "jersey_ce_BaseColor.png",
+   "Normal_DX": "jersey_ce_Normal_DX.png",
+   "Roughness": "jersey_ce_Roughness.png",
+   "Height": "jersey_ce_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.1
+  ],
+  "roughness_mean": 0.708,
+  "ue_tiling_per_m": 40.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "jersey_cotton",
+  "name": "Кулирная гладь",
+  "construction": "трикотаж, кулирная гладь",
+  "color_srgb": "#C99F47",
+  "size_px": 2048,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "jersey_cotton_BaseColor.png",
+   "Normal_DX": "jersey_cotton_Normal_DX.png",
+   "Roughness": "jersey_cotton_Roughness.png",
+   "Height": "jersey_cotton_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.11
+  ],
+  "roughness_mean": 0.788,
+  "ue_tiling_per_m": 40.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "jersey_viscose",
+  "name": "Вискозный трикотаж",
+  "construction": "трикотаж, кулирная гладь",
+  "color_srgb": "#2E6A59",
+  "size_px": 2048,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "jersey_viscose_BaseColor.png",
+   "Normal_DX": "jersey_viscose_Normal_DX.png",
+   "Roughness": "jersey_viscose_Roughness.png",
+   "Height": "jersey_viscose_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.08
+  ],
+  "roughness_mean": 0.537,
+  "ue_tiling_per_m": 40.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "lace",
+  "name": "Эластичное кружево",
+  "construction": "кружевное полотно",
+  "color_srgb": "#16151A",
+  "size_px": 2048,
+  "repeat_mm": [
+   100,
+   100
+  ],
+  "texel_per_mm": 20.48,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "lace_BaseColor.png",
+   "Normal_DX": "lace_Normal_DX.png",
+   "Roughness": "lace_Roughness.png",
+   "Height": "lace_Height.png",
+   "Opacity": "lace_Opacity.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.2
+  ],
+  "roughness_mean": 0.59,
+  "ue_tiling_per_m": 10.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "linen",
+  "name": "Лён",
+  "construction": "ткань, полотняное переплетение",
+  "color_srgb": "#CDBEA3",
+  "size_px": 2048,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 40.96,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "linen_BaseColor.png",
+   "Normal_DX": "linen_Normal_DX.png",
+   "Roughness": "linen_Roughness.png",
+   "Height": "linen_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.13
+  ],
+  "roughness_mean": 0.848,
+  "ue_tiling_per_m": 20.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "microfiber",
+  "name": "Бельевая микрофибра",
+  "construction": "трикотаж, основовязаное трико",
+  "color_srgb": "#E1C8AE",
+  "size_px": 2048,
+  "repeat_mm": [
+   20,
+   20
+  ],
+  "texel_per_mm": 102.4,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "microfiber_BaseColor.png",
+   "Normal_DX": "microfiber_Normal_DX.png",
+   "Roughness": "microfiber_Roughness.png",
+   "Height": "microfiber_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.04
+  ],
+  "roughness_mean": 0.438,
+  "ue_tiling_per_m": 50.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "poplin",
+  "name": "Поплин стрейч",
+  "construction": "ткань, полотняное переплетение",
+  "color_srgb": "#BDD2E6",
+  "size_px": 2048,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "poplin_BaseColor.png",
+   "Normal_DX": "poplin_Normal_DX.png",
+   "Roughness": "poplin_Roughness.png",
+   "Height": "poplin_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.05
+  ],
+  "roughness_mean": 0.649,
+  "ue_tiling_per_m": 40.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "power_mesh",
+  "name": "Сетка высокой упругости",
+  "construction": "основовязаная сетка",
+  "color_srgb": "#C99F88",
+  "size_px": 2048,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "power_mesh_BaseColor.png",
+   "Normal_DX": "power_mesh_Normal_DX.png",
+   "Roughness": "power_mesh_Roughness.png",
+   "Height": "power_mesh_Height.png",
+   "Opacity": "power_mesh_Opacity.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.1
+  ],
+  "roughness_mean": 0.539,
+  "ue_tiling_per_m": 40.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "rib",
+  "name": "Рибана 1×1",
+  "construction": "трикотаж, ластик 1×1",
+  "color_srgb": "#B4644A",
+  "size_px": 2048,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 40.96,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "rib_BaseColor.png",
+   "Normal_DX": "rib_Normal_DX.png",
+   "Roughness": "rib_Roughness.png",
+   "Height": "rib_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.18
+  ],
+  "roughness_mean": 0.786,
+  "ue_tiling_per_m": 20.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "satin",
+  "name": "Атлас (шармёз)",
+  "construction": "ткань, атласное переплетение",
+  "color_srgb": "#6D1F34",
+  "size_px": 2048,
+  "repeat_mm": [
+   20,
+   20
+  ],
+  "texel_per_mm": 102.4,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "satin_BaseColor.png",
+   "Normal_DX": "satin_Normal_DX.png",
+   "Roughness": "satin_Roughness.png",
+   "Height": "satin_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.022
+  ],
+  "roughness_mean": 0.235,
+  "ue_tiling_per_m": 50.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "sport",
+  "name": "Спортивный интерлок",
+  "construction": "трикотаж, интерлок",
+  "color_srgb": "#E06C5A",
+  "size_px": 2048,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "sport_BaseColor.png",
+   "Normal_DX": "sport_Normal_DX.png",
+   "Roughness": "sport_Roughness.png",
+   "Height": "sport_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.06
+  ],
+  "roughness_mean": 0.488,
+  "ue_tiling_per_m": 40.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "suiting",
+  "name": "Костюмная стрейч",
+  "construction": "ткань, саржа",
+  "color_srgb": "#4A4E57",
+  "size_px": 2048,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "suiting_BaseColor.png",
+   "Normal_DX": "suiting_Normal_DX.png",
+   "Roughness": "suiting_Roughness.png",
+   "Height": "suiting_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.06
+  ],
+  "roughness_mean": 0.723,
+  "ue_tiling_per_m": 40.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "sweater_knit",
+  "name": "Вязаное полушерстяное полотно",
+  "construction": "вязаный трикотаж, гладь",
+  "color_srgb": "#B8936E",
+  "size_px": 2048,
+  "repeat_mm": [
+   100,
+   100
+  ],
+  "texel_per_mm": 20.48,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "sweater_knit_BaseColor.png",
+   "Normal_DX": "sweater_knit_Normal_DX.png",
+   "Roughness": "sweater_knit_Roughness.png",
+   "Height": "sweater_knit_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.7
+  ],
+  "roughness_mean": 0.908,
+  "ue_tiling_per_m": 10.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "swim",
+  "name": "Бифлекс",
+  "construction": "трикотаж, основовязаное трико",
+  "color_srgb": "#1E8A99",
+  "size_px": 2048,
+  "repeat_mm": [
+   20,
+   20
+  ],
+  "texel_per_mm": 102.4,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "swim_BaseColor.png",
+   "Normal_DX": "swim_Normal_DX.png",
+   "Roughness": "swim_Roughness.png",
+   "Height": "swim_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.04
+  ],
+  "roughness_mean": 0.348,
+  "ue_tiling_per_m": 50.0
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "swim_lining",
+  "name": "Подкладочное трико для купальников",
+  "construction": "трикотаж, трико",
+  "color_srgb": "#E3D5C4",
+  "size_px": 2048,
+  "repeat_mm": [
+   20,
+   20
+  ],
+  "texel_per_mm": 102.4,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "swim_lining_BaseColor.png",
+   "Normal_DX": "swim_lining_Normal_DX.png",
+   "Roughness": "swim_lining_Roughness.png",
+   "Height": "swim_lining_Height.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "Opacity": "linear"
+  },
+  "height_range_mm": [
+   0.0,
+   0.03
+  ],
+  "roughness_mean": 0.608,
+  "ue_tiling_per_m": 50.0
+ }
+]
