@@ -20,6 +20,7 @@ GarmentTransfer,V04 V08,Experiments/VisualWardrobe/GarmentTransfer/run.sh,Docs/R
 FitMeasures,V04 V08,Experiments/VisualWardrobe/FitMeasures/run.sh,Docs/Reports/VisualWardrobe/V04/V04_3/README.md
 FitCapacity,V04 V05 V08 V12,Experiments/VisualWardrobe/FitCapacity/run.sh,Docs/Reports/VisualWardrobe/V04/V04_4/README.md
 Fit,V04 V05 V08 V09,Experiments/BakedWardrobe/UEPlayback/Matrix/place_matrix.py,Docs/Reports/BakedWardrobe/UE1_3/README.md
+BeltRetention,V05 V09 V12,Experiments/VisualWardrobe/BeltRetention/run.sh,Docs/Reports/VisualWardrobe/V05/Retention/README.md
 Equipment,V05 V09 V12,Source/TRP/Private/FittingRoom/SurfacePlayback.cpp,Experiments/BakedWardrobe/UEPlayback/Matrix/README.md
 Animation,V01 V02 V06 V08,Experiments/BakedWardrobe/motions.py,Docs/Reports/BakedWardrobe/P1_6/README.md
 Cloth,V07 V09,Source/TRP/Private/FittingRoom/SurfaceChaos.cpp,Docs/Reports/BakedWardrobe/UE1_3/README.md

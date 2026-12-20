@@ -7,6 +7,7 @@
 #include "Modules/ModuleManager.h"
 
 #if WITH_EDITOR
+namespace TRPWaist { bool Check(const FString& Path); }
 namespace TRPSecondaryMotion { bool Run(UWorld* World, const FString& Path); }
 namespace TRPBodyVariants { bool Run(const FString& Path); }
 namespace TRPBakedTee { bool Run(UWorld* World, const FString& Path); }
@@ -16,13 +17,14 @@ namespace TRPFabric { bool Run(const FString& Path); }
 class FTRPModule final : public FDefaultGameModuleImpl
 {
     FString RoomPath, FitPath, SleevePath;
-    FString FabricPath, BakedTeePath, BodyVariantsPath, SecondaryMotionPath, TissuePath;
+    FString FabricPath, BakedTeePath, BodyVariantsPath, SecondaryMotionPath, TissuePath, WaistPath;
     bool bActive = false;
 public:
     virtual void StartupModule() override
     {
         if (FParse::Value(FCommandLine::Get(), TEXT("TRPFittingRoom="), RoomPath) ||
 #if WITH_EDITOR
+            FParse::Value(FCommandLine::Get(), TEXT("TRPWaistState="), WaistPath) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPTissueLab="), TissuePath) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPSecondaryMotion="), SecondaryMotionPath) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPBodyVariants="), BodyVariantsPath) ||
@@ -52,6 +54,13 @@ private:
         if (World && World->IsGameWorld() && World->HasBegunPlay() && !IsEngineExitRequested())
         {
 #if WITH_EDITOR
+            if (!WaistPath.IsEmpty())
+            {
+                const bool Success = TRPWaist::Check(WaistPath);
+                if (!Success) { UE_LOG(LogTemp, Error, TEXT("TRP_WAIST_FAILED")); }
+                FPlatformMisc::RequestExitWithStatus(false, Success ? 0 : 1);
+                return;
+            }
             if (!TissuePath.IsEmpty())
             {
                 if (!TRPTissue::Tick(World,TissuePath,World->GetDeltaSeconds()))

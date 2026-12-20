@@ -1,0 +1,15 @@
+Belt_B_665 B W49 belt 665 short
+Rigid_B_665 B W49 belt 665 rigid
+Loose_B_755 B W49 belt 755 short
+FrictionOff_B_665 B W49 belt 665 slip
+RibBand_B_665 B W49 belt 665 rib
+Plain_B B W49 plain 0 short
+Elastic_B_665 B W49 elastic 665 short
+Side_B_665 B W49 side 665 short
+Formed_B_665 B W49 formed 665 long
+Formed_S_760 S W49 formed 760 short
+Formed_T_700 T W49 formed 700 short
+Webbing_B_665 B W49 webbing 665 short
+Full_B_665 B W49 formed 665 full
+RibMotion_B_665 B W49 belt 665 rib,long
+WebbingMotion_B_665 B W49 webbing 665 move
