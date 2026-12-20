@@ -1,0 +1,13 @@
+body,zone,max_change_mm
+S,cuff,3.2e-05
+S,belt,4.2e-05
+S,front,1.1e-05
+S,overlap,4.2e-05
+B,cuff,3.3e-05
+B,belt,1.9e-05
+B,front,8e-06
+B,overlap,3.2e-05
+T,cuff,2.5e-05
+T,belt,4.6e-05
+T,front,1.3e-05
+T,overlap,5e-05

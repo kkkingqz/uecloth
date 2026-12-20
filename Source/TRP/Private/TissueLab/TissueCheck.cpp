@@ -70,9 +70,49 @@ static bool InspectControls(FModel& L,const FString& Dir)
     return FFileHelper::SaveStringToFile(Rows,*(Dir/TEXT("independence.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 }
 
+// V03.5. One shared controller history for all surface samples at the same pose.
+// Store absolute corrections including gravity. Consumers subtract layer zero.
+static bool CaptureContactLayers(FModel& L,const FString& Dir)
+{
+    for (int B=0;B<L.Profiles.Num();++B)
+    {
+        L.Settings=FSettings();
+        if (!L.Select(B)) return false;
+        for (const TCHAR* Name:{TEXT("stand"),TEXT("arms_up"),TEXT("fast"),TEXT("turn"),TEXT("reach"),TEXT("bend")})
+        {
+            const int C=L.Keys.IndexOfByKey(FString(Name));
+            L.Settings=FSettings();
+            if (C==INDEX_NONE || !L.Start(C)) return false;
+            const FString Path=Dir/(L.Profiles[B]+TEXT("_")+Name+TEXT(".bin"));
+            TUniquePtr<FArchive> Out(IFileManager::Get().CreateFileWriter(*Path));
+            if (!Out) return false;
+            int32 Frames=L.Last()+1;
+            *Out << Frames;
+            Out->Serialize(L.Body.Active.GetData(),NActive*sizeof(int32));
+            for (int32 I=0;I<Frames;++I)
+            {
+                if (I && !L.Advance()) return false;
+                Out->Serialize(L.Body.Clips[C].Data.GetData()+I*NBone,NBone*sizeof(FMatrix34));
+                Out->Serialize(L.Base.GetData(),NV*sizeof(FVector3f));
+                for (int Layer=0;Layer<3;++Layer)
+                {
+                    L.Settings.Preset(Layer==2?3:2);
+                    if (!Layer) for (auto& Row:L.Settings.V) Row[amplitude]=0;
+                    if (!L.Apply()) return false;
+                    Out->Serialize(L.Delta.GetData(),NActive*sizeof(FVector3f));
+                }
+                L.Settings.Preset(2);
+            }
+            if (!Out->Close()) return false;
+        }
+    }
+    return true;
+}
+
 bool Check(FModel& L,const FString& Dir)
 {
     auto& S=L.Settings;
+    if (FParse::Param(FCommandLine::Get(),TEXT("TRPTissueLayerCapture"))) return CaptureContactLayers(L,Dir);
     if (!SettingsTest(S,Dir) || !InspectControls(L,Dir)) return false;
     for (int B=0;B<L.Profiles.Num();++B)
     {
