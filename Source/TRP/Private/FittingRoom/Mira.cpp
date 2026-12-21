@@ -1,5 +1,6 @@
 #if WITH_EDITOR
 #include "Mira.h"
+#include "FabricLab.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/MorphTarget.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -58,6 +59,7 @@ FMira::~FMira()
 
 bool FMira::Init(const FString& Root, UWorld* World)
 {
+    Idle.Root = Root;
     Material.Reset(LoadObject<UMaterialInterface>(nullptr,
         TEXT("/Game/TRPGenerated/MetaHuman/Anny/M_AnnyMira.M_AnnyMira")));
     auto* Asset = LoadObject<USkeletalMesh>(nullptr,
@@ -102,33 +104,40 @@ bool FMira::Init(const FString& Root, UWorld* World)
     return Rest.Num()==34657;
 }
 
-void FMira::Toggle()
+bool FMira::Start(FSurfacePlayback& P)
 {
-    if (!Enabled)
-    {
-        auto* Clip = LoadObject<UAnimSequence>(nullptr,
-            TEXT("/MetaHumanCharacter/Optional/Animation/TemplateAnimations/Technical_Loops/Idle/mhc_mh001_fmn_f_idle"));
-        if (!Clip || Face->GetSkeletalMeshAsset()->GetSkeleton()!=Clip->GetSkeleton())
-        {
-            UE_LOG(LogTemp,Error,TEXT("TRP_MIRA_IDLE_UNAVAILABLE"));
-            return;
-        }
-        Face->PlayAnimation(Clip,true);
-        Face->SetComponentTickEnabled(false);
-        if (!Face->GetPostProcessInstance()) { Face->Stop(); return; }
-    }
-    else
-    {
-        Face->Stop();
-        Animated = Rest;
-    }
-    Enabled = !Enabled;
+    auto* Clip = LoadObject<UAnimSequence>(nullptr,
+        TEXT("/MetaHumanCharacter/Optional/Animation/TemplateAnimations/Technical_Loops/Idle/mhc_mh001_fmn_f_idle"));
+    if (!Clip || Face->GetSkeletalMeshAsset()->GetSkeleton()!=Clip->GetSkeleton() ||
+        Clip->GetPlayLength()<=0 || !Idle.Bind(P)) return false;
+    Face->PlayAnimation(Clip,true);
+    Face->SetComponentTickEnabled(false);
+    Face->SetPlayRate(0);
+    if (!Face->GetPostProcessInstance()) { Face->Stop(); return false; }
+    Duration = Clip->GetPlayLength();
+    Clock = 0;
+    P.Playing = false;
+    Enabled = true;
+    Advance(0);
+    return true;
+}
+
+void FMira::Stop()
+{
+    if (!Enabled) return;
+    Face->Stop();
+    Animated = Rest;
+    Enabled = false;
     Changed = true;
 }
 
 bool FMira::Advance(float Seconds)
 {
     if (!Enabled) return Changed;
+    // Длины парных клипов отличаются на один отсчёт. Один цикл и одна фаза.
+    Clock = FMath::Fmod(Clock + Seconds,Duration);
+    Idle.Evaluate(Clock/Duration);
+    Face->SetPosition(float(Clock),false);
     Face->TickAnimation(Seconds,false);
     Face->RefreshBoneTransforms();
     Face->CacheRefToLocalMatrices(Matrices);
@@ -176,7 +185,15 @@ bool FMira::Submit(FSurfacePlayback& P, bool Check)
         const auto Pair = B.Cut[I];
         const FVector3f V = FMath::Lerp(Animated[Pair.X],Animated[Pair.Y],B.Fraction[I]);
         const FVector3f Local = (FVector3f(V.X,-V.Y,V.Z)*B.Scale+B.Shift)*.01f;
-        Points[B.Count+I] = Motion.TransformPosition(Local);
+        auto X = Motion.TransformPosition(Local);
+        if (Enabled && V.Z<153.5f)
+        {
+            // Нижний край следует за шеей. Выше подбородка действует поворот черепа.
+            const float Alpha = FMath::Max(FMath::SmoothStep(146.5f,153.5f,V.Z),
+                FMath::SmoothStep(5.5f,7.5f,V.Y));
+            X = FMath::Lerp(Idle.NeckPoint(Local),X,Alpha);
+        }
+        Points[B.Count+I] = X;
         if (I<B.Ring) RingDelta[I] = Local-B.Neutral[B.Count+I];
     }
     for (int32 I=0; I<B.Count; ++I)
@@ -185,7 +202,8 @@ bool FMira::Submit(FSurfacePlayback& P, bool Check)
         Points[I] = FMath::Lerp(Raw[Pair.X],Raw[Pair.Y],B.Blend[I]);
         if (B.Follow[I]>0)
         {
-            const auto Target = Motion.TransformPosition(B.Neutral[I]+RingDelta[B.Nearest[I]]);
+            const auto Local = B.Neutral[I]+RingDelta[B.Nearest[I]];
+            const auto Target = Enabled ? Idle.NeckPoint(Local) : Motion.TransformPosition(Local);
             Points[I] = FMath::Lerp(Points[I],Target,B.Follow[I]);
         }
     }
@@ -195,52 +213,61 @@ bool FMira::Submit(FSurfacePlayback& P, bool Check)
     return B.Mesh.Submit(Mesh,0,Check);
 }
 
-bool FMira::CheckIdle(FSurfacePlayback& P)
+bool FMira::CheckIdle(FFabricLab& Lab)
 {
+    auto& P = Lab.P;
     if (Enabled || P.Playing) return false;
+    const int32 Saved = P.Frame;
     const auto Source = P.Parts[0].Raw;
     const auto Cloth = P.Parts[1].Raw;
     auto& B = Bodies.FindChecked(P.Body);
     const auto Neutral = B.Mesh.Raw;
-    Toggle();
-    if (!Enabled) return false;
+    Lab.ToggleIdle();
+    if (!Enabled || P.Playing || !Lab.Submit()) return false;
+    const auto First = B.Mesh.Raw;
+    const auto FirstFace = Animated;
+    const auto FirstCloth = P.Parts[1].V;
     float Peak = 0;
-    TArray<FVector3f> First;
     for (int32 I=0; I<120; ++I)
     {
-        if (!Advance(1.f/60) || !Submit(P,true)) return false;
-        if (I==0) First = B.Mesh.Raw;
-        for (int32 J=B.Count+B.Ring; J<Neutral.Num(); ++J)
-            Peak = FMath::Max(Peak, FVector3f::Distance(B.Mesh.Raw[J], Neutral[J]));
+        if (!Lab.AdvanceView(1.f/60)) return false;
+        for (int32 J=0; J<B.Count; ++J)
+            Peak = FMath::Max(Peak, FVector3f::Distance(B.Mesh.Raw[J], First[J]));
     }
-    const auto Last = B.Mesh.Raw;
-    Toggle();
-    if (!Advance(0) || !Submit(P,true) || Enabled || Advance(0)) return false;
-    UE_LOG(LogTemp,Display,TEXT("TRP_MIRA_CHECK %s frame=%d peak_mm=%.5f neutral=%d"),
-        *P.Item, P.Frame, Peak*1000, int(Neutral==B.Mesh.Raw));
-    if (Peak<=0 || Last==First || Neutral!=B.Mesh.Raw || Source!=P.Parts[0].Raw || Cloth!=P.Parts[1].Raw) return false;
+    if (Peak<=0 || FirstFace==Animated || (!Cloth.IsEmpty() && FirstCloth==P.Parts[1].V) ||
+        P.Frame!=Saved || P.Playing || Source!=P.Parts[0].Raw || Cloth!=P.Parts[1].Raw) return false;
+    // Через границу цикла возвращаемся на тот же отсчёт.
+    if (!Lab.AdvanceView(float(Duration-Clock+1./60)) || !Enabled ||
+        !FMath::IsNearlyEqual(Clock,1./60,1.e-5)) return false;
+    Lab.ToggleIdle();
+    if (!Lab.AdvanceView(0) || Enabled || Neutral!=B.Mesh.Raw || Animated!=Rest) return false;
+    UE_LOG(LogTemp,Display,TEXT("TRP_MIRA_CHECK %s frame=%d body_mm=%.5f cloth=%d neutral=1"),
+        *P.Item, P.Frame, Peak*1000, Cloth.Num());
 
-    // Повторный запуск вместе с телом. Край на обеих сторонах должен иметь
-    // один индекс позиции и две развёртки, нормаль проверяем уже после Submit.
     TSet<int32> Shared;
     for (int32 J=0; J<B.Mesh.Weld.Num(); ++J)
         if (B.Mesh.Marks[J].Y>0 && B.Mesh.Marks[J].X==1) Shared.Add(B.Mesh.Weld[J]);
     if (Shared.Num()!=B.Ring) return false;
-    const int32 Saved = P.Frame;
-    Toggle();
-    if (!Enabled) return false;
-    int32 Frames = 0;
-    for (int32 I=36; I<P.Current().Count; ++I)
+    P.Seek(36);
+    Lab.ToggleIdle();
+    if (!Enabled || !Lab.AdvanceView(.5f)) return false;
+    P.Toggle();
+    if (Enabled || !P.Playing || !Lab.AdvanceView(0) || Animated!=Rest) return false;
+    int32 Frames = 1;
+    while (P.Frame<P.Current().Count-1 && Frames<=P.Current().Count)
     {
-        P.Seek(I);
-        if (!Advance(1.f/60) || !P.Draw()) return false;
+        if (!Lab.AdvanceView(1.f/60) || Enabled || Animated!=Rest) return false;
         ++Frames;
     }
-    Toggle();
+    if (Frames!=P.Current().Count-36) return false;
+    // Проверить перехват запущенного движения и возврат управления ползунку.
     P.Seek(Saved);
-    P.Shown = -1;
-    if (!P.Draw() || B.Mesh.Raw!=Neutral || P.Parts[1].Raw!=Cloth) return false;
-    UE_LOG(LogTemp,Display,TEXT("TRP_MIRA_MOVE %s frames=%d shared=%d"), *P.Item,Frames,Shared.Num());
+    P.Toggle();
+    Lab.ToggleIdle();
+    if (!Enabled || P.Playing || !Lab.AdvanceView(.25f)) return false;
+    Lab.SeekView(Saved);
+    if (Enabled || !Lab.AdvanceView(0) || B.Mesh.Raw!=Neutral || P.Parts[1].Raw!=Cloth) return false;
+    UE_LOG(LogTemp,Display,TEXT("TRP_MIRA_MOVE %s frames=%d shared=%d idle=off"), *P.Item,Frames,Shared.Num());
     return true;
 }
 }

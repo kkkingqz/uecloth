@@ -15,10 +15,7 @@ bool FFabricLab::Tick(UWorld* World,float Seconds)
     }
     if (!Busy())
     {
-        P.Advance(Seconds*P.Speed);
-        if (Mira && Mira->Advance(Seconds) && P.Shown==P.Current().Offset+P.Frame*P.Stride &&
-            !Mira->Submit(P,Testing)) return false;
-        if (!P.Draw()) return false;
+        if (!AdvanceView(Seconds)) return false;
         if (Shared && !Dirty() && FPlatformTime::Seconds()>=NextWrite)
         {
             SaveOutfit(true);
@@ -35,6 +32,7 @@ bool FFabricLab::Tick(UWorld* World,float Seconds)
             P.ProfileDir.Reset();
             Note=Shared && Version.IsEmpty()?TEXT("Сбой Chaos · базовая посадка"):TEXT("Chaos остановлен · прежняя посадка");
             Job.Reset();
+            StopIdle();
             P.Shown=-1;
             return !Testing && P.Draw();
         }
@@ -53,6 +51,7 @@ bool FFabricLab::Tick(UWorld* World,float Seconds)
         Job.Reset();
         Waiting=false;
         Note=Shared && Version.IsEmpty()?TEXT("Сбой примерки · базовая посадка"):TEXT("Сбой примерки · прежняя посадка");
+        StopIdle();
         P.Shown=-1;
         return !Testing && P.Draw();
     }
@@ -79,6 +78,11 @@ bool FFabricLab::Tick(UWorld* World,float Seconds)
     Note=FString::Printf(TEXT("%s  ·  %.2f с"),Baseline?TEXT("Контроль"):(Action==TEXT("hit")?TEXT("Из кэша"):TEXT("Пересчитано")),Elapsed);
     UE_LOG(LogTemp,Display,TEXT("V94_RESULT %d %s %.3f %s"),Request,*Action,Elapsed,*Path);
     Job.Reset(); Waiting=false;
+    if (Mira && Mira->Enabled)
+    {
+        if (Mira->Idle.Bind(P)) Mira->Advance(0);
+        else { StopIdle(); Note=TEXT("Нет данных Idle для комплекта"); }
+    }
     if (!P.Draw()) return false;
     if (Shared)
     {

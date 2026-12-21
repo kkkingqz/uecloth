@@ -1,6 +1,7 @@
 #pragma once
 #if WITH_EDITOR
 #include "SurfacePlayback.h"
+#include "AnnyIdle.h"
 #include "UObject/StrongObjectPtr.h"
 
 class USkeletalMeshComponent;
@@ -13,8 +14,12 @@ struct FMira
     bool Init(const FString& Root, UWorld* World);
     bool Advance(float Seconds);
     bool Submit(FSurfacePlayback& P, bool Check);
-    void Toggle();
-    bool CheckIdle(FSurfacePlayback& P);
+    bool Start(FSurfacePlayback& P);
+    void Stop();
+    FAnnyIdle Idle;
+    double Clock = 0;
+    double Duration = 0;
+    bool CheckIdle(struct FFabricLab& Lab);
     bool Enabled = false;
 private:
     struct FBody

@@ -71,6 +71,10 @@ struct FFabricLab
     explicit FFabricLab(FSurfacePlayback& Player):P(Player){}
     bool Load(const FString& Dir);
     bool Submit();
+    void ToggleIdle();
+    void StopIdle();
+    void SeekView(int32 Frame);
+    bool AdvanceView(float Seconds);
     bool Tick(UWorld* World,float Seconds);
     bool TestAction();
     int32 Tile(const FString& Code) const;

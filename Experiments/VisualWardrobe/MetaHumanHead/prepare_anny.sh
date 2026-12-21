@@ -34,3 +34,4 @@ BODY_ONLY=1 TONE_RGB="$(cat "$out/tone.txt")" "$py" "$tools/gen.py" "$out/Anny_B
 editor "$out/material.log" -run=pythonscript "-script=$PWD/$lab/skin_material.py"
 grep 'TRP_MIRA_MATERIAL_SAVED' "$out/material.log"
 cp "$out"/Anny_?.bin Content/TRPGenerated/MetaHuman/Anny/
+"$lab/run.sh" body

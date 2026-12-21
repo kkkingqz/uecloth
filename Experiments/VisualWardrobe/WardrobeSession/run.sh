@@ -46,6 +46,7 @@ fi
     "-ExecCmds=DisableAllScreenMessages,r.AntiAliasingMethod 1,r.MotionBlurQuality 0,r.ScreenPercentage 100,r.BloomQuality 0,t.MaxFPS 90" \
     -NoCrashDialog -ResX=1440 -ResY=960 "${extra[@]}" 9>&- >"$dir/run.log" 2>&1
 if [[ $mode == mira ]]; then
+    [[ $(grep -c 'TRP_IDLE_VIEW ' "$dir/run.log") == 24 ]]
     grep -q 'TRP_MIRA_READY .*idle=off' "$dir/run.log"
     [[ $(grep -c 'TRP_MIRA_MOVE .*shared=180' "$dir/run.log") == 6 ]]
     grep -q 'V94_COMPLETE' "$dir/run.log"

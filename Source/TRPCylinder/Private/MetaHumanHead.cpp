@@ -129,3 +129,56 @@ bool TRPExportMira(const FString& Path)
     }
     return File->Close();
 }
+
+// Локальный парный клип Creator. Перед кадром 0 записана исходная поза скелета.
+bool TRPExportBodyIdle(const FString& Path)
+{
+    auto* Mesh = LoadObject<USkeletalMesh>(nullptr,TEXT("/MetaHumanCharacter/Body/IdentityTemplate/SKM_Body"));
+    auto* Clip = LoadObject<UAnimSequence>(nullptr,
+        TEXT("/MetaHumanCharacter/Optional/Animation/TemplateAnimations/Technical_Loops/Idle/mhc_mh001_fmn_b_idle"));
+    if (!Mesh || !Clip || Clip->GetSkeleton()!=Mesh->GetSkeleton() || !GWorld) return false;
+#if WITH_EDITOR
+    // При первом открытии сжатие идёт в фоне. Нельзя менять источник поз посреди цикла.
+    Clip->WaitOnExistingCompression();
+#endif
+    auto* Body = NewObject<USkeletalMeshComponent>();
+    Body->SetSkeletalMeshAsset(Mesh);
+    Body->SetForcedLOD(1);
+    Body->SetDisablePostProcessBlueprint(true);
+    Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+    Body->RegisterComponentWithWorld(GWorld);
+    ON_SCOPE_EXIT { Body->UnregisterComponent(); };
+    const auto& Ref = Mesh->GetRefSkeleton();
+    TArray<FTransform> Bind = Ref.GetRefBonePose();
+    TArray<FString> Names;
+    for (int32 I=0; I<Bind.Num(); ++I)
+    {
+        Names.Add(Ref.GetBoneName(I).ToString());
+        if (I>0) Bind[I] *= Bind[Ref.GetParentIndex(I)];
+    }
+    if (!FFileHelper::SaveStringArrayToFile(Names, *(Path+TEXT(".txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return false;
+    TUniquePtr<FArchive> Out(IFileManager::Get().CreateFileWriter(*Path));
+    if (!Out) return false;
+    Body->PlayAnimation(Clip,false);
+    Body->SetPlayRate(0);
+    const int32 Frames = FMath::RoundToInt(Clip->GetPlayLength()*60)+1;
+    for (int32 I=-1; I<Frames; ++I)
+    {
+        if (I>=0)
+        {
+            Body->SetPosition(I/60.f,false);
+            Body->TickAnimation(1.f/60,false);
+            Body->RefreshBoneTransforms();
+        }
+        const auto& Transforms = I<0 ? Bind : Body->GetComponentSpaceTransforms();
+        if (Transforms.Num()!=Bind.Num()) return false;
+        for (const FTransform& Bone : Transforms)
+        {
+            FVector3f P(Bone.GetTranslation());
+            FQuat4f Q(Bone.GetRotation());
+            *Out << P << Q;
+        }
+    }
+    UE_LOG(LogTemp,Display,TEXT("TRP_BODY_IDLE frames=%d duration=%.6f bones=%d"),Frames,Clip->GetPlayLength(),Bind.Num());
+    return Out->Close();
+}
