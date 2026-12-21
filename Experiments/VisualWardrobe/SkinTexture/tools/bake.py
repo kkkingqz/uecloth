@@ -35,13 +35,17 @@ tid = np.full((R,R),-1,np.int32); cov=np.zeros((R,R),np.uint8)
 rast(px,F,V,N,R,pos,nor,tid,cov)
 np.save(outdir+'/cov.npy', cov)
 iy, ix = ndimage.distance_transform_edt(cov==0, return_distances=False, return_indices=True)
-iy = iy.astype(np.int32); ix = ix.astype(np.int32)
-np.save(outdir+'/tid.npy', tid[iy,ix]); del tid
-np.save(outdir+'/pos.npy', pos[iy,ix]); del pos
+def dilate(name, src):
+    dst = np.lib.format.open_memmap(outdir+'/'+name+'.npy', mode='w+', dtype=src.dtype, shape=src.shape)
+    for row in range(0, R, 256):
+        block = slice(row, row+256)
+        dst[block] = src[iy[block], ix[block]]
+
+dilate('tid', tid); del tid
+dilate('pos', pos); del pos
 for r0 in range(0, R, 1024):       # normalise normal+tangent strip by strip
     blk = nor[iy[r0:r0+1024], ix[r0:r0+1024]]
     nn = blk[...,:3]/np.maximum(np.linalg.norm(blk[...,:3],axis=2,keepdims=True),1e-9)
     tt = blk[...,3:]; tt = tt - nn*(tt*nn).sum(2,keepdims=True); tt/=np.maximum(np.linalg.norm(tt,axis=2,keepdims=True),1e-9)
-    nor[r0:r0+1024] = np.concatenate([nn,tt],2) if False else nor[r0:r0+1024]
     np.save(outdir+'/nor_%05d.npy'%r0, np.concatenate([nn,tt],2).astype(np.float32))
 print('covered', int(cov.sum()))

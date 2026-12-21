@@ -1,0 +1,73 @@
+"""Новая фигура Anny в системе координат расчётной поверхности 2403."""
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+import torch
+import anny
+from anny.shape_distribution import SimpleShapeDistribution
+from scipy.sparse import csr_matrix
+
+lab = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(lab / name) for name in ('ProfileTransfer', 'Body', 'MetaHumanHead')]
+import generate
+import editor_input
+import audit
+import fit_mira
+
+
+@torch.no_grad()
+def build(out, template):
+    torch.set_num_threads(2)
+    profile = json.loads((out / 'request.json').read_text())
+    key = profile.pop('id')
+    profile.pop('skin_seed')
+    model = anny.Anny(rig='makehuman-noexpression', topology='anny', skinning_method='lbs',
+                      phenotypes='all', local_changes='default').float()
+    unknown = set(profile['local_changes']) - set(model.local_change_labels)
+    if unknown:
+        raise ValueError(f'Неизвестные каналы Anny {sorted(unknown)}')
+    age_map = SimpleShapeDistribution(model).morphological_age_mapping
+    age = float(age_map.morphological_to_anny_age(torch.tensor([float(profile['morphological_age'])])))
+    if not 0 <= age <= 1:
+        raise ValueError('Морфологический возраст вне диапазона Anny')
+    # Шаблон даёт только общие связи, UV, веса и оператор сглаживания.
+    top = dict(np.load(template / 'S/topology.npz'))
+    if len(model.bone_labels) != 104 or not {'breast.L', 'breast.R'} <= set(model.bone_labels):
+        raise ValueError('Требуется MakeHuman 104 с костями груди')
+    for name, actual in dict(labels=model.bone_labels, parents=model.bone_parents,
+                             indices=model.vertex_bone_indices.numpy(), weights=model.vertex_bone_weights.numpy(),
+                             faces=model.faces.numpy(), uv=model.texture_coordinates.numpy(),
+                             uv_faces=model.face_texture_coordinate_indices.numpy()).items():
+        np.testing.assert_array_equal(actual, top[name], err_msg=name)
+    ref = dict(np.load(template / 'S/dense.npz'))
+    if ref['weights'].shape != (68558, 13):
+        raise ValueError('Несовместимые веса плотной сетки')
+    with np.load(template / 'stencil.npz') as s:
+        refine = csr_matrix((s['weight'], s['ids'], s['start']), shape=(68558, 13718))
+    folder = out / 'body' / key
+    folder.mkdir(parents=True)
+    neutral, tails, resolved, params, stats = generate.resolve_shape(
+        model, anny.Anthropometry(model), age, profile, top, ref, refine)
+    for name, values in [('profile', resolved), ('parameters', params)]:
+        (folder / f'{name}.json').write_text(json.dumps(values, ensure_ascii=False, indent=2) + '\n')
+    ends = dict(heads=neutral['bone_heads_cm'], tails=tails)
+    dense = dict(ref, vertices_cm=refine @ neutral['vertices_cm'])
+    for name, values in [('topology', top), ('neutral', neutral), ('bone_ends_cm', ends), ('dense', dense)]:
+        np.savez_compressed(folder / f'{name}.npz', **values)
+    _, bind = audit.rig(key, top, neutral, ends, folder)
+    mesh = audit.geometry(key, 'dense', dense, ref, 104)
+    editor_input.write(out / 'body', out / 'Editor', [key], poses=False)
+    head = fit_mira.read_head(out / 'head.bin')
+    placement = fit_mira.place(dense, np.load(folder / 'bind_cm.npz'), head[0])
+    seam = fit_mira.fit(out, out / 'body', key, head, placement)
+    (out / 'fit.json').write_text(json.dumps({key: seam}, indent=2) + '\n')
+    report = dict(anny=anny.__version__, rig='makehuman-noexpression', bones=104, version=2403,
+                  measures=stats,
+                  bind=bind, dense=mesh, fit=seam)
+    (out / 'body.json').write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')
+
+
+if __name__ == '__main__':
+    build(*map(Path, sys.argv[1:]))

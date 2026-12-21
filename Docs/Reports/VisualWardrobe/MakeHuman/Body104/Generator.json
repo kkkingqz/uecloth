@@ -1,0 +1,120 @@
+{
+  "head": {
+    "name": "MHC_Mira25",
+    "sha256": {
+      "character": "ca94824037def797273df3cd34d2134e61822aa328b94a7505a415c4d31e32ae",
+      "rig": "d9d840c75b6d01320f2b5e3453a28fe1b6299d6ae93dcea4f6744e56e0028ef6",
+      "dna": "cfb82594a6d9e666372a9d91fe9c18be82e351d6cda7d8505c54a47c1a6fa362",
+      "geometry": "5cfedc36e7d2d1bba830757230fde74571b64298e0f8fdc5647c5b4eed1b1351"
+    }
+  },
+  "uv_sha256": {
+    "Meshes/Anny_S.glb": "a9dd6f8c460367e7ba7c2283c8a6785e6a7033dacc09b442e7709240f1fce6d1",
+    "UV/Parts.png": "53f0d0bc71a0ce8805d14a3497a57874ffe21468f0a7e4362cae5844eca940f0",
+    "UV/Parts.json": "abd45d93f150211fcb025c09f841f47a2931719a09dd37b0d635cd7a7e8ace5f"
+  },
+  "seed": 2089,
+  "maps_sha256": {
+    "Anny_Body_BaseColor.png": "91a7831d3e53fa265b04d5af0f722728e8f40d19fda5cfc001402495c988db22",
+    "Anny_Body_Normal_DX.png": "06031ad679e04903fbee56b0f33f5089ef91f18a04189ec4dd3da519e2c01860",
+    "Anny_Body_Roughness.png": "a3dee78490c15709f909f1d37817d5dddc1fcf5ff7a026da7d66c462ad5b69c0",
+    "Mira_Color.png": "360840bde5c9efde233fdf059e396da8dc55657aa6d1c07401e6b6d20b3e1e99",
+    "Mira_Normal.png": "0be9b2a26cef3c91cb02da3679160da672b13940add50952ba8991eab301c88c"
+  },
+  "figures": {
+    "Demo168": {
+      "scale": 0.9947694184044089,
+      "points": 78904,
+      "head_border_vertices": 180,
+      "border_position_error_mm": 0.0,
+      "flipped_triangles": 0,
+      "max_shift_mm": 11.32,
+      "seam_kink_max_deg": 11.9,
+      "surface_sha256": "8a0f509d8da2ec90138eac06d1cdd2fc2978902db6feeadaa56ee1756a65ef1f",
+      "request": {
+        "id": "Demo168",
+        "gender": 1.0,
+        "morphological_age": 25,
+        "local_changes": {
+          "measure-shoulder-dist-incr": 0.1,
+          "measure-waist-circ-incr": -0.12
+        },
+        "skin_seed": 2089,
+        "description": "Проверочный профиль роста 168 см",
+        "height_cm": 168,
+        "weight": 0.48,
+        "muscle": 0.52,
+        "proportions": 0.5,
+        "cupsize": 0.45,
+        "firmness": 0.55
+      },
+      "measures": {
+        "height_cm": 167.99870133399963,
+        "waist_mm": 713.356981896744,
+        "width_mm": 268.1165519674522,
+        "depth_mm": 166.9805230280353
+      }
+    },
+    "B": {
+      "scale": 0.9699567126210468,
+      "points": 78900,
+      "head_border_vertices": 180,
+      "border_position_error_mm": 0.0,
+      "flipped_triangles": 0,
+      "max_shift_mm": 9.56,
+      "seam_kink_max_deg": 13.3,
+      "surface_sha256": "f04674e267b735797eeba747051465fa6b81bc28fefb7555178d5b61aae337c9"
+    },
+    "S": {
+      "scale": 0.9513591453363139,
+      "points": 78909,
+      "head_border_vertices": 180,
+      "border_position_error_mm": 0.0,
+      "flipped_triangles": 0,
+      "max_shift_mm": 15.6,
+      "seam_kink_max_deg": 12.2,
+      "surface_sha256": "c206bed10d6f5a7303cfa4863793020196d80e48c1ea0aac6a89db3516c012bf"
+    },
+    "T": {
+      "scale": 1.051029971959584,
+      "points": 78903,
+      "head_border_vertices": 180,
+      "border_position_error_mm": 0.0,
+      "flipped_triangles": 0,
+      "max_shift_mm": 13.66,
+      "seam_kink_max_deg": 13.1,
+      "surface_sha256": "065741ec34e278408804c10937c10bded8fd08a74741ed1441c70d467d254d48"
+    },
+    "Waist720": {
+      "scale": 1.0055798566161476,
+      "points": 78910,
+      "head_border_vertices": 180,
+      "border_position_error_mm": 0.0,
+      "flipped_triangles": 0,
+      "max_shift_mm": 11.47,
+      "seam_kink_max_deg": 12.0,
+      "surface_sha256": "907802c79ec4ff1e1d0780bbc2fcb2778dc9873a2fe783963d48c703d3e31714",
+      "request": {
+        "id": "Waist720",
+        "gender": 1.0,
+        "morphological_age": 25,
+        "local_changes": {},
+        "skin_seed": 2089,
+        "description": "Проверочный профиль роста 168 см",
+        "height_cm": 171,
+        "weight": 0.48,
+        "muscle": 0.52,
+        "proportions": 0.5,
+        "cupsize": 0.45,
+        "firmness": 0.55,
+        "waist_mm": 720
+      },
+      "measures": {
+        "height_cm": 170.99876403808594,
+        "waist_mm": 719.9999929464609,
+        "width_mm": 270.77941983091836,
+        "depth_mm": 168.33553905960468
+      }
+    }
+  }
+}

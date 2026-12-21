@@ -32,10 +32,9 @@ def bind(top,n):
     return dict(world=w,inverse=inverse,local=local,heads=h,parents=top['parents'],labels=top['labels'])
 
 
-def make(model,measure,age,profile,top,dense,refine,folder):
-    start=time.monotonic()
+def resolve_shape(model,measure,age,profile,top,dense,refine):
     local=profile['local_changes'].copy()
-    params=dict(age=age,gender=1.,**{k:profile[k] for k in ('weight','muscle','proportions','cupsize','firmness')})
+    params=dict(age=age,gender=profile.get('gender',1.),**{k:profile[k] for k in ('weight','muscle','proportions','cupsize','firmness')})
     if set(local)-set(model.local_change_labels):
         raise ValueError('unknown Anny channel')
     def pose(h):
@@ -50,15 +49,22 @@ def make(model,measure,age,profile,top,dense,refine,folder):
         heads=result['rest_bone_heads'][0].numpy().astype(float)*100
         assert abs(np.ptp(vertices[:,2])-profile['height_cm'])<.05
         waist=vertices[measure.waist_vertex_indices,2].mean()
-        ring=chain((refine@vertices)*10,dense['faces'],np.array([0.,heads[0,1]*10,waist*10]),np.array([0.,0.,1.]))
-        return vertices,heads,result['rest_bone_poses'][0].numpy(),waist,ring
+        # У MakeHuman корневая кость расположена позади талии.
+        center=np.array([0.,heads[0,1],waist])
+        if 'breast.L' in top['labels']:
+            center=vertices[measure.waist_vertex_indices].mean(0)
+        ring=chain((refine@vertices)*10,dense['faces'],center*10,np.array([0.,0.,1.]))
+        if ring is None:
+            raise ValueError('Нет замкнутого сечения талии')
+        return vertices,heads,result,waist,height,ring
     if 'waist_mm' in profile:
         key='measure-waist-circ-incr'
         def difference(k):
             local[key]=float(k)
             return geometry()[-1][1]['length_mm']-profile['waist_mm']
         local[key]=float(brentq(difference,-.95,.95,xtol=1e-6))
-    v,h,poses,waist,ring=geometry()
+    v,h,result,waist,height_parameter,ring=geometry()
+    poses=result['rest_bone_poses'][0].numpy()
     j=dict(zip(top['labels'],h))
     shoulder=j['upperarm01.L'][2]
     hip=j['upperleg01.L'][2]
@@ -70,19 +76,27 @@ def make(model,measure,age,profile,top,dense,refine,folder):
                  hips_z=widest(hip-.028*height,hip+.05*height))
     resolved={k:v for k,v in profile.items() if k!='waist_mm'}
     resolved['local_changes']=local
+    args=dict(phenotype_kwargs=dict(params,height=height_parameter),local_changes_kwargs=local)
+    tails=result['rest_bone_tails'][0].numpy().astype(float)*100
+    width,depth=np.ptp(ring[0]['xyz'],axis=0)[:2]
+    stats=dict(height_cm=np.ptp(v[:,2]),waist_mm=ring[1]['length_mm'],width_mm=width,depth_mm=depth)
+    return neutral,tails,resolved,args,stats
+
+
+def make(model,measure,age,profile,top,dense,refine,folder):
+    start=time.monotonic()
+    neutral,_,resolved,_,stats=resolve_shape(model,measure,age,profile,top,dense,refine)
     (folder/'profile.json').write_text(json.dumps(resolved,indent=2,ensure_ascii=False)+'\n')
     np.savez_compressed(folder/'neutral.npz',**neutral)
     np.savez_compressed(folder/'topology.npz',**top)
     np.savez_compressed(folder/'bind_cm.npz',**bind(top,neutral))
-    np.savez_compressed(folder/'dense.npz',**dict(dense,vertices_cm=refine@v))
+    np.savez_compressed(folder/'dense.npz',**dict(dense,vertices_cm=refine@neutral['vertices_cm']))
     prepared=time.monotonic()
     for name in CLIPS:
         t,u,peak,m=matrices(name,top,neutral)
         check(name,top,neutral,peak,m)
         np.savez_compressed(folder/(name+'.npz'),seconds=t,envelope=u,peak=peak,transform_cm=m)
-    width,depth=np.ptp(ring[0]['xyz'],axis=0)[:2]
-    return dict(height_cm=np.ptp(v[:,2]),waist_mm=ring[1]['length_mm'],width_mm=width,depth_mm=depth,
-                shape_s=prepared-start,tracks_s=time.monotonic()-prepared)
+    return dict(stats,shape_s=prepared-start,tracks_s=time.monotonic()-prepared)
 
 
 def export(template,out,profiles):

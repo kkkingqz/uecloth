@@ -8,6 +8,9 @@ from scipy.spatial import cKDTree
 from PIL import Image
 from noise import perlin, fbm, worley, PERM, GRAD
 import glb
+if 'TRP_SKIN_SEED' in os.environ:
+    rng = np.random.RandomState(int(os.environ['TRP_SKIN_SEED']))
+    PERM = np.tile(rng.permutation(256), 2).astype(np.int64)
 Image.MAX_IMAGE_PIXELS = None
 KIT = os.environ.get('KIT', 'TRP-Body-UV-v1')
 OUT = sys.argv[1]; BAKE = sys.argv[2]; FIG = KIT+'/Meshes/Anny_S.glb'
@@ -36,13 +39,13 @@ mesh = glb.load(FIG); MV, MF, MN = mesh['V'], mesh['F'], mesh['N']
 Pimg = np.asarray(Image.open(KIT+'/UV/Parts.png').convert('RGB').resize((R,R), Image.NEAREST))
 cnt = np.zeros((len(MF), len(parts)), np.int64)
 cols = [tuple(int(p['color'][k:k+2],16) for k in (1,3,5)) for p in json.load(open(KIT+'/UV/Parts.json'))]
-for r0 in range(0, R, NSTRIP):
-    pi = Pimg[r0:r0+NSTRIP]; lab0 = np.full(pi.shape[:2], -1, np.int16)
+for r0 in range(0, R, 256):
+    pi = Pimg[r0:r0+256]; lab0 = np.full(pi.shape[:2], -1, np.int16)
     for i,c in enumerate(cols): lab0[(pi==c).all(2)] = i
-    ok = (np.asarray(cov_all[r0:r0+NSTRIP])>0)&(lab0>=0); t = np.asarray(tid_all[r0:r0+NSTRIP])
+    ok = (np.asarray(cov_all[r0:r0+256])>0)&(lab0>=0); t = np.asarray(tid_all[r0:r0+256])
     np.add.at(cnt, (t[ok], lab0[ok]), 1)
-del Pimg
 tri_part = cnt.argmax(1)
+del Pimg, pi, lab0, ok, cnt, t
 
 # ---------- landmarks (Anny S, metres) ----------
 EYE = (0.029, 0.6275, 0.129); MOUTH_Y = 0.5658; MOUTH_W = 0.0215; NOSE = (0.0, 0.5937, 0.1635)

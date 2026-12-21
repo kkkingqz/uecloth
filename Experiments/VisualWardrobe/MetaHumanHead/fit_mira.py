@@ -1,4 +1,4 @@
-"""Видимая оболочка для плотных сеток Anny B, S, T в примерочной."""
+"""Видимая оболочка для плотных сеток Anny в примерочной."""
 from pathlib import Path
 import json
 import sys
@@ -6,6 +6,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'MetaHumanHead'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Reserve'))
 import meshtools as mt
 import neck_seam
 
@@ -57,16 +58,40 @@ def strip_uv(xyz, strip, faces, uv, edge):
     return lo[:, None] + np.clip(t, 0, 1)[:, :, None] * (hi - lo)[:, None]
 
 
-def fit(out, body, key, head):
+def place(dense, rig, mira):
+    """Совместить сечение шеи и высоту макушки в координатах Anny (см)."""
+    from sections import chain
+
+    joints = dict(zip(rig['labels'], rig['heads']))
+    # На B/S/T срез проходит примерно на пятой части пути от neck02 к neck01.
+    center = .8 * joints['neck02'] + .2 * joints['neck01']
+    v = dense['vertices_cm']
+    section = chain(v * 10, dense['faces'], center * 10, np.array([0., 0., 1.]))
+    if section is None:
+        raise ValueError('У шеи нет замкнутого контура вокруг оси скелета')
+    neck = section[0]['xyz'] / 10
+    border = mira[np.isclose(mira[:, 2], CUT_CM, rtol=0, atol=1.e-7)]
+    scale = (v[:, 2].max() - center[2]) / (mira[:, 2].max() - CUT_CM)
+
+    def midpoint(points):
+        return .5 * (points.max(0) + points.min(0))
+
+    return scale, midpoint(neck) - scale * midpoint(border)
+
+
+def fit(out, body, key, head, placement=None):
     data = np.load(body / key / 'dense.npz')
     v, f = data['vertices_cm'], data['faces']
     uv = data['uv'][data['uv_faces']].copy()
     uv[:, :, 1] = 1 - uv[:, :, 1]
     mh, tri, a, b, t, face_uv, source, extra = head
-    scale = dict(B=.97, S=.94, T=1.08)[key]
-    # Отступ от макушки до среза и центр шеи в позе покоя.
-    z = v[:, 2].max() - dict(S=21.3, B=21.7, T=23.55)[key]
-    shift = np.array([0., dict(S=-3.7, B=-4.05, T=-4.2)[key], z - CUT_CM * scale])
+    if placement is None:
+        # Сохраняем прежнее размещение трёх контрольных фигур демосцены.
+        scale = dict(B=.97, S=.94, T=1.08)[key]
+        z = v[:, 2].max() - dict(S=21.3, B=21.7, T=23.55)[key]
+        shift = np.array([0., dict(S=-3.7, B=-4.05, T=-4.2)[key], z - CUT_CM * scale])
+    else:
+        scale, shift = placement
     hv = (mh * scale + shift) * .01
     result = neck_seam.fit(v * .01, f, hv, tri, uv, min_edge_m=.001, falloff_m=.046)
     print(key, shift, result['report'], flush=True)

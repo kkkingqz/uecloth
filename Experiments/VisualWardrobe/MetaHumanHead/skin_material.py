@@ -7,6 +7,11 @@ lib = ue.MaterialEditingLibrary
 assets = ue.EditorAssetLibrary
 tools = ue.AssetToolsHelpers.get_asset_tools()
 folder = '/Game/TRPGenerated/MetaHuman/Anny'
+variant = os.getenv('TRP_MIRA_VARIANT')
+if variant:
+    if not variant.replace('_', '').isalnum():
+        raise ValueError('Некорректное имя варианта')
+    folder += '/Generated/' + variant
 root = Path(os.environ['TRP_MIRA_DATA'])
 name = 'M_AnnyMira'
 if assets.does_asset_exist(folder + '/' + name):
