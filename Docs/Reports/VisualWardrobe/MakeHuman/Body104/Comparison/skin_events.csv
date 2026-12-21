@@ -1,0 +1,6 @@
+variant,repeat,inherited,loaded,added,weighted,both_weighted,zones
+S,0,115668,117211,1543,1543,1543,chest.L+chest.L=759 chest.R+chest.R=784
+S_0,0,115668,117211,1543,1543,1543,chest.L+chest.L=759 chest.R+chest.R=784
+S_25,0,115668,115668,0,0,0,
+S_50,0,115668,115668,0,0,0,
+S_50,1,115668,115668,0,0,0,

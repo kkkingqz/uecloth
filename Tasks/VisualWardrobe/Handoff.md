@@ -6,6 +6,8 @@
 
 [Подготовка и проверка](../../Docs/Reports/VisualWardrobe/MakeHuman/Body104/Main.md). Рабочая копия — `~/Projects/TRP`. Использовать `Artifacts/makehuman104` для тела, `Artifacts/wardrobe104` для привязок и входов В09.6 на новом риге. Режим Anny `makehuman-noexpression`, формат 2403, 104 кости, 12 весов в UE. Не брать матрицы 2401 даже при совпадении размеров массивов. За лицо отвечает Мира, Idle изначально выключен. Историческая команда OutfitTransfer/run.sh воспроизводит опыт на 2401. Для новых тестов начать с MakeHuman/prepare_wardrobe.sh.
 
+[Контроль на 2403 перед В11](../../Docs/Reports/VisualWardrobe/MakeHuman/Body104/Comparison/README.md) охватывает B, S, T, пять состояний одежды и возвраты. Для сравнения брать строки 2403 из baseline.csv. Варианты с движением breast.L и breast.R от плеч и пробы в стойке на T остаются отдельной диагностикой. В11 не начинали.
+
 ## Первые минуты
 
 1. Работать в `/home/king/Projects/TRP`. Прочитать [AGENTS.md](../../AGENTS.md), [README](../../README.md), [исходные цели](../../Docs/Plan/TRP_Plan.md), приложения по задаче и раздел нужного этапа. Исходные документы Docs/Plan сохранять. Предложения в старых отчётах исторические.
