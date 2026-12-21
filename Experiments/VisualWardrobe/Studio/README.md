@@ -27,3 +27,22 @@ mkdir -p "$out"
 - Для сравнения с результатами исследований экспортёр отдельно берёт `live/<комплект>_fast0/{skin,shown}.npy`. Файл `.ref` содержит четыре int32 (1201, кадры, точки тела, точки одежды), затем подряд XYZ int16 с шагом 0,05 мм. Первая часть кадра — тело, затем слои снаружи внутрь. У `whole` 390 шагов, у `trial` 247 с учётом 36 шагов установки. Отсутствие файла означает доступность только расчёта UE. Эти данные не управляют свободной тканью в живом режиме.
 - Входы текущей серии находятся в Artifacts/VisualWardrobe. Контроль B/S/T берётся из MakeHuman104_Pre_V11_Rig_Comparison, New1/New2 из V11_1, шорты из V11_2 (raised для S, oriented для B и T) и V11_3_5 (oriented для обеих новых фигур). Вторая дорожка берётся из motion и combined последней серии. Не использовать повторные запуски с другими путями вместо закреплённых входов.
 - [Код сцены](../../../Source/TRP/Private/FittingRoom/WardrobeStudio.cpp) читает посадку, вызывает TissueLab и SurfaceChaos или отображает запись. [Панель](../../../Source/TRP/Private/FittingRoom/WardrobeStudioPanel.cpp) управляет состоянием. Слоты в Saved/V12 состоят из JSON настроек тканей и BIN состояния интерфейса. Версии формата для переноса на следующие выпуски пока нет.
+
+### Повторить кадр с техническим покрытием
+
+Для версии после первой поставки В12 можно передать ключи фигуры, экипировки и движения. Ключи фигур и вещей перечислены в `WardrobeStudio.h`, движения — в `Room/<фигура>/clips.txt`. Для воспроизведения случая с B и получения двух кадров в редакторе использовать уже выгруженный Room.
+
+```bash
+source Automation/ue-env.sh
+room="$PWD/Artifacts/VisualWardrobe/2026-12-21_15-13-35Z_V12_Anny_Wardrobe_Linux/Room"
+preview="$PWD/Artifacts/VisualWardrobe/$(date -u +%Y-%m-%d_%H-%M-%SZ)_V12_B_Cover"
+mkdir -p "$preview"
+"$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/TRP.uproject" -game \
+  "-TRPFittingRoom=$room" -TRPBody=B -TRPGarment=body -TRPAnimation=stand \
+  -RenderOffscreen -unattended "-TRPRoomPreview=$preview" -vulkan -windowed \
+  -ResX=1600 -ResY=1000 -ForceRes -NoVSync -nosound -nosplash -nop4 -NoCrashDialog \
+  '-ExecCmds=DisableAllScreenMessages,r.AntiAliasingMethod 1,r.MotionBlurQuality 0,r.ScreenPercentage 100,r.BloomQuality 0' \
+  -NoZenAutoLaunch '-ddc=(Local)' -LocalDataCachePath="$PWD/DerivedDataCache" -stdout >"$preview/editor.log" 2>&1
+```
+
+Только редактор обрабатывает `-TRPRoomPreview` и закрывается после записи `full.png` и `detail.png`. [Техническое покрытие](../../../Source/TRP/Private/FittingRoom/TechnicalCover.cpp) использует индексы исходной поверхности Anny и веса рук рига 2403. При смене топологии или порядка костей эти ориентиры требуют обновления. Границы строятся один раз при экипировке. Движение, UV и нормали на границах берутся с исходных рёбер.

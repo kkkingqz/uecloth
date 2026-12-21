@@ -98,7 +98,13 @@ bool FStudio::Init(UWorld* World,const FString& Directory)
     Body.Settings.ShoulderFollow=0;
     if (!Body.Init(World,Folder())) return false;
     Skin.SetNumUninitialized(NV);
-    return Equip(Figure,Outfit);
+    FString Key;
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPBody="),Key)) Figure=Figures.IndexOfByKey(Key);
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPGarment="),Key)) Outfit=Items.IndexOfByKey(Key);
+    if (!Equip(Figure,Outfit)) return false;
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPAnimation="),Key))
+        return Select(Body.Keys.IndexOfByKey(Key),false);
+    return true;
 }
 
 bool FStudio::Equip(int32 Profile,int32 Dress)
@@ -112,7 +118,6 @@ bool FStudio::Equip(int32 Profile,int32 Dress)
     {
         Head=FMiraSurface();
         if (!Head.Load(Folder()/TEXT("head.bin"),34657)) return false;
-        OriginalFaces=Head.Mesh.Indices;
         Body.Keys.Reset();
         Body.Root=Folder();
         Body.Profiles={Figures[Figure]};
@@ -149,48 +154,15 @@ bool FStudio::Equip(int32 Profile,int32 Dress)
         if (!In->AtEnd() || (Free() && !Solver.Load(Pair(),N,NV))) return false;
     }
     View.Mesh->ClearAllMeshSections();
-    Cover();
+    const bool Upper=Outfit==2 || Outfit==3 || Outfit==6;
+    const bool Lower=Outfit==0 || Outfit==1 || Outfit==4 || Outfit==6;
+    Cover.Build(Head,Body.Body,Upper,Lower);
     Paint();
     int Index=Body.Keys.IndexOfByKey(Key);
     if (Index==INDEX_NONE) Index=Body.Keys.IndexOfByKey(TEXT("whole"));
     if (!Select(Index,false)) return false;
     if (Clip()==Key) Seek(Saved);
     return true;
-}
-
-// The technical covering reuses skin triangles and never enters the solver.
-void FStudio::Cover()
-{
-    auto& Mesh=Head.Mesh;
-    Mesh.Indices.Reset();
-    CoverIds.Reset();
-    CoverFaces.Reset();
-    TMap<int32,int32> Map;
-    const bool Upper=Outfit==2 || Outfit==3 || Outfit==6;
-    const bool Lower=Outfit==0 || Outfit==1 || Outfit==4 || Outfit==6;
-    float Height=0;
-    for (const auto& V:Head.Neutral) Height=FMath::Max(Height,V.Z);
-    const float Scale=Height/.76f;
-    for (int I=0;I<OriginalFaces.Num();I+=3)
-    {
-        const int* Face=OriginalFaces.GetData()+I;
-        FVector3f P=FVector3f::ZeroVector;
-        for (int J=0;J<3;++J) P+=Head.Neutral[Mesh.Weld[Face[J]]];
-        P/=3*Scale;
-        const bool Mask=(Upper && P.Z>.142f && P.Z<.381f && FMath::Abs(P.X)<.221f) ||
-                        (Lower && P.Z>-.186f && P.Z<.055f && FMath::Abs(P.X)<.30f);
-        if (!Mask) Mesh.Indices.Append(Face,3);
-        else for (int J=0;J<3;++J)
-        {
-            const int K=Face[J];
-            if (!Map.Contains(K)) Map.Add(K,CoverIds.Add(K));
-            CoverFaces.Add(Map.FindChecked(K));
-        }
-    }
-    CoverV.SetNumUninitialized(CoverIds.Num());
-    CoverN.SetNumUninitialized(CoverIds.Num());
-    CoverUV.Reset();
-    for (int K:CoverIds) CoverUV.Add(Mesh.UV[K]);
 }
 
 static UMaterialInstanceDynamic* Textile(UProceduralMeshComponent* Mesh,int Id)
@@ -205,7 +177,7 @@ void FStudio::Paint()
 {
     auto* Mesh=View.Mesh;
     Mesh->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/TRPGenerated/MetaHuman/Anny/M_AnnyMira.M_AnnyMira")));
-    if (CoverIds.Num())
+    if (Cover.Active())
         if (auto* M=Textile(Mesh,3)) M->SetVectorParameterValue(TEXT("FabricColor"),FLinearColor(.04f,.075f,.12f));
     for (int I=0;I<Layers.Num();++I)
     {
@@ -380,24 +352,16 @@ bool FStudio::Draw()
     const double T=FPlatformTime::Seconds();
     if (!Sample() || !Head.NeutralPose(Skin)) return false;
     auto& Mesh=*View.Mesh;
-    if (!Head.Mesh.Submit(Mesh,0,false)) return false;
+    // Compute the normal field on the original topology before separating materials.
+    if (!Head.Mesh.Submit(Mesh,Cover.Active()?INDEX_NONE:0,false)) return false;
+    if (Cover.Active()) Cover.Skin.Draw(Mesh,0,Head.Mesh);
     for (int I=0;I<Layers.Num();++I)
     {
         auto& L=Layers[I];
         if (Heat) L.Strain();
         if (!L.Mesh.Submit(Mesh,I+1,false)) return false;
     }
-    if (CoverIds.Num())
-    {
-        for (int I=0;I<CoverIds.Num();++I)
-        {
-            CoverV[I]=Head.Mesh.V[CoverIds[I]];
-            CoverN[I]=Head.Mesh.N[CoverIds[I]];
-        }
-        if (!Mesh.GetProcMeshSection(3))
-            Mesh.CreateMeshSection(3,CoverV,CoverFaces,CoverN,CoverUV,{},{},false);
-        else Mesh.UpdateMeshSection(3,CoverV,CoverN,CoverUV,{},{});
-    }
+    if (Cover.Active()) Cover.Cloth.Draw(Mesh,3,Head.Mesh);
     Dirty=false;
     Ms=(FPlatformTime::Seconds()-T)*1000;
     return true;

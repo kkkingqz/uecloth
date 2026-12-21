@@ -420,6 +420,17 @@ void Tick(UWorld* World,float Seconds)
             UE_LOG(LogTemp,Error,TEXT("TRP_V12_DRAW_FAILED %s"),*Studio12->Status());
             FPlatformMisc::RequestExitWithStatus(false,1);
         }
+#if WITH_EDITOR
+        FString Path;
+        if (FParse::Value(FCommandLine::Get(),TEXT("TRPRoomPreview="),Path))
+        {
+            static int32 TickIndex=0;
+            if (++TickIndex==80) FScreenshotRequest::RequestScreenshot(Path/TEXT("full.png"),true,false);
+            if (TickIndex==85) Studio12->View.Zoom=.50;
+            if (TickIndex==98) FScreenshotRequest::RequestScreenshot(Path/TEXT("detail.png"),true,false);
+            if (TickIndex==105) FPlatformMisc::RequestExit(false);
+        }
+#endif
         return;
     }
     if (Playback)

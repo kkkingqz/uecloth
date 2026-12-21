@@ -1,6 +1,5 @@
 #pragma once
-#include "MiraSurface.h"
-#include "../TissueLab/TissueModel.h"
+#include "TechnicalCover.h"
 
 namespace TRPRoom::Studio
 {
@@ -39,9 +38,7 @@ struct FStudio
     TArray<FVector3f> Pressure,Skin,Guide;
     TArray<int16> Quantized;
     FRecordedPart Pattern;
-    TArray<int32> OriginalFaces, CoverIds, CoverFaces;
-    TArray<FVector> CoverV,CoverN;
-    TArray<FVector2D> CoverUV;
+    FTechnicalCover Cover;
     FSurfaceChaos Solver;
     TUniquePtr<FArchive> Record;
     TArray<FVector3f> ClothHistory;
@@ -69,7 +66,6 @@ struct FStudio
     void ResetPhysics();
     void Live();
     void Paint();
-    void Cover();
     void Camera(UWorld* World);
     bool Sample();
     bool Draw();
