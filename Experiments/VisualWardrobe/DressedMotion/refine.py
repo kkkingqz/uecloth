@@ -1,4 +1,5 @@
 """V08.6 geometric kernels on the current collision mesh. No movement-specific data."""
+import os
 from types import SimpleNamespace
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -65,6 +66,10 @@ class DisplayFit:
         self.skirt=tr.code=='W44'
         if self.skirt:
             self.dev=Display(self.s,body.astype('f'))
+            if os.environ.get('TRP_W44_FRONT')=='soft':
+                # V09.6.4, fixed at equip time. No access to motion or recorded frames.
+                self.dev.rate.assign(self.dev.rate.numpy()*.5)
+                self.dev.front.assign(self.dev.front.numpy()*.25)
             self.dev.prepare(tuple(q.astype('f') for q in [body,guide,guide]),32,36,True,-1.,2)
         else:
             self.rate=np.full((len(guide),1),.7)
