@@ -93,7 +93,7 @@ def part(args):
                              **dict(zip(KEYS,hits[i-lo,j]))))
     return rows
 
-def verify(cache,out,names):
+def verify(cache,out,names,restarts=None):
     jobs=[]
     for line in (out/'main/plan.txt').read_text().splitlines():
         name,uid,key,_,_,_,count,*_=line.split()
@@ -102,11 +102,11 @@ def verify(cache,out,names):
         count=int(count)
         trace=read(out/'main'/(name+'.csv'))
         assert len(trace)==count
+        starts={0} if restarts is None else restarts[key]
         for i,r in enumerate(trace):
-            assert int(r['step'])==i and int(r['restart'])==int(i==0)
+            assert int(r['step'])==i and int(r['restart'])==int(i in starts)
             assert float(r['pin_mm'])==float(r['proxy_mm'])==0
-            if i:
-                assert int(r['it'])==int(r['sub'])==4
+            assert int(r['it'])==int(r['sub'])==(0 if i in starts else 4)
         jobs.extend((out,name,uid,key,count,k,min(k+12,count)) for k in range(0,count,12))
     assert jobs
     result={}

@@ -41,15 +41,30 @@ def prepare(package,out,pilot=False,resources=None):
     clips={'squat':squat,'bend':a['bend']}
     assert [len(x) for x in clips.values()]==[96,181]
     save(out/'tracks.csv',reads)
+    tracks={}
+    for key,bones in clips.items():
+        stand=np.tile(np.eye(3,4,dtype='f'),(WARM,bones.shape[1],1,1))
+        track=np.concatenate([stand,bones])
+        tracks[key]=track[np.r_[0,1,36,37,38]] if pilot else track
+    version=np.fromfile(pack/'B.bin','<i4',1)[0]
+    assert np.fromfile(stream_root/'parts/B.bin','<i4',1)[0]==version
+    counts=write_pack(package,out,tracks,version)
+    cases=[]
+    for uid in ['W21','W44','W09_W21','W09_W44']:
+        for key,n in counts.items():
+            cases.append(f'{uid}_{key} {uid} {key} full all base {n} 4 4 1 1 0 3 0 999\n')
+    (out/'main/plan.txt').write_text(''.join(cases))
+
+def write_pack(package,out,clips,source_version=None):
     rig=Package(package).get('body')
     cache={k[8:]:v for k,v in rig.items() if k.startswith('gravity_')}
     ids=cache['ids']
     p=rig['vertices_cm'].astype('f')
     joints=len(rig['labels'])
     version,slots=layout(rig['labels'])
-    for src in (pack, stream_root/'parts'):
-        assert np.fromfile(src/'B.bin','<i4',1)[0] == version
-    assert squat.shape[1]==a['bend'].shape[1]==joints
+    assert all(track.shape[1:]==(joints,3,4) for track in clips.values())
+    if source_version is not None:
+        assert version==source_version
     wt=rig['weights'][:,:slots].astype(float)
     assert np.all(np.diff(rig['weights'],axis=1)<=0)
     wt/=wt.sum(axis=1,keepdims=True)
@@ -80,22 +95,14 @@ def prepare(package,out,pilot=False,resources=None):
         put(anchors(rig,cache),'<f8')
         put(cache['weights'])
         put(np.stack([cache['left'],cache['supine'],-cache['stand']],axis=1)*.1)
-        for key,bones in clips.items():
-            stand=np.tile(np.eye(3,4,dtype='f'),(WARM,joints,1,1))
-            track=np.concatenate([stand,bones])
-            if pilot:
-                track=track[np.r_[0,1,36,37,38]]
-            print(key,len(track),'start',abs(bones[0]-stand[0]).max(),'end',abs(bones[-1]-stand[0]).max())
+        for key,track in clips.items():
             counts[key]=len(track)
             put([len(track)],'<i4')
             put(track)
             np.save(out/(key+'.npy'),track)
-    cases=[]
-    for uid in ['W21','W44','W09_W21','W09_W44']:
-        for key,n in counts.items():
-            cases.append(f'{uid}_{key} {uid} {key} full all base {n} 4 4 1 1 0 3 0 999\n')
-    (out/'main/plan.txt').write_text(''.join(cases))
     print('model SHA256',sha(dst/'B.bin'))
+    return counts
+
 if __name__=='__main__':
     resources=Path(sys.argv[sys.argv.index('--resources')+1]).resolve() if '--resources' in sys.argv else None
     prepare(Path(sys.argv[1]),Path(sys.argv[2]),'--pilot' in sys.argv,resources)

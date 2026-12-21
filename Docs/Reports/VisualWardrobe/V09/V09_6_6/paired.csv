@@ -1,0 +1,6 @@
+case,display,n,body,self,layers,over,ratio,clean,peak_vs_shown_mm,peak_vs_mix_mm
+W09_W21_fast0,guard,354,0,19,0,0,0.98849,335,0.0,25.62256
+W09_W21_fast0,original_display,354,0,19,35,354,1.41385,0,2.87734,25.62255
+W09_W21_fast0,local_display,354,21,81,0,318,1.04341,5,7.62788,25.62255
+W09_W44_fast0,soft,354,0,0,0,0,0.87519,354,0.0,47.63524
+W09_W44_fast0,original_display,354,0,0,0,0,0.9,354,97.36388,143.66658

@@ -105,8 +105,12 @@ class Display:
             p,q=q,p
             if detail and i in (2,17):
                 wp.copy(self.high if i==2 else self.low,p)
+        if getattr(self,'trace',None):
+            wp.copy(self.trace['fair'],p)
         run(k.bridge,self.y,p,self.rings,self.weights,self.upper,self.t,self.front,q)
         p,q=q,p
+        if getattr(self,'trace',None):
+            wp.copy(self.trace['bridge'],p)
         for step in range(passes):
             if step%(8 if variant else 6)==0 or step==passes-1:
                 run(k.normals,self.mesh.id,p,self.planes,100. if not variant or step==0 else 14.)
@@ -117,10 +121,14 @@ class Display:
             for offset,count in self.blocks[::(-1 if step%2 else 1)]:
                 wp.launch(k.limits,count,inputs=[p,self.faces,self.order,self.basis,offset,step%2,cap])
             run(k.outside,p,self.planes,2.)
+        if getattr(self,'trace',None):
+            wp.copy(self.trace['limits'],p)
         run(k.waist,p,self.g,self.t)
         for _ in range(5):
             avg(p,q,self.local)
             p,q=q,p
+        if getattr(self,'trace',None):
+            wp.copy(self.trace['waist'],p)
         if detail:
             if detail<0.:
                 run(k.surface_normal,p,self.faces,*self.vf,self.normal)
@@ -135,6 +143,8 @@ class Display:
             for j in range(4):
                 for offset,count in self.blocks[::(-1 if j%2 else 1)]:
                     wp.launch(k.limits,count,inputs=[p,self.faces,self.order,self.basis,offset,j%2,1.08])
+        if getattr(self,'trace',None):
+            wp.copy(self.trace['detail'],p)
         wp.launch(k.face_lift,self.nf,inputs=[self.mesh.id,p,self.faces,1.7,1,self.lift])
         run(k.gather,self.mesh.id,p,*self.vf,self.lift,1.7,self.r)
 
