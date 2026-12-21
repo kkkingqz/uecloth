@@ -215,6 +215,7 @@ namespace StockCloth { bool ProbeSignal(const FString& Dir); }
 namespace StockCloth { bool Run(const FString& Dir); }
 namespace TRPNative { bool Capture(const FString& Dir); }
 namespace TRPCuff { bool Capture(const FString& Dir); }
+namespace TRPMetaHuman { bool Capture(const FString& Path); }
 
 class FTRPCylinderModule final : public IModuleInterface
 {
@@ -230,6 +231,7 @@ public:
     virtual void StartupModule() override
     {
         static const FExperiment Experiments[] = {
+            {TEXT("TRPMiraMotion="), TEXT("MIRA_MOTION"), TRPMetaHuman::Capture},
             {TEXT("TRPCompression="), TEXT("COMPRESSION"), HybridCloth::CheckCompression},
             {TEXT("TRPTransfer="), TEXT("TRANSFER"), HybridCloth::CheckWardrobe},
             {TEXT("TRPHybrid="), TEXT("HYBRID"), HybridCloth::Run},

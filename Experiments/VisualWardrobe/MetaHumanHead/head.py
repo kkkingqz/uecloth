@@ -8,6 +8,7 @@ ROOT = "/Game/TRPGenerated/MetaHuman"
 NAME = "MHC_Mira25"
 CHARACTER = f"{ROOT}/{NAME}"
 HEAD = CHARACTER + "_Head"
+RIG_ROOT = ROOT + "/FullRig"
 PRESETS = "/MetaHumanCharacter/Optional/Presets/"
 assets = ue.get_editor_subsystem(ue.EditorAssetSubsystem)
 creator = ue.get_editor_subsystem(ue.MetaHumanCharacterEditorSubsystem)
@@ -26,6 +27,20 @@ def editing(character):
 def save(asset):
     if not assets.save_loaded_asset(asset, only_if_is_dirty=False):
         raise RuntimeError(f"Не удалось сохранить {asset}")
+
+
+def export_head(character, folder):
+    path = f"{folder}/{NAME}_Head"
+    if assets.does_asset_exist(path):
+        raise RuntimeError(f"Сетка уже существует: {path}")
+    params = ue.MetaHumanGeometryExportParams()
+    params.project_path = folder
+    params.head_skeletal_mesh = True
+    params.body_skeletal_mesh = False
+    params.full_body_skeletal_mesh = False
+    params.overwrite_existing_assets = False
+    ue.MetaHumanCharacterExportBlueprintLibrary.export_geometry(character, params)
+    save(ue.load_asset(path))
 
 
 def create():
@@ -53,17 +68,61 @@ def create():
         creator.commit_skin_settings(character, skin)
         assets.set_metadata_tag(character, "TRP.TargetAgeYears", "25")
 
-        params = ue.MetaHumanGeometryExportParams()
-        params.project_path = ROOT
-        params.head_skeletal_mesh = True
-        params.body_skeletal_mesh = False
-        params.full_body_skeletal_mesh = False
-        params.overwrite_existing_assets = False
-        ue.MetaHumanCharacterExportBlueprintLibrary.export_geometry(character, params)
-        head = ue.load_asset(HEAD)
-        save(head)
+        export_head(character, ROOT)
     save(character)
     ue.log(f"TRP_HEAD_SAVED {CHARACTER} {HEAD}")
+
+
+def full_rig(character):
+    return character.get_editor_property("bHasFaceDNABlendshapes")
+
+
+def bind():
+    character = ue.load_asset(CHARACTER)
+    head = ue.load_asset(f"{RIG_ROOT}/{NAME}_Head")
+    if not full_rig(character) or not isinstance(head, ue.SkeletalMesh):
+        raise RuntimeError("Нужны Full Rig и его экспорт Geometry")
+    data, = [item for item in head.get_editor_property("asset_user_data")
+             if item and item.get_class().get_name() == "DNAAssetUserData"]
+    ue.log(f"TRP_DNA_BEFORE {data.get_editor_property('DNAAsset')}")
+    folder = RIG_ROOT + "/DNA"
+    path = f"{folder}/{NAME}_Head"
+    if not assets.does_asset_exist(path):
+        params = ue.MetaHumanDNAExportParams()
+        params.project_path = folder
+        params.dna_head = True
+        params.dna_body = False
+        params.overwrite_existing_assets = False
+        ue.MetaHumanCharacterExportBlueprintLibrary.export_dna(character, params)
+        save(ue.load_asset(path))
+    dna = ue.load_asset(path)
+    post = ue.load_class(None, "/MetaHumanCharacter/Face/ABP_Face_PostProcess.ABP_Face_PostProcess_C")
+    if not dna or not post:
+        raise RuntimeError("Нет DNA или ABP_Face_PostProcess")
+    data.set_editor_property("DNAAsset", dna)
+    head.set_editor_property("PostProcessAnimBlueprint", post)
+    save(head)
+    ue.log("TRP_RIG_BOUND")
+
+
+def rig():
+    character = ue.load_asset(CHARACTER)
+    if not isinstance(character, ue.MetaHumanCharacter):
+        raise RuntimeError("Отсутствует исходный персонаж Миры")
+    if full_rig(character):
+        ue.log("TRP_FULL_RIG_PRESENT")
+        return
+    with editing(character):
+        request = ue.MetaHumanCharacterAutoRiggingRequestParams()
+        request.blocking = True
+        request.report_progress = False
+        request.rig_type = ue.MetaHumanRigType.JOINTS_AND_BLEND_SHAPES
+        ue.log("TRP_FULL_RIG_REQUEST")
+        creator.request_auto_rigging(character, request)
+        if not full_rig(character):
+            raise RuntimeError("Full Rig не получен. Персонаж не сохранён.")
+        save(character)
+    ue.log("TRP_FULL_RIG_SAVED")
 
 
 def check():
@@ -91,7 +150,7 @@ def check():
     triangles = int(tags["Triangles"])
     if min(lods, vertices, triangles) <= 0:
         raise RuntimeError("Пустая сетка головы")
-    ue.log(f"TRP_HEAD_READY {NAME} assembly={assembly_name} age_target={age} landmarks={len(points)} "
+    ue.log(f"TRP_HEAD_READY {NAME} full_rig={full_rig(character)} assembly={assembly_name} age_target={age} landmarks={len(points)} "
            f"coefficients={len(coefficients)} textures={textures} "
            f"high_res={character.has_high_resolution_textures} "
            f"lods={lods} vertices={vertices} triangles={triangles} bones={component.get_num_bones()}")
@@ -99,5 +158,16 @@ def check():
 
 if os.environ["TRP_HEAD_MODE"] == "create":
     create()
+elif os.environ["TRP_HEAD_MODE"] == "rig":
+    rig()
+elif os.environ["TRP_HEAD_MODE"] == "bind":
+    bind()
+elif os.environ["TRP_HEAD_MODE"] == "export":
+    character = ue.load_asset(CHARACTER)
+    if not full_rig(character):
+        raise RuntimeError("Сначала нужен Full Rig")
+    with editing(character):
+        export_head(character, RIG_ROOT)
+    ue.log("TRP_RIG_HEAD_SAVED")
 else:
     check()
