@@ -18,10 +18,10 @@ from envelope import project
 from FitCapacity.support import repair
 
 class Static(Model):
-    def __init__(self,folder,code,rig,guard,body='B'):
+    def __init__(self,folder,code,rig,guard,body='B',resources=patterns):
         self.key=code+'_'+body
         self.b=body
-        self.g,self.info=item(patterns,code)
+        self.g,self.info=item(resources,code)
         self.n,self.p=[dict(np.load(folder/f'{self.key}_{s}.npz')) for s in ('none','press')]
         self.attach_geometry(rig,guard)
         self.bind_static(rig)
@@ -100,12 +100,12 @@ def outfit(models,uid,rig,prepared_ids=None):
     codes=uid.split('_')
     outer=models[codes[-1]]
     base=outer.rest
-    top=models['W09']
     parts={}
     if len(codes)==1:
         x=outer.p['skin_mm']
         parts[uid]=outer.p['return_xyz_mm']
     else:
+        top=models['W09']
         assert np.array_equal(base,top.rest)
         x,_=combine(outer,top,base,outer.p['skin_mm'],top.p['skin_mm'])
         q=top.p['return_xyz_mm']+top.bind@(x-top.p['skin_mm'])

@@ -39,10 +39,11 @@ def stage_stats(profile,uid,stage,trace):
             ('turn',270,300),('stop',300,390)]})
 
 
-def edges(package,out,uid):
+def edges(package,out,uid,groups=None):
     folder=out/(uid+'_fast0')
     m=Equipped(package,uid,uid[-3:])
-    groups=zones(m.g,uid[-3:])
+    if groups is None:
+        groups=zones(m.g,uid[-3:])
     if uid.endswith('W44'):
         groups['belt']=np.flatnonzero(m.pin)
     t=np.load(out/'joined.npy')

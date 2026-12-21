@@ -72,6 +72,14 @@ def sew_paths(g,info):
     def group(*edges):
         return [np.array(c[x]) for x in edges]
     paths={}
+    if 'front_L.inseam' in c:
+        paths['belt']=group('waistband.top')
+        for side in ('L','R'):
+            for seam in ('side','inseam'):
+                paths[seam+'_'+side]=group('front_'+side+'.'+seam)
+        paths['cf']=group('front_L.cf')
+        paths['cb']=group('back_L.cb')
+        return paths
     if 'front.shoulder_L' in c:
         paths['shoulder_L']=group('front.shoulder_L')
         paths['shoulder_R']=group('front.shoulder_R')

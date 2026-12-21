@@ -136,20 +136,21 @@ def zones(g, entry, supports):
     return dict(height_mm=h, support_distance_mm=distance, design_hold=held, design_free=w)
 
 
-def build(code, dest):
+def build(code, dest, *, rule=None, target=None):
     source = json.loads((patterns.root/'garments'/f'{code}.json').read_text())
     assert source['id'] == code and source['unit'] == 'mm'
     size = source['sizes']['L']
     pieces = size['pieces']
     materials = json.loads((patterns.root/'fabrics.json').read_text())['fabrics']
     fabrics = {p['fabric']: materials[p['fabric']] for p in pieces.values()}
-    rule = json.loads(ITEMS.read_text())[code]
+    if rule is None:
+        rule = json.loads(ITEMS.read_text())[code]
     assert rule['fabric'] == source['main_fabric']
     # Probe the existing W09 window on every figure. No figure-specific keys in the output.
     trial = dict(rule)
     if code == 'W09':
         trial.update(release_mm=[[180,None]], blend_mm=20)
-    patterns.construct(code)
+    patterns.construct(code, target)
     path = Path(code+'_flat.npz')
     with np.load(path) as raw:
         g = dict(raw)

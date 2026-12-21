@@ -46,11 +46,11 @@ def pressure(b,code,g,r,x,s,geo,y,model):
     base,f,ins,room,travel=model
     np.testing.assert_array_equal(f,geo.f)
     gap,idx,w=geo.closest(base,y)
-    skirt=code in ('W44','W49')
-    zone='belt' if skirt else 'sheath'
+    has_belt=np.any(g['panel']=='waistband')
+    zone='belt' if has_belt else 'sheath'
     z=np.median(y[s,2])-float(r['waist_z'])*10
     # Align the V03.4 footprint to the transferred band. Measure overlap even outside its range.
-    offset=float(np.clip(round(z/4)*4,0,40)) if skirt else 0.
+    offset=float(np.clip(round(z/4)*4,0,40)) if has_belt else 0.
     patch=Sample(base,f,room,deepcopy(travel),zone,offset)
     dist,near=cKDTree(y).query(base[patch.ids])
     tensile=np.zeros(len(y))
@@ -59,8 +59,8 @@ def pressure(b,code,g,r,x,s,geo,y,model):
     return patch,overlap,zone,offset
 
 
-def fit(dest,code,b,model,extra,*,archive_contours=True,prepared=None):
-    g,info,r,x,s,geo,cap,y=load(code,b,placement_only=not archive_contours,prepared=prepared)
+def fit(dest,code,b,model,extra,*,archive_contours=True,prepared=None,initial=None):
+    g,info,r,x,s,geo,cap,y=initial if initial is not None else load(code,b,placement_only=not archive_contours,prepared=prepared)
     base,f,ins,room,travel=model
     patch,overlap,zone,offset=pressure(b,code,g,r,x,s,geo,y,model)
     # The diagnostic reference does not participate in placement.

@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from package_io import Package, SETS
+from package_io import Package
 
 def arrays(file,*data):
     with file.open('xb') as fp:
@@ -105,14 +105,14 @@ def restore(folder,out):
     sys.addaudithook(guard)
     out.mkdir()
     package=Package(folder)
-    rows=[export(package,uid,out) for uid in SETS]
+    rows=[export(package,uid,out) for uid in package.sets]
     with (out/'restored.csv').open('w') as fp:
         writer=csv.DictWriter(fp,fieldnames=rows[0],lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
-    (out/'room/wardrobe.txt').write_text(''.join(f'{k}|{k}\n' for k in SETS))
+    (out/'room/wardrobe.txt').write_text(''.join(f'{k}|{k}\n' for k in package.sets))
     plan=[]
-    for k in SETS:
+    for k in package.sets:
         plan.append(f'{k}_read {k} stand full all record 2 4 4 1 1 0 0 0 999\n')
         if k!='W09':
             proxy='stance' if k=='W09_W44' else 'all'

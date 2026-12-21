@@ -12,6 +12,22 @@ from restore import reconstruct
 folder=Path(sys.argv[1])
 
 class Checks(unittest.TestCase):
+    def test_pattern_package(self):
+        from package_io import Writer
+        with tempfile.TemporaryDirectory() as tmp:
+            writer=Writer(Path(tmp))
+            for name in ('body','fit_W13','item_W13','set_W13'):
+                writer.add(name,dict(test=np.arange(3)))
+            writer.finish({},'T',('W13',))
+            p=Package(tmp)
+            self.assertEqual(p.sets,('W13',))
+            self.assertEqual(len(p.open('W13')[1]),1)
+            with self.assertRaises(ValueError):
+                p.open('W44')
+            for key in ('../W13','W13_W09'):
+                with self.assertRaises(ValueError):
+                    writer.finish({},'T',(key,))
+
     def test_profile_keys(self):
         for name in ('../x', 'A/B', 'A B', 'A.', '', '2', None):
             self.assertFalse(valid_body(name))

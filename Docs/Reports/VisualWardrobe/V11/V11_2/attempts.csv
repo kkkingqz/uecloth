@@ -1,0 +1,24 @@
+order,scope,operation,status,detail,relative_source
+1,BST,freeze,ok,fe41667 контроль 2403 и маршрут заморожены,freeze.md
+2,UE,build,ok,4 jobs,build.log
+3,UE,smoke,ok,editor,smoke.log
+4,B,control,ok,два подъёма по 90 шагов,paired.log
+5,W13,reserve,ok,сверены хеши и прочитана первая позиция,verified
+6,W13,stock,error,KeyError W13 в каталоге правил,initial/build.log
+7,W13,resource,ok,правило поплина и цель 7950,primary/build.log
+8,W13,repeat,ok,швы JSON NPZ совпали,repeat/build.log
+9,BST,first,reject,перепутано направление правых контуров,first/
+10,BST,oriented,partial,B и T прошли обе посадки S только с давлением,oriented/
+11,BT,cache,ok,сохранена исходная форма тела,oriented/
+12,B,live,ok,390 и 36 шагов,oriented/B/live/
+13,S,repair,reject,0 контактов с телом но 78 самопересечений,recovery.log
+14,S,relax,reject,58 контактов и 92 самопересечения без давления,relaxed/S/static/
+15,S,raised,ok,начало пояса выше на 20 мм обе посадки и кэш,raised/S/
+16,T,live,error,тайм-аут соединения в движении запись не учитывается,oriented/T/timeout/
+17,S,live,ok,390 и 36 шагов,raised/S/live/
+18,T,retry,ok,тот же пакет и вход 390 и 36 шагов,oriented/T/live/
+19,BST,audit,ok,проверены все 1278 шагов и четыре состояния сетки,quality.csv
+20,BST,recheck,ok,повтор генерации и упаковки из статических посадок побайтно совпал,recheck/
+21,B,timing,ok,без записи геометрии 390 шагов,oriented/B/timing/
+22,S,timing,ok,без записи геометрии 390 шагов,raised/S/timing/
+23,T,timing,ok,без записи геометрии 390 шагов,oriented/T/timing/

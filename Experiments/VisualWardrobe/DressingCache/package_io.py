@@ -30,6 +30,14 @@ def mapping(arr,k):
     from scipy.sparse import csr_matrix
     return csr_matrix(tuple(arr[k+'_'+a] for a in ('data','indices','indptr')),shape=tuple(arr[k+'_shape']))
 
+def supported_sets(names):
+    # Explicit allowlist. Never derive component paths from arbitrary index keys.
+    for group in (SETS, ('W13',)):
+        if set(names)==set(group):
+            return group
+    raise ValueError('unknown outfit list')
+
+
 class Writer:
     def __init__(self,path):
         self.path=path
@@ -41,9 +49,9 @@ class Writer:
             np.savez_compressed(fp,**data)
         self.files[name]=sha(path)
 
-    def finish(self,recipe,body="B"):
+    def finish(self,recipe,body="B",sets=SETS):
         index=dict(version=VERSION,body=body,size='L',units='mm',recipe=recipe,files=self.files)
-        index['keys']={uid:key(self.files,uid,body) for uid in SETS}
+        index['keys']={uid:key(self.files,uid,body) for uid in supported_sets(sets)}
         (self.path/'index.json').write_text(json.dumps(index,indent=2,sort_keys=True)+'\n')
 
 def key(files,uid,body="B"):
@@ -59,6 +67,7 @@ class Package:
         self.body=self.index['body']
         if not valid_body(self.body) or (self.index['version'],self.index['size'],self.index['units'])!=(VERSION,'L','mm'):
             raise ValueError('unknown package')
+        self.sets=supported_sets(self.index['keys'])
         self.files=self.index['files']
         self.loaded={}
 
@@ -75,7 +84,7 @@ class Package:
         return self.loaded[name]
 
     def open(self,uid):
-        if uid not in SETS or key(self.files,uid,self.index['body'])!=self.index['keys'][uid]:
+        if uid not in self.sets or key(self.files,uid,self.index['body'])!=self.index['keys'][uid]:
             raise ValueError('unsupported or stale outfit '+uid)
         body=self.get('body')
         layers=[(self.get('item_'+k),self.get('fit_'+k)) for k in uid.split('_')]

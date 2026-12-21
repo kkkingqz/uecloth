@@ -1,0 +1,12 @@
+code,seam,kind,side_a,side_b,segments,a_mm,b_mm,a_mesh_mm,b_mesh_mm,extend_b_to_a_pct,max_side_diff_mm
+W13,0,plain,front_L.side,back_L.side,31,365.16,364.25,365.12426,364.22996,0.2498,0.031736
+W13,1,ease,front_L.inseam,back_L.inseam,8,91.0,90.0,90.99931,90.00221,1.1111,0.125172
+W13,2,plain,front_R.side,back_R.side,31,365.16,364.25,365.12426,364.22996,0.2498,0.031736
+W13,3,ease,front_R.inseam,back_R.inseam,8,91.0,90.0,90.99931,90.00221,1.1111,0.125172
+W13,4,plain,front_L.cf,front_R.cf,27,322.78,322.78,322.64322,322.64322,0.0,0.0
+W13,5,plain,back_L.cb,back_R.cb,33,395.7,395.7,395.57341,395.57341,0.0,0.0
+W13,6,gather,back_R.waist,waistband.bottom_back_R,22,259.21,192.66,259.20841,192.66,34.5427,3.024928
+W13,7,gather,front_R.waist,waistband.bottom_front_R,21,255.0,189.54,255.0,189.54,34.5362,3.117143
+W13,8,gather,front_L.waist,waistband.bottom_front_L,21,255.0,189.54,255.0,189.54,34.5362,3.117143
+W13,9,gather,back_L.waist,waistband.bottom_back_L,22,259.21,192.66,259.20841,192.66,34.5427,3.024928
+W13,10,plain,waistband.end_a,waistband.end_b,3,35.0,35.0,35.0,35.0,0.0,0.0

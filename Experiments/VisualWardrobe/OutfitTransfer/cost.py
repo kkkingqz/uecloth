@@ -5,17 +5,17 @@ import numpy as np
 from costs import read,save,values
 
 
-def run(root,bodies='BST'):
+def run(root,bodies='BST',outfits=('W09_W21','W09_W44')):
     rows=[]
     for body in bodies:
         d=root/body
         folder=d/'timing'
         log=(folder/'main/run.log').read_text(errors='ignore')
-        assert 'V07_COMPLETE 2' in log and 'hardware=1 timestamps=1 solver=CPU' in log
+        assert f'V07_COMPLETE {len(outfits)}' in log and 'hardware=1 timestamps=1 solver=CPU' in log
         assert json.loads((folder/'reads.json').read_text())
         samples=read(d/'timing.host.csv')[1:]
         text=(folder/'worker.log').read_text()
-        for uid in ('W09_W21','W09_W44'):
+        for uid in outfits:
             name=uid+'_fast0'
             start=float(re.search(r'start '+name+r' ([.\d]+)',text)[1])
             end=float(re.search(r'done '+name+r' [.\d]+ ([.\d]+)',text)[1])

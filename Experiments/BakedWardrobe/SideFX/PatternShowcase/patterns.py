@@ -101,10 +101,12 @@ def panels(data, h):
     return uv, np.concatenate(tri), labels, np.array(panel), np.concatenate(mass)
 
 
-def construct(name):
+def construct(name, target=None):
+    if target is None:
+        target = budget[name]
     pattern = json.load(open(root / f"garments/{name}.json"))
     data = pattern["sizes"]["L"]
-    h = np.sqrt(sum(p["area_mm2"] for p in data["pieces"].values()) / (0.433 * budget[name]))
+    h = np.sqrt(sum(p["area_mm2"] for p in data["pieces"].values()) / (0.433 * target))
     best = None
     for i in range(18):
         try:
@@ -112,7 +114,7 @@ def construct(name):
         except AssertionError:
             h *= 1 + (0.001 + 0.001 * i) * (-1) ** i
             continue
-        err = len(result[1]) / budget[name] - 1
+        err = len(result[1]) / target - 1
         if best is None or abs(err) < best[0]:
             best = abs(err), result
         if abs(err) < 0.0015:
