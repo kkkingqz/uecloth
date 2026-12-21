@@ -1,5 +1,5 @@
 """Receive current UE tissue state. Change pressure relative to the dressed reference."""
-import socket,struct,sys,time,json
+import os,socket,struct,sys,time,json
 from pathlib import Path
 from types import SimpleNamespace
 import numpy as np
@@ -170,6 +170,10 @@ def run(conn,out,p):
         n=c.total
         nb=len(c.rest)
         rows=[]
+        control=None
+        if os.environ.get('TRP_W21_TEST'):
+            from StrapTransfer.load_case import Pull
+            control=Pull(p,uid,key,os.environ['TRP_W21_TEST'])
         dst=out/name
         dst.mkdir()
         def storage(key,width):
@@ -192,7 +196,10 @@ def run(conn,out,p):
                     assert receive(conn,24)==tag
                     return tag
                 tag=request(0)
-                if not reset and 0<i<36 and raw==last:
+                fixed=control is not None and control.static
+                if fixed:
+                    assert np.array_equal(t,np.tile(np.eye(3,4),(104,1,1)))
+                if not reset and i and (fixed or (i<36 and raw==last)):
                     row={**row,'body_ms':0.,'guide_ms':0.,'guide_gpu_ms':0.}
                     cached=1
                 else:
@@ -200,7 +207,7 @@ def run(conn,out,p):
                     cached=0
                 last=raw
                 skin[i]=body*.001
-                guide[i]=g*.001
+                guide[i]=(control.step(c,g,i) if control else g)*.001
                 conn.sendall(tag+struct.pack('<ii',1000,int(env is not None)))
                 if env is not None:
                     conn.sendall((env*.001).astype('<f4'))
@@ -210,6 +217,12 @@ def run(conn,out,p):
                 mixed[i]=np.frombuffer(receive(conn,n*12),'<f4').reshape(n,3)
                 begin=clock()
                 shown[i],ms=c.display(mixed[i]) if i else (mixed[i],0.)
+                if control and control.guard and i:
+                    row['anchor_gpu_ms']=control.gpu
+                    shown[i,:c.n]=control.constrain(c,shown[i,:c.n].astype(float)*1000.)*.001
+                    ms+=control.gpu
+                if control and control.guard and not i:
+                    row['anchor_gpu_ms']=0.
                 assert np.isfinite(shown[i]).all()
                 conn.sendall(tag)
                 conn.sendall(shown[i])
