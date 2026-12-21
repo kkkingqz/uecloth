@@ -1,5 +1,6 @@
 #if WITH_EDITOR
 #include "SurfacePlayback.h"
+#include "FrameStudyBridge.h"
 #include "Garment/PatternCloth.h"
 #include "ChaosCloth/ChaosClothConstraints.h"
 #include "ChaosCloth/ChaosClothingSimulationCloth.h"
@@ -231,7 +232,7 @@ struct FSolve
         }
         return true;
     }
-    void Present(FSurfacePlayback& P,int32 Blend,TArray<FVec>& Unmixed)
+    void Present(FSurfacePlayback& P,int32 Blend,TArray<FVec>& Unmixed,float Adaptive)
     {
         auto& Raw=P.Parts[1].Raw;
         const auto X=Solver->GetParticleXsView(Range);
@@ -253,7 +254,7 @@ struct FSolve
                 // Both ends stay exact. No change to the state of the solver.
                 Unmixed.Add(Start[I]+D);
                 const float GapMm=(Raw[I]-(Start[I]+D)).Size()*1000.f;
-                Alpha+=W*(1.f-W)*FMath::SmoothStep(4.f,18.f,GapMm);
+                Alpha+=Adaptive*W*(1.f-W)*FMath::SmoothStep(4.f,18.f,GapMm);
             }
             Raw[I]=FMath::Lerp(Raw[I],Start[I]+D,Alpha);
         }
@@ -265,6 +266,7 @@ struct FStudy
     TArray<FString> Lines;
     int32 Index=0,Step=0,Warm=0;
     FCase Case;
+    FFrameStudyBridge Bridge;
     TUniquePtr<FSolve> Active;
     TArray<FVec> Positions,Unmixed;
     FString Rows,Level;
@@ -273,7 +275,7 @@ struct FStudy
     {
         if (!Warm)
         {
-            if (!GSupportsTimestampRenderQueries || !FFileHelper::LoadFileToStringArray(Lines,*(P.ProfileDir/TEXT("plan.txt"))) || Lines.IsEmpty()) return false;
+            if (!Bridge.Open() || !GSupportsTimestampRenderQueries || !FFileHelper::LoadFileToStringArray(Lines,*(P.ProfileDir/TEXT("plan.txt"))) || Lines.IsEmpty()) return false;
             int32 W=0,H=0;
             World->GetFirstPlayerController()->GetViewportSize(W,H);
             UE_LOG(LogTemp,Display,TEXT("V07_BEGIN %dx%d cases=%d"),W,H,Lines.Num());
@@ -329,6 +331,7 @@ struct FStudy
             Positions.Reset(Case.Count*P.Parts[1].Raw.Num());
             Unmixed.Reset(Case.Blend==3 ? Case.Count*P.Parts[1].Raw.Num() : 0);
             Rows=TEXT("step,draw_ms,chaos_ms,rss_mib,cache_mib,dynamic,particles,proxy,sub,it,pin_mm,proxy_mm,mass_kg,ispc,level,restart,interval_ms,gpu_ms\n");
+            if (Bridge.Handle>=0) Rows.ReplaceInline(TEXT(",interval_ms"),TEXT(",input_ms,output_ms,submit_ms,interval_ms"));
             Level.Empty();
         }
         auto* ISPC=IConsoleManager::Get().FindConsoleVariable(TEXT("p.Chaos.XPBDSpring.ISPC"));
@@ -339,10 +342,20 @@ struct FStudy
         const FString Target=P.Display.Zoom>1.5f?FString(TEXT("q25")):Case.Level;
         const bool Restart=Level!=Target || (Case.Option==TEXT("rebuild") && (Step==Case.Change || Step==Case.Undo));
         const double Begin=FPlatformTime::Seconds();
-        P.Stream->Seek(P.Current().Offset+Step*P.Stride);
-        for (auto& Part:P.Parts) P.Stream->Serialize(Part.Raw.GetData(),Part.Raw.Num()*sizeof(FVec));
-        if (P.Stream->IsError()) return false;
         auto& G=P.Parts[1].Raw;
+        auto& X=P.Parts[0].Raw;
+        const bool Connected=Bridge.Handle>=0;
+        if (Connected)
+        {
+            if (Case.Blend!=3 || Case.Stride!=1 || Case.Refresh!=1 || Case.Body!=TEXT("all") ||
+                Case.Option==TEXT("record") || !Bridge.Exchange(Index,Step,false,X,G)) return false;
+        }
+        else
+        {
+            P.Stream->Seek(P.Current().Offset+Step*P.Stride);
+            for (auto& Part:P.Parts) P.Stream->Serialize(Part.Raw.GetData(),Part.Raw.Num()*sizeof(FVec));
+            if (P.Stream->IsError()) return false;
+        }
         const double T=FPlatformTime::Seconds();
         if (Case.Option!=TEXT("record"))
         {
@@ -361,11 +374,14 @@ struct FStudy
             }
             else if ((Step==Case.Change || Step==Case.Undo) && !Active->Set(Case.Option,Step==Case.Undo)) return false;
             if (Step && Step%Case.Stride==0 && !Active->Advance(P,Case,Step)) return false;
-            if (Step) Active->Present(P,Case.Blend,Unmixed);
+            if (Step) Active->Present(P,Case.Blend,Unmixed,Bridge.Adaptive/1000.f);
             else if (Case.Blend==3) Unmixed.Append(G);
         }
         const double Cost=(FPlatformTime::Seconds()-T)*1000;
-        for (int I=0;I<2;++I) if (!P.Parts[I].Submit(*P.Display.Mesh,I,false)) return false;
+        const double BeforeOutput=FPlatformTime::Seconds();
+        if (Connected && !Bridge.Exchange(Index,Step,true,X,G)) return false;
+        const double BeforeSubmit=FPlatformTime::Seconds();
+        for (int I=0;I<2;++I) if (!P.Parts[I].Submit(*P.Display.Mesh,I,Connected)) return false;
         const double Cpu=(FPlatformTime::Seconds()-Begin)*1000;
         Positions.Append(G);
         const auto* A=Active.Get();
@@ -373,6 +389,8 @@ struct FStudy
             Step,Cpu,Cost,FPlatformMemory::GetStats().UsedPhysical/1048576.,Positions.GetAllocatedSize()/1048576.,
             A?A->Dynamic:0,A?A->Ids.Num():0,A?A->Skin.Num():0,A?A->Sub:0,A?A->It:0,
             A?10.*A->Pin:0.,A?10.*A->Error:0.,A?double(A->Mass):0.,ISPC?ISPC->GetInt():-1,*Target,int(Restart));
+        if (Connected) Rows+=FString::Printf(TEXT(",%.6f,%.6f,%.6f"),
+            (T-Begin)*1000,(BeforeSubmit-BeforeOutput)*1000,(FPlatformTime::Seconds()-BeforeSubmit)*1000);
         Last=Now;
         ++Step;
         return true;
