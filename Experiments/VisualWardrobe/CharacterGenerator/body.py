@@ -24,7 +24,7 @@ def build(out, template):
     key = profile.pop('id')
     profile.pop('skin_seed')
     model = anny.Anny(rig='makehuman-noexpression', topology='anny', skinning_method='lbs',
-                      phenotypes='all', local_changes='default').float()
+                      phenotypes='all', local_changes='all').float()
     unknown = set(profile['local_changes']) - set(model.local_change_labels)
     if unknown:
         raise ValueError(f'Неизвестные каналы Anny {sorted(unknown)}')
