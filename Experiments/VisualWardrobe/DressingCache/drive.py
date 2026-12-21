@@ -6,8 +6,8 @@ from package_io import MAPS, mapping
 class Equipped(Model):
     def __init__(self,package,uid,code):
         body,layers,fit=package.open(uid)
-        self.key=code+'_B'
-        self.b='B'
+        self.key=code+'_'+package.body
+        self.b=package.body
         self.g,a=layers[uid.split('_').index(code)]
         reserve={k[6:]:v for k,v in body.items() if k.startswith('guard_')}
         self.attach_geometry(body,reserve)

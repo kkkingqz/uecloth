@@ -27,7 +27,44 @@ def track(event,args):
     if p.suffix!='.pyc':
         sources.add(str(name))
 
-def run(work):
+def repair_open(stage,code,body,rows):
+    # V04.4 local return after a crossed face, with no reference garment trajectory.
+    import numpy as np
+    from inputs import load,strain
+    from static_fit import constrain,describe
+    from FitCapacity.support import repair
+    from inputs import contour_lengths,sew_paths
+    g,info,_,_,s,geo,cap,y=load(code,body,placement_only=True)
+    work=g['work_ratio']
+    ref=contour_lengths(sew_paths(g,info),y[g['labels']])
+    for mode in ('none','press'):
+        records=[r for r in rows if r['case']==mode]
+        if len(records)==2 and all(r['ok'] for r in records):
+            continue
+        first=records[0]
+        if first['reserve'] or first['new_skin'] or first['peak_cap']>1 or not first['contact']:
+            raise ValueError((code,body,mode,'outside repair scope'))
+        path=stage/f'{code}_{body}_{mode}.npz'
+        with np.load(path) as z:
+            data=dict(z)
+        skin=data['skin_mm']
+        q=constrain(geo,skin,repair(geo,skin,data['open_xyz_mm']),cap,[])
+        for step in ('open','return'):
+            if step=='return':
+                q=repair(geo,skin,geo.correct(skin,q,work))
+            q=constrain(geo,skin,q,cap,[])
+            check,arr=describe(g,info,geo,skin,s,q,work,cap,ref)
+            print('repair',body,code,mode,step,check['contact'],check['peak_cap'],flush=True)
+            if not check['clear'] or (strain(g,q)>cap).any():
+                raise ValueError((code,body,mode,step))
+            data.update({step+'_'+k:v for k,v in arr.items()})
+        path.rename(path.with_suffix('.original.npz'))
+        np.savez_compressed(path,**data)
+
+
+def run(work,body='B'):
+    if body not in ('B','S','T'):
+        raise ValueError(body)
     work.mkdir(exist_ok=True)
     dst=work/'package'
     before=time.monotonic()
@@ -37,6 +74,8 @@ def run(work):
             if sha(Path(path))!=value:
                 raise ValueError('changed source, prepare a fresh workspace: '+path)
         obj=Package(dst)
+        if obj.body!=body:
+            raise ValueError('body mismatch')
         if digest(manifest)!=obj.index['recipe']:
             raise ValueError('inconsistent recipe')
         for uid in SETS:
@@ -57,13 +96,13 @@ def run(work):
             sources.add(str(p.relative_to(root)))
     # A failed attempt keeps its diagnostics and never publishes a partial index.
     stage=Path(tempfile.mkdtemp(dir=work,prefix='placement-'))
-    model=body_inputs('B',profiles.parent/'inspect.so',rigs,reserve,basis)
+    model=body_inputs(body,profiles.parent/'inspect.so',rigs,reserve,basis)
     for code in CODES:
-        rows=static_fit.fit(stage,code,'B',model,False,archive_contours=False)
+        rows=static_fit.fit(stage,code,body,model,False,archive_contours=False)
         if len(rows)!=4 or not all(r['ok'] for r in rows):
-            raise ValueError(code)
+            repair_open(stage,code,body,rows)
     seated=time.monotonic()
-    bake(stage,stage/'bundle','pending')
+    bake(stage,stage/'bundle','pending',body)
     manifest={p:sha(Path(p)) for p in sorted(sources)}
     index=stage/'bundle/index.json'
     data=json.loads(index.read_text())
@@ -75,4 +114,4 @@ def run(work):
     print('BUILT',len(SETS),'placement_s',round(seated-before,4),'total_s',round(time.monotonic()-before,4))
 
 if __name__=='__main__':
-    run(Path(sys.argv[1]).resolve())
+    run(Path(sys.argv[1]).resolve(),*sys.argv[2:])

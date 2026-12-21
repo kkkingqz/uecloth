@@ -18,9 +18,9 @@ from envelope import project
 from FitCapacity.support import repair
 
 class Static(Model):
-    def __init__(self,folder,code,rig,guard):
-        self.key=code+'_B'
-        self.b='B'
+    def __init__(self,folder,code,rig,guard,body='B'):
+        self.key=code+'_'+body
+        self.b=body
         self.g,self.info=item(patterns,code)
         self.n,self.p=[dict(np.load(folder/f'{self.key}_{s}.npz')) for s in ('none','press')]
         self.attach_geometry(rig,guard)
@@ -49,13 +49,37 @@ def export(writer,m,code,rig):
     writer.add('item_'+code,dict(**m.g,material=json.dumps(props,sort_keys=True),
                 supports=json.dumps(info['supports'],sort_keys=True),hard_ratio=m.envelope))
     pin,blend=masks(m,code)
-    ids,faces=collider(code,'B',rig)
+    if code=='W09' and m.b!='B':
+        # Entirely kinematic. S and T never supplied an unused W09 collider.
+        ids,faces=np.empty(0,'i'),np.empty(0,'i')
+    else:
+        ids,faces=collider(code,m.b,rig)
     fit=dict(pin=pin,blend=blend,collider=ids,collider_faces=faces,
              loaded=m.p['return_xyz_mm'],unloaded=m.guide,load_ids=m.ids,load=m.w,
              delta_mm=m.p['delta_mm'],room_mm=m.depth,inward_mm=m.press,
              held=m.held,dist=m.dist,fade=m.fade,rel=m.rel,ax=m.ax,t0=m.t0)
     store_maps(m,fit)
     writer.add('fit_'+code,fit)
+
+def separate(uid,m,geo,env,y):
+    # Fitting the second garment can change the skin under the first. Audit
+    # both interfaces in order. A bad intermediate cannot become a collider.
+    v=project(geo,env,y,m.envelope,[])
+    for attempt in range(4):
+        before=geo.pairs(env,[v])[0]
+        if not before[0]:
+            break
+        fixed=project(geo,env,repair(geo,env,v),m.envelope,[])
+        print('layer repair',uid,m.key,attempt+1,'pairs',int(before[0]),'peak_mm',
+              float(np.linalg.norm(fixed-v,axis=1).max()),flush=True)
+        v=fixed
+    pairs=geo.pairs(env,[v])[0]
+    ratio=(strain(m.g,v)/m.envelope).max()
+    print('interface',uid,m.key,pairs,ratio,flush=True)
+    if pairs[:2].any() or not ratio<=1.:
+        raise ValueError('unresolved contact or stretch '+uid+'/'+m.key)
+    return v
+
 
 def outfit(models,uid,rig):
     codes=uid.split('_')
@@ -71,7 +95,7 @@ def outfit(models,uid,rig):
         x,_=combine(outer,top,base,outer.p['skin_mm'],top.p['skin_mm'])
         q=top.p['return_xyz_mm']+top.bind@(x-top.p['skin_mm'])
         q=top.geo.correct(x,q,top.warp)
-        parts['W09']=project(top.geo,x,q,top.envelope,[])
+        parts['W09']=separate(uid,top,top.geo,x,q)
         env=np.vstack([x,parts['W09']])
         geo=Geometry(previous/'geometry.so',np.vstack([outer.f,top.geo.t+len(x)]),outer.g)
         y=outer.p['return_xyz_mm']+outer.bind@(x-outer.p['skin_mm'])
@@ -79,30 +103,26 @@ def outfit(models,uid,rig):
         if codes[-1]=='W44':
             cover=Cover(rig,parts['W09'])(x,parts['W09'])
             y=outer.geo.correct(cover,y,outer.warp)
-        v=project(geo,env,y,outer.envelope,[])
-        # Positive gaps at particles can hide a triangle crossing the inner layer.
-        before=geo.pairs(env,[v])[0]
-        if before[0]:
-            moved=repair(geo,env,v)
-            fixed=project(geo,env,moved,outer.envelope,[])
-            print('layer repair',uid,'pairs',int(before[0]),'peak_mm',
-                  float(np.linalg.norm(fixed-v,axis=1).max()),flush=True)
-            v=fixed
-        if geo.pairs(env,[v])[0,:2].any():
-            raise ValueError('unresolved layer contact '+uid)
-        parts[codes[-1]]=v
+        parts[codes[-1]]=separate(uid,outer,geo,env,y)
     ids=np.flatnonzero(np.any(x!=base,axis=1))
     data=dict(ids=ids,delta_mm=x[ids]-base[ids])
     if uid=='W09_W44':
-        data['collider_mm']=cover[collider('W44','B',rig)[0]]
+        data['collider_mm']=cover[collider('W44',outer.b,rig)[0]]
     for k in codes:
         data[k+'_offset_mm']=parts[k]-models[k].bind@x
     return x,parts,data
 
-def bake(folder,target,recipe):
-    rig=dict(np.load(rigs/'B/rig.npz'))
-    guard=dict(np.load(rigs/'B/Reserve.npz'))
-    gravity=dict(np.load(basis/'B/basis.npz'))
+def bake(folder,target,recipe,body='B'):
+    # The legacy S rig also carries trajectories of 1,027 frames. Never read
+    # these arrays, even when loading the raw rig for static fitting.
+    fields=('faces indices weights labels parents uv uv_faces vertices_cm bone_heads_cm '
+            'rest_bone_poses_m arm_center_cm arm_basis arm_radius_cm arm_perimeter_cm '
+            'waist_z bust_z hips_z body_id zones region_weights mobility target_mm '
+            'clearance_mm mass_scale fps').split()
+    with np.load(rigs/body/'rig.npz') as src:
+        rig={k:src[k] for k in fields if k in src.files}
+    guard=dict(np.load(rigs/body/'Reserve.npz'))
+    gravity=dict(np.load(basis/body/'basis.npz'))
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         path=Path(tmp)/'cache'
         path.mkdir()
@@ -110,7 +130,7 @@ def bake(folder,target,recipe):
         models={}
         for code in CODES:
             t=time.monotonic()
-            m=models[code]=Static(folder,code,rig,guard)
+            m=models[code]=Static(folder,code,rig,guard,body)
             export(writer,m,code,rig)
             print('bind',code,len(m.guide),round(time.monotonic()-t,3),flush=True)
         writer.add('body',dict(**rig,**{'guard_'+k:v for k,v in guard.items()},
@@ -127,8 +147,8 @@ def bake(folder,target,recipe):
                     raise ValueError('invalid static placement '+uid+'/'+k)
                 print(uid,k,'pairs',pairs,'ratio',ratio,
                       'seconds',round(time.monotonic()-t,3),flush=True)
-        writer.finish(recipe)
+        writer.finish(recipe,body)
         path.rename(target)
 
 if __name__=='__main__':
-    bake(Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3])
+    bake(Path(sys.argv[1]),Path(sys.argv[2]),*sys.argv[3:])

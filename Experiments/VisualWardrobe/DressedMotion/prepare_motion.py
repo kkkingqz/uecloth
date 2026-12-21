@@ -9,10 +9,10 @@ from SecondaryMotion.prepare import anchors
 
 ZONES='chest abdomen flank back glute thigh upperarm forearm calf'.split()
 WARM=36
-def matrices(src,keys,reads):
+def matrices(src,keys,reads,body='B'):
     # Read only the header, lengths and requested transforms from the V02/V06 files.
     labels=(src/'clips.txt').read_text().splitlines()
-    path=src/'B.bin'
+    path=src/(body+'.bin')
     data={}
     with path.open('rb',buffering=0) as f:
         v,n,a,j,k=np.frombuffer(f.read(20),'<i4')
@@ -50,7 +50,9 @@ def prepare(package,out,pilot=False):
     (out/'main/plan.txt').write_text(''.join(cases))
 
 def write_pack(package,out,clips):
-    rig=Package(package).get('body')
+    prepared=Package(package)
+    rig=prepared.get('body')
+    body=prepared.body
     cache={k[8:]:v for k,v in rig.items() if k.startswith('gravity_')}
     ids=cache['ids']
     p=rig['vertices_cm'].astype('f')
@@ -64,10 +66,10 @@ def write_pack(package,out,clips):
     group=[ZONES.index(k.split('.')[0]) for k in cache['zones']]
     dst=out/'main/motion'
     dst.mkdir()
-    (dst/'profiles.txt').write_text('B\n')
+    (dst/'profiles.txt').write_text(body+'\n')
     (dst/'clips.txt').write_text(''.join(k+'\n' for k in clips))
     counts={}
-    with (dst/'B.bin').open('xb') as f:
+    with (dst/(body+'.bin')).open('xb') as f:
         def put(value,dtype='<f4'):
             q=np.asarray(value,dtype)
             assert np.isfinite(q).all()
@@ -89,7 +91,7 @@ def write_pack(package,out,clips):
             put([len(track)],'<i4')
             put(track)
             np.save(out/(key+'.npy'),track)
-    print('model SHA256',sha(dst/'B.bin'))
+    print('model SHA256',sha(dst/(body+'.bin')))
     return counts
 
 if __name__=='__main__':

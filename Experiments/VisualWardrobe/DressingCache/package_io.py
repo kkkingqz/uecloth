@@ -37,21 +37,23 @@ class Writer:
             np.savez_compressed(fp,**data)
         self.files[name]=sha(path)
 
-    def finish(self,recipe):
-        index=dict(version=VERSION,body='B',size='L',units='mm',recipe=recipe,files=self.files)
-        index['keys']={uid:key(self.files,uid) for uid in SETS}
+    def finish(self,recipe,body="B"):
+        index=dict(version=VERSION,body=body,size='L',units='mm',recipe=recipe,files=self.files)
+        index['keys']={uid:key(self.files,uid,body) for uid in SETS}
         (self.path/'index.json').write_text(json.dumps(index,indent=2,sort_keys=True)+'\n')
 
-def key(files,uid):
+def key(files,uid,body="B"):
     codes=uid.split('_')
     parts=['body','set_'+uid]+[role+'_'+code for code in codes for role in ('item','fit')]
-    return digest([VERSION,uid,{k:files[k] for k in parts}])
+    # Preserve historical B keys, bind every other variant to its profile.
+    return digest([VERSION,uid if body=='B' else [body,uid],{k:files[k] for k in parts}])
 
 class Package:
     def __init__(self,path):
         self.path=Path(path)
         self.index=json.loads((self.path/'index.json').read_text())
-        if (self.index['version'],self.index['body'],self.index['size'],self.index['units'])!=(VERSION,'B','L','mm'):
+        self.body=self.index['body']
+        if self.body not in ('B','S','T') or (self.index['version'],self.index['size'],self.index['units'])!=(VERSION,'L','mm'):
             raise ValueError('unknown package')
         self.files=self.index['files']
         self.loaded={}
@@ -69,7 +71,7 @@ class Package:
         return self.loaded[name]
 
     def open(self,uid):
-        if uid not in SETS or key(self.files,uid)!=self.index['keys'][uid]:
+        if uid not in SETS or key(self.files,uid,self.index['body'])!=self.index['keys'][uid]:
             raise ValueError('unsupported or stale outfit '+uid)
         body=self.get('body')
         layers=[(self.get('item_'+k),self.get('fit_'+k)) for k in uid.split('_')]

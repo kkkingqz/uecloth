@@ -18,7 +18,7 @@ def run(conn,out,p,lean):
         name,uid,key,_,_,_,count,*_=line.split()
         count=int(count)
         method=name.rsplit('_',1)[1][:-1]
-        assert lean==(key=='whole')
+        assert key in ('whole','joined','stand') and lean==(key=='whole')
         dst=out/name
         dst.mkdir()
         print('start',name,time.time(),flush=True)
@@ -45,7 +45,7 @@ def run(conn,out,p,lean):
             for i in range(count):
                 magic,*tag=struct.unpack('<6i',receive(conn,24))
                 assert tag==[index,i,nb,len(c.gids),104]
-                assert magic==(0x39624d54 if lean else 0x39634d43 if i else 0x39634d52)
+                assert magic==(0x39624d54 if key!='joined' else 0x39634d43 if i else 0x39634d52)
                 tissue,=struct.unpack('<d',receive(conn,8))
                 def request(phase):
                     msg=struct.pack('<6i',0x39505254,index,i,phase,nb,n)
@@ -115,7 +115,7 @@ def run(conn,out,p,lean):
         for data in buffers.values():
             data.flush()
         print('done',name,round(clock()-tt,3),time.time(),flush=True)
-        if lean:
+        if lean or os.environ.get("TRP_TRANSFER")=="1":
             # End of trajectory, outside the per-frame measurement. Keep equipped
             # objects and GPU graphs, release temporary Python/NumPy storage.
             import gc,ctypes
@@ -140,7 +140,7 @@ if __name__=='__main__':
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as server:
         server.bind(sys.argv[3])
         server.listen(1)
-        server.settimeout(180)
+        server.settimeout(420 if os.environ.get('TRP_TRANSFER')=='1' else 180)
         with server.accept()[0] as client:
             client.settimeout(120)
             run(client,out,Package(package),os.environ.get('TRP_FRAME_TIMING')=='1')

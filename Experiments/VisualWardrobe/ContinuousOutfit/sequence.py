@@ -10,11 +10,11 @@ def compose(a,b):
     t[...,3]+=a[...,3]
     return t
 
-def route():
+def route(body='B'):
     reads=[]
     a=matrices(root/'2026-12-20_13-03-24Z_V02_5_Frame_Pacing_and_New_Motion/pack',
-               ['arms_up','bend','yaw'],reads)
-    b=matrices(stream/'parts',['slow_down','quick_down','quick_up'],reads)
+               ['arms_up','bend','yaw'],reads,body)
+    b=matrices(stream/'parts',['slow_down','quick_down','quick_up'],reads,body)
     np.testing.assert_array_equal(b['slow_down'][-1],b['quick_down'][-1])
     lift=a['arms_up'][16:70]
     bent=compose(a['bend'][16:70],lift[-1])
@@ -26,7 +26,8 @@ def route():
     return seq,reads
 
 def prepare(cache,out):
-    seq,reads=route()
+    from package_io import Package
+    seq,reads=route(Package(cache).body)
     save(out/'tracks.csv',reads)
     whole=np.concatenate(list(seq.values()))
     assert len(whole)<=500

@@ -133,7 +133,7 @@ class Character:
         env=self.cover(body,parts[0]) if self.cover else None
         self.bound=bound
         self.current=parts[-1]
-        if not hasattr(self,'show'):
+        if self.uid!='W09' and not hasattr(self,'show'):
             self.show=DisplayFit(m,self.geo,bound,self.current)
         g=np.vstack(parts[::-1])
         row=dict(base_gap_mm=peak(self.bias),noise_mm=peak(self.noise),inertia_mm=peak(d),
@@ -149,6 +149,9 @@ class Character:
         return body,g,env,row
 
     def display(self,y):
+        if self.uid=='W09':
+            assert self.models[0].pin.all()
+            return y,0.
         z=y.copy()
         raw=y[:self.n].astype(float)*1000.
         corrected,ms=self.show.apply(self.bound,self.current,raw)
