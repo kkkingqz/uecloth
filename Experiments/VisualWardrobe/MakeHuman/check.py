@@ -12,6 +12,37 @@ from TissueLab.layout import layout
 from MotionStream.stream import slices
 
 
+def check_idle(folder, body, names, dense):
+    # Тело и одежда используют одну нумерацию костей. У одежды только таблица весов.
+    def binding(f):
+        n, count = map(int, np.fromfile(f, '<i4', 2))
+        offsets = np.fromfile(f, '<i4', n+1)
+        assert offsets[0] == 0 and offsets[-1] == count and np.all(np.diff(offsets) > 0)
+        pairs = np.fromfile(f, [('bone','<i4'), ('weight','<f4')], count)
+        assert len(pairs) == count and not f.read(1)
+        assert pairs['bone'].min() >= 0 and pairs['bone'].max() < len(names)
+        assert np.all(pairs['weight'] > 0)
+        sums = np.add.reduceat(pairs['weight'].astype(float), offsets[:-1])
+        np.testing.assert_allclose(sums, 1, rtol=0, atol=1e-6)
+        return offsets, pairs
+
+    with (folder/('Idle_'+body+'.bin')).open('rb') as f:
+        magic, frames, joints, lower, upper = np.fromfile(f, '<i4', 5)
+        assert (magic, frames, joints) == (0x314c4449, 2719, len(names))
+        assert [names[lower],names[upper]] == ['neck01','neck02']
+        pose = np.fromfile(f,'<f4',int(frames)*int(joints)*12).reshape(frames,joints,3,4)
+        assert np.isfinite(pose).all()
+        offsets, pairs = binding(f)
+        weights = dense['weights']
+        np.testing.assert_array_equal(np.diff(offsets), np.count_nonzero(weights, axis=1))
+        np.testing.assert_array_equal(pairs['bone'], dense['indices'][weights > 0])
+        np.testing.assert_array_equal(pairs['weight'], weights[weights > 0])
+    for code in ('W21','W44'):
+        for layer in ('base','inner','top'):
+            with (folder/f'Idle_{code}_{body}_{layer}.bin').open('rb') as f:
+                binding(f)
+
+
 def validate(src,root):
     template=json.loads((src/'export/profiles.json').read_text())
     profiles=json.loads((root/'body/export/profiles.json').read_text())
@@ -56,12 +87,14 @@ def validate(src,root):
                 np.testing.assert_array_equal(baked[k],orig[k])
             count+=len(baked['seconds'])
             assert baked['transform_cm'].shape==(len(baked['seconds']),joints,3,4)
-        for folder in (root/'pack',track):
+        for folder in (root/'pack',root/'history',track):
             assert np.fromfile(folder/(b+'.bin'),'<i4',1)[0]==version
         _,_,clips=unpack(root/'pack',b)
+        _,_,history=unpack(root/'history',b)
+        np.testing.assert_array_equal(history['motion'],clips['motion'])
         _,_,gait=unpack(track,b)
         assert len(clips)==16 and len(gait)==30
-        assert all(x.shape[1:]==(joints,3,4) and np.isfinite(x).all() for x in [*clips.values(),*gait.values()])
+        assert all(x.shape[1:]==(joints,3,4) and np.isfinite(x).all() for x in [*clips.values(),*history.values(),*gait.values()])
         for key,span,_ in slices(root/'gait'):
             assert len(gait[key])==span.stop-span.start
         positions,local,weights,_=read_body_mesh(root/'Editor',b)
@@ -74,9 +107,7 @@ def validate(src,root):
         assert ids.max()<joints and ids.min()>=0
         coverage=[int(np.sum((ids==names.index('breast.'+s)) & (influence>0))) for s in 'LR']
         assert min(coverage)>0
-        hdr=np.fromfile(root/'idle'/('Idle_'+b+'.bin'),'<i4',5)
-        assert tuple(hdr[:3])==(0x314c4449,2719,joints)
-        assert [names[k] for k in hdr[3:]]==['neck01','neck02']
+        check_idle(root/'idle',b,names,dense)
         peak=np.max(np.linalg.norm(world[:,:3,3]-bind['heads'],axis=1))*10
         rows.append(dict(body=b,ue_bones=len(names),ue_slots=ids.shape[1],ue_breast_l=coverage[0],
                          ue_breast_r=coverage[1],ue_bind_error_mm=peak,source_frames=count,

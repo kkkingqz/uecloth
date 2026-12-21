@@ -1,6 +1,6 @@
 # Повторение перехода B/S/T
 
-[Что подготовлено](README.md) · [Параметры](profiles.json). Для активной примерочной см. [вариант на 104 костях](Body104/README.md). Ниже явно выбран полный MakeHuman на 163 костях. Это порядок одного опыта на исходной геометрии. Универсальный генератор для произвольной фигуры остаётся отдельной задачей. На данном хосте использовать локальные входы основного архива только на чтение. Не направлять вывод в них. Ниже блоки одной сессии Bash в worktree Миры.
+[Что подготовлено](README.md) · [Параметры](profiles.json). Для активной примерочной см. [вариант на 104 костях](Body104/README.md). Команды ниже готовят рабочий скелет на 104 костях. Для точного повторения прежнего комплекта на 163 костях использовать код и инструкцию коммита `5087a75` в отдельной копии с теми же локальными входами. Это порядок одного опыта на исходной геометрии. Универсальный генератор для произвольной фигуры остаётся отдельной задачей. На данном хосте использовать локальные входы основного архива только на чтение. Не направлять вывод в них. Ниже блоки одной сессии Bash в worktree Миры.
 
 ## Исходные модели
 
@@ -8,7 +8,7 @@
 cd /home/king/.codex/worktrees/c7f9/TRP
 set -euo pipefail
 source Automation/result-directory.sh
-out=$(realpath "$(trp_result_directory Artifacts/VisualWardrobe Anny_MakeHuman_B_S_T)")
+out=$(realpath "$(trp_result_directory Artifacts/VisualWardrobe Anny_MakeHuman_B_S_T_Body104)")
 echo "$out"
 exec >"$out/replay.log" 2>&1
 base=/home/king/Projects/TRP/Artifacts
@@ -28,8 +28,8 @@ ap=$PWD/.venv-anny/bin/python
 export PYTHONPATH=$base/BakedWardrobe/2026-12-19_16-11-55Z_UE1_3_Anny_B_S_T_Five_Garments/S/libs
 export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 TRP_ARM_ROWS=49
 export P0=$out/body SF70=$out/coarse AC=$out/reserve
-"$ap" "$g/rebuild.py" "$old" "$P0" --rig makehuman
-(cd "$P0" && sha256sum --quiet -c "$OLDPWD/Docs/Reports/VisualWardrobe/MakeHuman/body.sha256")
+"$ap" "$g/rebuild.py" "$old" "$P0" --rig makehuman-noexpression
+(cd "$P0" && sha256sum --quiet -c "$OLDPWD/Docs/Reports/VisualWardrobe/MakeHuman/Body104/body.sha256")
 ```
 
 `rebuild.py` сохраняет точные введённые значения, проверяет неизменность поверхности, переносит веса по общей схеме разбиения S и строит мировые, локальные и обратные матрицы. Все нижележащие шаги используют одну и ту же таблицу имён в порядке родителей.
@@ -115,7 +115,7 @@ cp "$(head -1 Artifacts/body-idle/final.log)"/body.bin{,.txt} "$out/idle/"
     "$skin" "$v/MetaHumanHead/body_idle.py" "$out/idle" "$P0" "$catalog"
 )
 "$ap" "$g/check.py" "$old" "$out"
-(cd "$out" && sha256sum -c "$OLDPWD/Docs/Reports/VisualWardrobe/MakeHuman/resources.sha256")
+(cd "$out" && sha256sum -c "$OLDPWD/Docs/Reports/VisualWardrobe/MakeHuman/Body104/resources.sha256")
 ```
 
 Сверить `readback.csv` и контрольные суммы до замены локальных данных. Ключ пакета включает хеш скрипта привязки. При изменении скрипта проверять содержимое и зависимости заново. Следующий блок обновляет только файлы стыка и Idle в рабочей копии с уже установленной Мирой и запускает проверку без графики.
@@ -154,4 +154,9 @@ ln -s "$catalog" "$out/test/catalog"
     wait "$worker"
     grep 'V07_COMPLETE' "$run/main/run.log"
 )
+"$ap" "$g/check_playback.py" "$out"
 ```
+
+Сверка читает матрицы каждого кадра из файлов UE и сравнивает их с входными дорожками. Для двух комплектов B/L она дополнительно сверяет записанную редактором поверхность с результатом коррекции одежды и пишет `dressed.csv`. Номер шага начинается с нуля и включает 36 подготовительных кадров.
+
+При подготовке в другом каталоге передавать его явно как `TRP_ANNY_BODY="$P0"` в скрипты MetaHumanHead. Ссылка `Artifacts/makehuman104` в этой копии указывает на проверенный комплект. Во время повторения она остаётся на месте.
