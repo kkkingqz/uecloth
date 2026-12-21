@@ -14,6 +14,12 @@ OUT = sys.argv[1]; BAKE = sys.argv[2]; FIG = KIT+'/Meshes/Anny_S.glb'
 cov_all = np.load(BAKE+'/cov.npy', mmap_mode='r'); R = cov_all.shape[0]; SC = R/4096
 pos_all = np.load(BAKE+'/pos.npy', mmap_mode='r'); tid_all = np.load(BAKE+'/tid.npy', mmap_mode='r')
 NSTRIP = 1024
+# Body-only mode for a separate MetaHuman head: no face, a neck band that fades into the head's tone.
+BODY_ONLY = os.environ.get('BODY_ONLY','0') == '1'
+NECK_FULL = float(os.environ.get('NECK_FULL', '0.04'))   # m from Anny's head/torso seam: full head tone
+NECK_FADE = float(os.environ.get('NECK_FADE', '0.09'))   # m: band ends, body texture as before
+TONE_RGB = os.environ.get('TONE_RGB')                     # sRGB of the head skin at its neck border, e.g. "225,182,160"
+NECK_REF = (231,187,163)                                  # average sRGB of this body texture near the neck
 nor_files = sorted(glob.glob(BAKE+'/nor_*.npy'))
 def load_nor(a, b):
     out = []
@@ -63,6 +69,13 @@ ec_tris = MF[np.isin(tri_part, [L['eye_cavity_L'], L['eye_cavity_R']])]
 A,B,C = MV[ec_tris[:,0]], MV[ec_tris[:,1]], MV[ec_tris[:,2]]
 samp = [A, (A+B)/2, (B+C)/2, (A+C)/2, (A+B+C)/3]
 ec_tree = cKDTree(np.concatenate(samp,0))
+
+# ---------- global: Anny head/torso seam (for the neck band) ----------
+def _key(P): return [tuple(x) for x in np.round(P*1e6).astype(np.int64)]
+_hv = set(_key(MV[np.unique(MF[tri_part==L['head']])])); _tv = set(_key(MV[np.unique(MF[tri_part==L['torso_and_limbs']])]))
+seam_pts = np.array(sorted(_hv & _tv))/1e6
+seam_pts = seam_pts[(np.abs(seam_pts[:,0])<0.07)&(seam_pts[:,1]>0.50)]
+seam_tree = cKDTree(seam_pts)
 
 # ---------- numba kernels ----------
 @numba.njit(parallel=True, cache=True)
@@ -189,6 +202,12 @@ def process(r0, r1):
     if near.any(): dist[near] = ec_tree.query(pos[near])[0]
     lashW = np.exp(-(dist/0.0011)**2)*(0.55+0.45*(Y>EYE[1]+0.001))
     lidW = np.exp(-(dist/0.006)**2)*head
+    if BODY_ONLY:
+        lipW[:] = 0; browW[:] = 0; lashW = np.zeros_like(lashW); lidW = np.zeros_like(lidW)
+        faceparts = head|eyeF|eyeB|eyeC|mouth|tongue
+        head = head|eyeF|eyeB|eyeC|mouth|tongue
+        eyeF = eyeB = eyeC = mouth = tongue = np.zeros_like(head)
+        skin = head|body|hands|feet
     # areola, nipple
     dn = np.sqrt((AX-NIP[0])**2+(Y-NIP[1])**2+(Z-NIP[2])**2)
     areW = sstep(0.0190,0.0130,dn+0.0012*n_fine)*body; nipW = sstep(0.0068,0.0040,dn)*body
@@ -199,6 +218,7 @@ def process(r0, r1):
     da = np.sqrt((AX-ankle[0])**2+(Y-ankle[1])**2+(Z-ankle[2])**2)
     fingers = hands*sstep(0.075,0.12,dh); toes = feet*sstep(0.12,0.17,da)
     knees = blob((0.118,-0.355,0.115),0.035); elbows = blob((0.30,0.215,0.005),0.03)
+    if BODY_ONLY: cheek = cheek*0; nose = nose*0; chin = chin*0; ear = ear*0
     flush = (0.55*cheek + 0.45*nose + 0.25*chin + 0.6*ear + 0.35*fingers + 0.35*toes + 0.25*knees + 0.2*elbows)
     flush = np.clip(flush*(1+0.35*n_flush),0,1)*skin
     # nails: barycentric interpolation of vertex weights
@@ -243,6 +263,16 @@ def process(r0, r1):
     base = mix(base, col((248,222,212)), 0.5*nails*sstep(0.6,0.95,nails)*0)  # (free edge kept off)
     base[mouth] = srgb2lin((168,74,78))*(1+0.05*n_grain[mouth])[:,None]; base[tongue] = srgb2lin((205,112,114))*(1+0.08*n_grain[tongue])[:,None]
     base[eyeC] = srgb2lin((214,142,140))
+    if BODY_ONLY:
+        ref = srgb2lin(NECK_REF).astype(np.float32)
+        tgt = srgb2lin([float(c) for c in TONE_RGB.split(',')]).astype(np.float32) if TONE_RGB else ref
+        if TONE_RGB:   # move the whole skin towards the head tone, keeping its variation
+            gain = (tgt/ref)[None,None,:]
+            base = np.where(skin[...,None], base*gain, base).astype(np.float32)
+        dseam = seam_tree.query(pos.reshape(-1,3).astype(np.float64))[0].reshape(H,W)
+        neckW = np.where(head, 1.0, sstep(NECK_FADE, NECK_FULL, dseam)*body).astype(np.float32)
+        flat = tgt[None,None,:]*(1+0.035*n_fine+0.045*n_grain)[...,None]*(1+0.07*poref*skin)[...,None]
+        base = mix(base, flat, 0.9*neckW)
     # eyes
     sclera = srgb2lin((240,236,230)).astype(np.float32)
     eye = np.broadcast_to(sclera,(H,W,3)).astype(np.float32).copy()
@@ -302,4 +332,4 @@ for r0 in range(0, R, STEP):
     nb = process(r0, min(R, r0+STEP)); print('rows', r0, 'nan', nb, flush=True)
 for arr, name, mode in [(out_base,'BaseColor','RGB'),(out_n,'Normal_DX','RGB'),(out_r,'Roughness','L')]:
     Image.fromarray(arr, mode).save(OUT+'_%s.png'%name, compress_level=6)
-print('done', R)
+print('done', R, 'body_only' if BODY_ONLY else '')
