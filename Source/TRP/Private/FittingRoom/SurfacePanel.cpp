@@ -1,6 +1,7 @@
 #include "SurfacePlayback.h"
 #include "FabricLab.h"
 #include "FitOrbit.h"
+#include "../TissueLab/ShoulderControl.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SComboButton.h"
@@ -52,6 +53,32 @@ public:
     void Construct(const FArguments&,FSurfacePlayback& Player)
     {
         P=&Player; State=&P->Display;
+#if WITH_EDITOR
+        if (FParse::Param(FCommandLine::Get(),TEXT("TRPShoulderLab")))
+        {
+            P->ShoulderLab=true;
+            P->ShoulderGain=TRPTissue::FSettings::DefaultShoulderFollow;
+            ChildSlot.HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(16)
+                [SNew(SBox).WidthOverride(340)[SNew(SBorder).Padding(14)
+                .BorderBackgroundColor(FLinearColor(.025,.045,.07,.95))
+                [SNew(SVerticalBox)
+                +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)
+                [SNew(STextBlock).ColorAndOpacity(Ink).Text_Lambda([this]{
+                    return FText::FromString(FString::Printf(TEXT("Anny %s  ·  %s  ·  кадр %d"),
+                        *P->BodyKey,*P->Item,P->ShoulderFrame));})]
+                +SVerticalBox::Slot().AutoHeight()
+                [TRPTissue::ShoulderControl([this]{return P->ShoulderGain;},[this](float Gain){P->ShoulderGain=Gain;})]
+                +SVerticalBox::Slot().AutoHeight().Padding(0,8)
+                [SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1)[Button([this]{return P->ShoulderPaused?TEXT("Пуск"):TEXT("Пауза");},
+                    TEXT("Остановить или продолжить расчёт"),[this]{P->ShoulderPaused=!P->ShoulderPaused;})]
+                +SHorizontalBox::Slot().FillWidth(1)[Button([]{return TEXT("Шаг");},
+                    TEXT("Применить настройку и рассчитать один кадр"),[this]{P->ShoulderPaused=P->ShoulderStep=true;})]]
+                +SVerticalBox::Slot().AutoHeight()
+                [Text(TEXT("Изменение действует со следующего шага"),Muted,10)]]]];
+            return;
+        }
+#endif
         auto List=SNew(SScrollBox);
         for (int32 I=0; I<P->Clips.Num(); ++I)
         {

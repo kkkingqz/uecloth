@@ -13,6 +13,8 @@ extern const FSpec Spec[count];
 extern const TCHAR* const Labels[NZone];
 struct FSettings
 {
+    static constexpr float DefaultShoulderFollow=.25f;
+    float ShoulderFollow=DefaultShoulderFollow;
     int32 Mode=Spring;
     float V[NZone][count]{};
     FSettings() { Reset(); }
@@ -38,8 +40,17 @@ struct FMatrix34
 struct FJoint { float Id, A, B, Alpha, Mix; };
 struct FClip { FString Key; TArray<FMatrix34> Data; int32 NBone=0; int32 Num() const { return Data.Num()/NBone; } };
 struct FLink { int32 K; float Weight; };
+struct FShoulderRig
+{
+    int32 Spine=INDEX_NONE;
+    int32 Arm[2]{}, Breast[2]{};
+    FVector HeadCm[2]{};
+    bool Read(const FString& File,int32 Version);
+    void Apply(FMatrix34* Pose,float Gain) const;
+};
 struct FBody
 {
+    FShoulderRig Shoulders;
     int32 NBone=0, Slots=0;
     TArray<FVector3f> Rest, Fields;
     TArray<int32> Faces, Active, Group, Bone, Starts, Dominant;
@@ -61,6 +72,7 @@ struct FModel
     FString Root;
     TArray<FString> Profiles,Keys;
     int32 Profile=0, Clip=0, Frame=0;
+    TArray<FMatrix34> CurrentPose;
     TArray<FVector3f> Base, Points, Delta;
     FVector3f Raw[NAnchor], Accel[NAnchor], Extra[NAnchor];
     float Peak=0, PeakZone[NZone]{};
@@ -72,7 +84,8 @@ struct FModel
     bool Seek(int32 Target,int32 From=0);
     bool Apply();
     int32 Last() const { return Body.Clips[Clip].Num()-1; }
-    const FMatrix34* Matrices() const { return Body.Clips[Clip].Data.GetData()+Frame*Body.NBone; }
+    FMatrix34* Matrices() { return CurrentPose.GetData(); }
+    const FMatrix34* Matrices() const { return CurrentPose.GetData(); }
 };
 bool Check(FModel& Model,const FString& Dir);
 bool Tick(UWorld* World,const FString& Path,float Seconds);

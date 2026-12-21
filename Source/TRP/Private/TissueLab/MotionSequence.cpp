@@ -38,7 +38,7 @@ bool CheckStream(FModel& L,const FString& Dir)
                 const uint32 Matrix=FCrc::MemCrc32(L.Matrices(),L.Body.NBone*sizeof(FMatrix34));
                 if (Out)
                 {
-                    Out->Serialize(L.Body.Clips[Part.Clip].Data.GetData()+I*L.Body.NBone,L.Body.NBone*sizeof(FMatrix34));
+                    Out->Serialize(L.Matrices(),L.Body.NBone*sizeof(FMatrix34));
                     Out->Serialize(L.Base.GetData(),NV*sizeof(FVector3f));
                 }
                 uint32 CRC[3];

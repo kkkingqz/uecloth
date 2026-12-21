@@ -1,5 +1,6 @@
 """Same synchronous UE protocol. Account for input, calculation, output and writes separately."""
 from contextlib import nullcontext
+from itertools import cycle
 import json,os,socket,struct,sys,time
 from pathlib import Path
 import numpy as np
@@ -9,18 +10,21 @@ from StrapTransfer.load_case import Pull
 def ms(start):
     return (clock()-start)*1000.
 
-def run(conn,out,p,lean):
+def run(conn,out,p,lean,interactive=False):
     start=clock()
     p.get('body')
     print('read body ms',ms(start),flush=True)
     ready={}
-    for index,line in enumerate((out/'main/plan.txt').read_text().splitlines()):
+    plan = list(enumerate((out/'main/plan.txt').read_text().splitlines()))
+    if interactive:
+        assert len(plan)==1 and not lean
+    for index,line in (cycle(plan) if interactive else plan):
         name,uid,key,_,_,_,count,*_=line.split()
         count=int(count)
         method=name.rsplit('_',1)[1][:-1]
         assert key in ('whole','joined','stand') and lean==(key=='whole')
         dst=out/name
-        dst.mkdir()
+        dst.mkdir(exist_ok=interactive)
         print('start',name,time.time(),flush=True)
         tt=clock()
         pair=uid,method
@@ -37,11 +41,11 @@ def run(conn,out,p,lean):
         init=ms(tt)
         n,nb=c.total,len(c.rest)
         buffers={}
-        if not lean:
+        if not lean and not interactive:
             for k in ['skin','guide','mixed','shown']:
                 buffers[k]=np.lib.format.open_memmap(dst/(k+'.npy'),'w+','f',shape=(count,nb if k=='skin' else n,3))
         rows=[]
-        with (nullcontext() if lean else (dst/'source.bin').open('xb')) as dump:
+        with (nullcontext() if lean or interactive else (dst/'source.bin').open('xb')) as dump:
             for i in range(count):
                 magic,*tag=struct.unpack('<6i',receive(conn,24))
                 assert tag==[index,i,nb,len(c.gids),104]
@@ -142,6 +146,12 @@ if __name__=='__main__':
         server.listen(1)
         server.settimeout(420 if os.environ.get('TRP_TRANSFER')=='1' else 180)
         with server.accept()[0] as client:
-            client.settimeout(120)
-            run(client,out,Package(package),os.environ.get('TRP_FRAME_TIMING')=='1')
+            interactive = sys.argv[4:]==['shoulder']
+            client.settimeout(None if interactive else 120)
+            try:
+                run(client,out,Package(package),os.environ.get('TRP_FRAME_TIMING')=='1',interactive)
+            except (EOFError, BrokenPipeError, ConnectionResetError):
+                if not interactive:
+                    raise
+                print('Preview closed',flush=True)
     (out/'reads.json').write_text(json.dumps(sorted(accesses),indent=2)+'\n')

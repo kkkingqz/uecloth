@@ -67,7 +67,7 @@ struct FDressedMotionStudy
         int32 Header[]={Routed() ? (Reset ? 0x39634d52 : 0x39634d43) : 0x39624d54,Index,Step,NV,NActive,Model.Body.NBone};
         static_assert(sizeof(FMatrix34)==48);
         return Bridge.Transfer(Header,sizeof(Header),true) && Bridge.Transfer(&Ms,sizeof(Ms),true) &&
-            Bridge.Transfer(Model.Body.Clips[Model.Clip].Data.GetData()+Model.Frame*Model.Body.NBone,Model.Body.NBone*sizeof(FMatrix34),true) &&
+            Bridge.Transfer(Model.Matrices(),Model.Body.NBone*sizeof(FMatrix34),true) &&
             Bridge.Transfer(Model.Base.GetData(),NV*sizeof(FVector3f),true) &&
             Bridge.Transfer(Model.Delta.GetData(),NActive*sizeof(FVector3f),true) &&
             Bridge.Transfer(SpringLayer.GetData(),NActive*sizeof(FVector3f),true);

@@ -289,6 +289,7 @@ struct FStudy
     const bool RigCheck=CheckDressedRig();
     const bool TimingOnly=FPlatformMisc::GetEnvironmentVariable(TEXT("TRP_FRAME_TIMING"))==TEXT("1");
     const bool Dressing=FParse::Param(FCommandLine::Get(),TEXT("TRPDressingCheck"));
+    const bool ShoulderCheck=FParse::Param(FCommandLine::Get(),TEXT("TRPShoulderCheck"));
     TUniquePtr<FSolve> Active;
     TArray<FVec> Positions,Unmixed;
     FString Rows,Level;
@@ -314,6 +315,17 @@ struct FStudy
             ++Warm;
             if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling()) Warm=1;
             return true;
+        }
+        if (P.ShoulderLab)
+        {
+            if (!Motion || (!ShoulderCheck && Lines.Num()!=1)) return false;
+            if (P.ShoulderPaused && !P.ShoulderStep) { P.Camera(World,false); return true; }
+            P.ShoulderStep=false;
+            if (!ShoulderCheck && Step==Case.Count && Step>0)
+            {
+                Active.Reset();
+                Step=0;
+            }
         }
         const double Now=FPlatformTime::Seconds();
         if (Step)
@@ -366,6 +378,16 @@ struct FStudy
                 const bool Bound=Case.Option==TEXT("bound");
                 if (P.Clips.Num()!=1 || P.Clips[0].Count!=1 || (Bound ? bool(P.Hybrid) : !P.Hybrid) ||
                     !Motion->Begin(World,P.ProfileDir,Case.Clip,Case.Count)) return false;
+                if (P.ShoulderLab)
+                {
+                    if (Motion->Model.Body.Shoulders.Spine==INDEX_NONE || !Motion->Joined) return false;
+                    if (ShoulderCheck)
+                    {
+                        if (Index==1) P.ShoulderGain=0;
+                        if (Index==2) P.ShoulderGain=.5f;
+                    }
+                    UE_LOG(LogTemp,Display,TEXT("TRP_SHOULDER_START %d %.2f"),Index,P.ShoulderGain);
+                }
                 UE_LOG(LogTemp,Display,TEXT("V962_SINGLE %s %s %d"),*Case.Item,*Case.Clip,Case.Count);
             }
             else if (Dressing)
@@ -387,7 +409,7 @@ struct FStudy
         auto* ISPC=IConsoleManager::Get().FindConsoleVariable(TEXT("p.Chaos.XPBDSpring.ISPC"));
         if (!Step && ISPC) ISPC->Set(Case.Option==TEXT("scalar")?0:1,ECVF_SetByCode);
         // The studio camera is orthographic. Use projected size for near/far LOD.
-        const bool Wardrobe=P.Fabric && P.Fabric->Shared;
+        const bool Wardrobe=P.ShoulderLab || (P.Fabric && P.Fabric->Shared);
         if (!Wardrobe) P.Display.Zoom=(Case.Option==TEXT("lod") && Step>=Case.Change && Step<Case.Undo)?2.5f:1.f;
         P.Camera(World,false);
         const FString Target=!Wardrobe && P.Display.Zoom>1.5f?FString(TEXT("q25")):Case.Level;
@@ -400,6 +422,12 @@ struct FStudy
         const bool Connected=Bridge.Handle>=0;
         if (Connected)
         {
+            if (P.ShoulderLab)
+            {
+                P.ShoulderFrame=Step;
+                Motion->Model.Settings.ShoulderFollow=P.ShoulderGain;
+                Motion->Reference->Settings.ShoulderFollow=P.ShoulderGain;
+            }
             if (Motion && !Motion->Send(Bridge,Index,Step)) return false;
             if (Case.Blend!=3 || Case.Stride!=1 || Case.Refresh!=1 || Case.Body!=TEXT("all") ||
                 Case.Option==TEXT("record") || !Bridge.Exchange(Index,Step,false,X,G)) return false;

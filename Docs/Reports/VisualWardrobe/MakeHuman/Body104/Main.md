@@ -34,6 +34,13 @@
 
 ## Запуск
 
+[Регулятор «Подъём груди от плеч»](ShoulderFollow/README.md) доступен в живом расчёте на 2403. Запускать из корня проекта. Первая команда открывает S с топом и майкой, вторая — настройку на теле без одежды.
+
+```bash
+Experiments/VisualWardrobe/MakeHuman/ShoulderFollow/run.sh play S W09_W21
+Experiments/VisualWardrobe/MakeHuman/ShoulderFollow/run.sh studio
+```
+
 Из корня проекта на хосте с локальными ресурсами. Открыть примерочную в редакторе можно командой
 
 ```bash
