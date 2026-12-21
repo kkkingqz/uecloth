@@ -4,7 +4,7 @@
 
 ## Запуск
 
-Для [комплекта на скелете MakeHuman](../../../Docs/Reports/VisualWardrobe/MakeHuman/Body104/README.md) без лицевых костей используйте отдельный профиль `Artifacts/makehuman104/play` в worktree Миры.
+Для [основной примерочной MakeHuman 104 и Миры](../../../Docs/Reports/VisualWardrobe/MakeHuman/Body104/Main.md) использовать `Experiments/VisualWardrobe/WardrobeSession/run.sh Artifacts/makehuman104/play`. Команды ниже создают отдельный профиль для воспроизведения V09.5.
 
 Из корня TRP на Linux x86-64. Нужны модуль TRPEditor 5.9, M_SF7 и импорт фактур из первой части инструкции V09.4, локальные данные из цепочки `env.sh`, .venv-anny, Vulkan и CUDA. Git без этих ресурсов даёт только исходники и таблицы. Не использовать контрольный профиль измерений для ручной настройки.
 

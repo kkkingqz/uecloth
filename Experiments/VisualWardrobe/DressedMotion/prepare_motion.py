@@ -1,6 +1,6 @@
 """Isolate skeletal tracks. Recreate the UE tissue input solely from the equipped body and bones."""
 from pathlib import Path
-import sys
+import sys,os
 import numpy as np
 from package_io import Package,sha
 from model import save,stream,root
@@ -10,6 +10,36 @@ from TissueLab.layout import LAYOUTS, layout
 
 ZONES='chest abdomen flank back glute thigh upperarm forearm calf'.split()
 WARM=36
+def sources(package,resources=None):
+    """Resolve both motion sources from the rig, never from the bone count alone."""
+    rig=package.get('body')
+    body=package.body
+    version,_=layout(rig['labels'])
+    if resources is None and version!=2401:
+        if version!=2403:
+            raise ValueError('Full MakeHuman requires an explicit resource directory')
+        body_dir=Path(os.environ.get('TRP_ANNY_BODY',root.parent/'makehuman104/body'))
+        resources=body_dir.resolve(strict=True).parent
+    if resources is None:
+        pack=root/'2026-12-20_13-03-24Z_V02_5_Frame_Pacing_and_New_Motion/pack'
+        parts=stream/'parts'
+    else:
+        pack=resources/'pack'
+        parts=resources/'gait/parts'
+    for folder in (pack,parts):
+        path=folder/(body+'.bin')
+        with path.open('rb') as f:
+            actual=int.from_bytes(f.read(4),'little')
+        if actual!=version:
+            raise ValueError(f'Incompatible motion for {body}, expected {version} in {path}')
+    if version==2403:
+        with np.load(parts/(body+'.rig.npz')) as motion:
+            for field in ('labels','parents'):
+                np.testing.assert_array_equal(motion[field],rig[field])
+            np.testing.assert_allclose(motion['heads_cm'],rig['bone_heads_cm'],atol=1.e-5,rtol=0.)
+    return pack,parts,version
+
+
 def matrices(src,keys,reads,body='B'):
     # Read only the header, lengths and requested transforms from the V02/V06 files.
     labels=(src/'clips.txt').read_text().splitlines()
@@ -26,18 +56,21 @@ def matrices(src,keys,reads,body='B'):
             if name not in keys:
                 f.seek(size,1)
                 continue
-            reads.append(dict(path=str(path.relative_to(root)),key=name,offset=f.tell(),bytes=size,metadata=20+4*len(labels)))
+            base=root.resolve()
+            real=path.resolve()
+            record=real.relative_to(base) if real.is_relative_to(base) else real
+            reads.append(dict(path=str(record),key=name,offset=f.tell(),bytes=size,metadata=20+4*len(labels)))
             data[name]=np.frombuffer(f.read(size),'<f4').reshape(frames,joints,3,4)
         assert f.tell()==path.stat().st_size and set(keys)==set(data)
     return data
 
 def prepare(package,out,pilot=False,resources=None):
     reads=[]
-    body=Package(package).body
-    pack=resources/'pack' if resources else root/'2026-12-20_13-03-24Z_V02_5_Frame_Pacing_and_New_Motion/pack'
-    stream_root=resources/'gait' if resources else stream
+    p=Package(package)
+    body=p.body
+    pack,parts,version=sources(p,resources)
     a=matrices(pack,['bend'],reads,body)
-    b=matrices(stream_root/'parts',['regular_settle','quick_down','quick_up','quick_settle'],reads,body)
+    b=matrices(parts,['regular_settle','quick_down','quick_up','quick_settle'],reads,body)
     squat=np.concatenate([b['regular_settle'][-24:],b['quick_down'],b['quick_up'],b['quick_settle']])
     clips={'squat':squat,'bend':a['bend']}
     assert [len(x) for x in clips.values()]==[96,181]
@@ -47,8 +80,6 @@ def prepare(package,out,pilot=False,resources=None):
         stand=np.tile(np.eye(3,4,dtype='f'),(WARM,bones.shape[1],1,1))
         track=np.concatenate([stand,bones])
         tracks[key]=track[np.r_[0,1,36,37,38]] if pilot else track
-    version=np.fromfile(pack/(body+'.bin'),'<i4',1)[0]
-    assert np.fromfile(stream_root/'parts'/(body+'.bin'),'<i4',1)[0]==version
     counts=write_pack(package,out,tracks,version)
     cases=[]
     for uid in ['W21','W44','W09_W21','W09_W44']:
@@ -56,7 +87,7 @@ def prepare(package,out,pilot=False,resources=None):
             cases.append(f'{uid}_{key} {uid} {key} full all base {n} 4 4 1 1 0 3 0 999\n')
     (out/'main/plan.txt').write_text(''.join(cases))
 
-def write_pack(package,out,clips,source_version=None):
+def write_pack(package,out,clips,source_version):
     prepared=Package(package)
     rig=prepared.get('body')
     body=prepared.body
@@ -66,8 +97,8 @@ def write_pack(package,out,clips,source_version=None):
     joints=len(rig['labels'])
     version,slots=layout(rig['labels'])
     assert all(track.shape[1:]==(joints,3,4) for track in clips.values())
-    if source_version is not None:
-        assert version==source_version
+    if version!=source_version:
+        raise ValueError('Motion and body formats differ')
     wt=rig['weights'][:,:slots].astype(float)
     assert np.all(np.diff(rig['weights'],axis=1)<=0)
     wt/=wt.sum(axis=1,keepdims=True)

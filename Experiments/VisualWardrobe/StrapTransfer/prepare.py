@@ -8,14 +8,14 @@ from StrapTransfer.load_case import mask,Pull
 
 def setup(cache,out,mode):
     p=Package(cache)
-    seq,reads=route()
+    seq,reads,version=route(p)
     save(out/'tracks.csv',reads)
     whole=np.concatenate(list(seq.values()))
-    stand=np.tile(np.eye(3,4,dtype='f'),(187,104,1,1))
+    stand=np.tile(np.eye(3,4,dtype='f'),(187,whole.shape[1],1,1))
     clips=dict(rest=stand,pull=stand)
     if mode=='standard':
         clips.update(relay=stand)
-    write_pack(cache,out,{**seq,'whole':whole,**clips})
+    write_pack(cache,out,{**seq,'whole':whole,**clips},version)
     lines=[('continue' if i else 'reset')+' '+key+'\n' for i,key in enumerate(seq)]
     (out/'main/motion/joined.txt').write_text(''.join(lines))
     np.save(out/'joined.npy',whole)

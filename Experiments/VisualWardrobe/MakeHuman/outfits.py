@@ -1,4 +1,4 @@
-"""Сохраняем статическую посадку B/L, перевязываем все её матрицы к MakeHuman."""
+"""Сохраняем статическую посадку выбранной фигуры в размере L, перевязываем все её матрицы к MakeHuman."""
 import sys
 from pathlib import Path
 import numpy as np
@@ -8,17 +8,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'DressingCache'))
 from package_io import Writer, Package, CODES, SETS, mapping, digest, sha
 
 
-def rebind(origin, root):
+def rebind(origin, root, destination=None):
     src=Package(origin)
-    stage=root/'package'
+    stage=(destination or root)/'package'
     stage.mkdir()
     writer=Writer(stage)
-    folder=root/'rigs/B'
-    body=dict(np.load(folder/'rig.npz'))
-    # В переносимом пакете посадки нет записей поз и целей анимации.
-    for key in list(body):
-        if key.startswith('core_') or key in ('lookup','transform_cm'):
-            del body[key]
+    folder=root/'rigs'/src.body
+    # Skip archived animation even while reading the source rig.
+    with np.load(folder/'rig.npz') as rig:
+        body={k:rig[k] for k in rig.files if not k.startswith('core_') and k not in ('lookup','transform_cm')}
+    if str(body['body_id'])!=src.body:
+        raise ValueError('Rig profile does not match the static placement')
     for prefix,name in [('guard','Reserve'),('gravity','basis')]:
         body.update({prefix+'_'+k:v for k,v in np.load(folder/(name+'.npz')).items()})
     old=src.get('body')
@@ -41,7 +41,7 @@ def rebind(origin, root):
         writer.add('fit_'+code,data)
     for uid in SETS:
         writer.add('set_'+uid,src.get('set_'+uid))
-    writer.finish(digest([sha(origin/'index.json'),sha(Path(__file__)),writer.files]))
+    writer.finish(digest([sha(origin/'index.json'),sha(Path(__file__)),writer.files]),src.body)
     current=Package(stage)
     for uid in SETS:
         rig,layers,_=current.open(uid)
