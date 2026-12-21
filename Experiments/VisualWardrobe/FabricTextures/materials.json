@@ -1,0 +1,1205 @@
+[
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "challis",
+  "name": "Штапель",
+  "construction": "ткань, полотняное переплетение",
+  "color_srgb": "#C98B86",
+  "size_px": 4096,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 163.84,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "challis_BaseColor.png",
+   "Normal_DX": "challis_Normal_DX.png",
+   "Roughness": "challis_Roughness.png",
+   "Height": "challis_Height.png",
+   "AO": "challis_AO.png",
+   "ColorMask": "challis_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.05
+  ],
+  "roughness_mean": 0.575,
+  "ue_tiling_per_m": 40.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#DCB4B0",
+   "cloth": 0.5
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.584078,
+   0.258183,
+   0.238398
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "chiffon",
+  "name": "Шифон",
+  "construction": "ткань, креповое полотняное",
+  "color_srgb": "#D8C5E2",
+  "size_px": 4096,
+  "repeat_mm": [
+   20,
+   20
+  ],
+  "texel_per_mm": 204.8,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "chiffon_BaseColor.png",
+   "Normal_DX": "chiffon_Normal_DX.png",
+   "Roughness": "chiffon_Roughness.png",
+   "Height": "chiffon_Height.png",
+   "AO": "chiffon_AO.png",
+   "Opacity": "chiffon_Opacity.png",
+   "ColorMask": "chiffon_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.035
+  ],
+  "roughness_mean": 0.573,
+  "ue_tiling_per_m": 50.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#E6D9EC",
+   "cloth": 0.4
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.686686,
+   0.55834,
+   0.760525
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "cotton_modal",
+  "name": "Бельевой хлопок-модал",
+  "construction": "трикотаж, кулирная гладь",
+  "color_srgb": "#EDE3D3",
+  "size_px": 4096,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 163.84,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "cotton_modal_BaseColor.png",
+   "Normal_DX": "cotton_modal_Normal_DX.png",
+   "Roughness": "cotton_modal_Roughness.png",
+   "Height": "cotton_modal_Height.png",
+   "AO": "cotton_modal_AO.png",
+   "ColorMask": "cotton_modal_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.08
+  ],
+  "roughness_mean": 0.697,
+  "ue_tiling_per_m": 40.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#F3EDE2",
+   "cloth": 0.6
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.846873,
+   0.768151,
+   0.651406
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "denim",
+  "name": "Деним 12 oz",
+  "construction": "ткань, саржа 3/1",
+  "color_srgb": "#2C4673",
+  "size_px": 4096,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "denim_BaseColor.png",
+   "Normal_DX": "denim_Normal_DX.png",
+   "Roughness": "denim_Roughness.png",
+   "Height": "denim_Height.png",
+   "AO": "denim_AO.png",
+   "ColorMask": "denim_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.16
+  ],
+  "roughness_mean": 0.816,
+  "ue_tiling_per_m": 20.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#7687A4",
+   "cloth": 0.5
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.025187,
+   0.061246,
+   0.171441
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "denim_stretch",
+  "name": "Деним стрейч 9,5 oz",
+  "construction": "ткань, саржа 3/1",
+  "color_srgb": "#4C6C9A",
+  "size_px": 4096,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "denim_stretch_BaseColor.png",
+   "Normal_DX": "denim_stretch_Normal_DX.png",
+   "Roughness": "denim_stretch_Roughness.png",
+   "Height": "denim_stretch_Height.png",
+   "AO": "denim_stretch_AO.png",
+   "ColorMask": "denim_stretch_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.13
+  ],
+  "roughness_mean": 0.775,
+  "ue_tiling_per_m": 20.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#8B9FBD",
+   "cloth": 0.5
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.072272,
+   0.14996,
+   0.323143
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "elastic",
+  "name": "Бельевая резинка",
+  "construction": "тканая или вязаная лента",
+  "color_srgb": "#1F1F24",
+  "size_px": 4096,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 163.84,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "elastic_BaseColor.png",
+   "Normal_DX": "elastic_Normal_DX.png",
+   "Roughness": "elastic_Roughness.png",
+   "Height": "elastic_Height.png",
+   "AO": "elastic_AO.png",
+   "ColorMask": "elastic_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.2
+  ],
+  "roughness_mean": 0.701,
+  "ue_tiling_per_m": 40.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#6D6D71",
+   "cloth": 0.5
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.013702,
+   0.013702,
+   0.017642
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "faux_leather",
+  "name": "Экокожа на трикотажной основе",
+  "construction": "плёнка ПУ на трикотажной основе",
+  "color_srgb": "#3D2A23",
+  "size_px": 4096,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "faux_leather_BaseColor.png",
+   "Normal_DX": "faux_leather_Normal_DX.png",
+   "Roughness": "faux_leather_Roughness.png",
+   "Height": "faux_leather_Height.png",
+   "AO": "faux_leather_AO.png",
+   "ColorMask": "faux_leather_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.06
+  ],
+  "roughness_mean": 0.458,
+  "ue_tiling_per_m": 20.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#817570",
+   "cloth": 0.0
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.046665,
+   0.023153,
+   0.016807
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "fleece",
+  "name": "Футер трёхнитка с начёсом",
+  "construction": "трикотаж, футер с начёсом",
+  "color_srgb": "#A6A8AC",
+  "size_px": 4096,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "fleece_BaseColor.png",
+   "Normal_DX": "fleece_Normal_DX.png",
+   "Roughness": "fleece_Roughness.png",
+   "Height": "fleece_Height.png",
+   "AO": "fleece_AO.png",
+   "ColorMask": "fleece_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.2
+  ],
+  "roughness_mean": 0.937,
+  "ue_tiling_per_m": 20.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#C5C6C9",
+   "cloth": 1.0
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.381326,
+   0.391573,
+   0.412543
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "foam",
+  "name": "Поролон для чашек",
+  "construction": "формованный спейсер 3,5 мм",
+  "color_srgb": "#D9B9A1",
+  "size_px": 4096,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 163.84,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "foam_BaseColor.png",
+   "Normal_DX": "foam_Normal_DX.png",
+   "Roughness": "foam_Roughness.png",
+   "Height": "foam_Height.png",
+   "AO": "foam_AO.png",
+   "ColorMask": "foam_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.03
+  ],
+  "roughness_mean": 0.658,
+  "ue_tiling_per_m": 40.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#E6D2C2",
+   "cloth": 0.5
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.693872,
+   0.48515,
+   0.3564
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "french_terry",
+  "name": "Футер двухнитка",
+  "construction": "трикотаж, футер петля",
+  "color_srgb": "#9AAE93",
+  "size_px": 4096,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "french_terry_BaseColor.png",
+   "Normal_DX": "french_terry_Normal_DX.png",
+   "Roughness": "french_terry_Roughness.png",
+   "Height": "french_terry_Height.png",
+   "AO": "french_terry_AO.png",
+   "ColorMask": "french_terry_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.14
+  ],
+  "roughness_mean": 0.85,
+  "ue_tiling_per_m": 20.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#BDCAB9",
+   "cloth": 0.8
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.323143,
+   0.423268,
+   0.291771
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "jersey_ce",
+  "name": "Кулирка с эластаном",
+  "construction": "трикотаж, кулирная гладь",
+  "color_srgb": "#EEEBE5",
+  "size_px": 4096,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 163.84,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "jersey_ce_BaseColor.png",
+   "Normal_DX": "jersey_ce_Normal_DX.png",
+   "Roughness": "jersey_ce_Roughness.png",
+   "Height": "jersey_ce_Height.png",
+   "AO": "jersey_ce_AO.png",
+   "ColorMask": "jersey_ce_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.1
+  ],
+  "roughness_mean": 0.718,
+  "ue_tiling_per_m": 40.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#F4F2EE",
+   "cloth": 0.6
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.854993,
+   0.83077,
+   0.783538
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "jersey_cotton",
+  "name": "Кулирная гладь",
+  "construction": "трикотаж, кулирная гладь",
+  "color_srgb": "#C99F47",
+  "size_px": 4096,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 163.84,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "jersey_cotton_BaseColor.png",
+   "Normal_DX": "jersey_cotton_Normal_DX.png",
+   "Roughness": "jersey_cotton_Roughness.png",
+   "Height": "jersey_cotton_Height.png",
+   "AO": "jersey_cotton_AO.png",
+   "ColorMask": "jersey_cotton_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.11
+  ],
+  "roughness_mean": 0.798,
+  "ue_tiling_per_m": 40.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#DCC187",
+   "cloth": 0.7
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.584078,
+   0.346704,
+   0.06301
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "jersey_viscose",
+  "name": "Вискозный трикотаж",
+  "construction": "трикотаж, кулирная гладь",
+  "color_srgb": "#2E6A59",
+  "size_px": 4096,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 163.84,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "jersey_viscose_BaseColor.png",
+   "Normal_DX": "jersey_viscose_Normal_DX.png",
+   "Roughness": "jersey_viscose_Roughness.png",
+   "Height": "jersey_viscose_Height.png",
+   "AO": "jersey_viscose_AO.png",
+   "ColorMask": "jersey_viscose_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.08
+  ],
+  "roughness_mean": 0.545,
+  "ue_tiling_per_m": 40.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#779E93",
+   "cloth": 0.45
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.027321,
+   0.144128,
+   0.099899
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "lace",
+  "name": "Эластичное кружево",
+  "construction": "кружевное полотно",
+  "color_srgb": "#16151A",
+  "size_px": 4096,
+  "repeat_mm": [
+   100,
+   100
+  ],
+  "texel_per_mm": 40.96,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "lace_BaseColor.png",
+   "Normal_DX": "lace_Normal_DX.png",
+   "Roughness": "lace_Roughness.png",
+   "Height": "lace_Height.png",
+   "AO": "lace_AO.png",
+   "Opacity": "lace_Opacity.png",
+   "ColorMask": "lace_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.2
+  ],
+  "roughness_mean": 0.627,
+  "ue_tiling_per_m": 10.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#68676A",
+   "cloth": 0.4
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.008023,
+   0.007499,
+   0.01033
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "linen",
+  "name": "Лён",
+  "construction": "ткань, полотняное переплетение",
+  "color_srgb": "#CDBEA3",
+  "size_px": 4096,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "linen_BaseColor.png",
+   "Normal_DX": "linen_Normal_DX.png",
+   "Roughness": "linen_Roughness.png",
+   "Height": "linen_Height.png",
+   "AO": "linen_AO.png",
+   "ColorMask": "linen_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.13
+  ],
+  "roughness_mean": 0.851,
+  "ue_tiling_per_m": 20.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#DFD5C3",
+   "cloth": 0.4
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.610496,
+   0.514918,
+   0.366253
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "microfiber",
+  "name": "Бельевая микрофибра",
+  "construction": "трикотаж, основовязаное трико",
+  "color_srgb": "#E1C8AE",
+  "size_px": 4096,
+  "repeat_mm": [
+   20,
+   20
+  ],
+  "texel_per_mm": 204.8,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "microfiber_BaseColor.png",
+   "Normal_DX": "microfiber_Normal_DX.png",
+   "Roughness": "microfiber_Roughness.png",
+   "Height": "microfiber_Height.png",
+   "AO": "microfiber_AO.png",
+   "ColorMask": "microfiber_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.04
+  ],
+  "roughness_mean": 0.442,
+  "ue_tiling_per_m": 50.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#ECDBCA",
+   "cloth": 0.35
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.752942,
+   0.577581,
+   0.423268
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "poplin",
+  "name": "Поплин стрейч",
+  "construction": "ткань, полотняное переплетение",
+  "color_srgb": "#BDD2E6",
+  "size_px": 4096,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 163.84,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "poplin_BaseColor.png",
+   "Normal_DX": "poplin_Normal_DX.png",
+   "Roughness": "poplin_Roughness.png",
+   "Height": "poplin_Height.png",
+   "AO": "poplin_AO.png",
+   "ColorMask": "poplin_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.05
+  ],
+  "roughness_mean": 0.647,
+  "ue_tiling_per_m": 40.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#D4E2EF",
+   "cloth": 0.4
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.508881,
+   0.64448,
+   0.791298
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "power_mesh",
+  "name": "Сетка высокой упругости",
+  "construction": "основовязаная сетка",
+  "color_srgb": "#C99F88",
+  "size_px": 4096,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 163.84,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "power_mesh_BaseColor.png",
+   "Normal_DX": "power_mesh_Normal_DX.png",
+   "Roughness": "power_mesh_Roughness.png",
+   "Height": "power_mesh_Height.png",
+   "AO": "power_mesh_AO.png",
+   "Opacity": "power_mesh_Opacity.png",
+   "ColorMask": "power_mesh_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.1
+  ],
+  "roughness_mean": 0.538,
+  "ue_tiling_per_m": 40.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#DCC1B2",
+   "cloth": 0.4
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.584078,
+   0.346704,
+   0.246201
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "rib",
+  "name": "Рибана 1×1",
+  "construction": "трикотаж, ластик 1×1",
+  "color_srgb": "#B4644A",
+  "size_px": 4096,
+  "repeat_mm": [
+   50,
+   50
+  ],
+  "texel_per_mm": 81.92,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "rib_BaseColor.png",
+   "Normal_DX": "rib_Normal_DX.png",
+   "Roughness": "rib_Roughness.png",
+   "Height": "rib_Height.png",
+   "AO": "rib_AO.png",
+   "ColorMask": "rib_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.18
+  ],
+  "roughness_mean": 0.793,
+  "ue_tiling_per_m": 20.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#CE9A89",
+   "cloth": 0.7
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.456411,
+   0.127438,
+   0.068478
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "satin",
+  "name": "Атлас (шармёз)",
+  "construction": "ткань, атласное переплетение",
+  "color_srgb": "#6D1F34",
+  "size_px": 4096,
+  "repeat_mm": [
+   20,
+   20
+  ],
+  "texel_per_mm": 204.8,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "satin_BaseColor.png",
+   "Normal_DX": "satin_Normal_DX.png",
+   "Roughness": "satin_Roughness.png",
+   "Height": "satin_Height.png",
+   "AO": "satin_AO.png",
+   "ColorMask": "satin_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.022
+  ],
+  "roughness_mean": 0.235,
+  "ue_tiling_per_m": 50.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#A06D7B",
+   "cloth": 0.2
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.152926,
+   0.013702,
+   0.03434
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "sport",
+  "name": "Спортивный интерлок",
+  "construction": "трикотаж, интерлок",
+  "color_srgb": "#E06C5A",
+  "size_px": 4096,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 163.84,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "sport_BaseColor.png",
+   "Normal_DX": "sport_Normal_DX.png",
+   "Roughness": "sport_Roughness.png",
+   "Height": "sport_Height.png",
+   "AO": "sport_AO.png",
+   "ColorMask": "sport_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.06
+  ],
+  "roughness_mean": 0.493,
+  "ue_tiling_per_m": 40.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#EB9F94",
+   "cloth": 0.4
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.745404,
+   0.14996,
+   0.102242
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "suiting",
+  "name": "Костюмная стрейч",
+  "construction": "ткань, саржа",
+  "color_srgb": "#4A4E57",
+  "size_px": 4096,
+  "repeat_mm": [
+   25,
+   25
+  ],
+  "texel_per_mm": 163.84,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "suiting_BaseColor.png",
+   "Normal_DX": "suiting_Normal_DX.png",
+   "Roughness": "suiting_Roughness.png",
+   "Height": "suiting_Height.png",
+   "AO": "suiting_AO.png",
+   "ColorMask": "suiting_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.06
+  ],
+  "roughness_mean": 0.721,
+  "ue_tiling_per_m": 40.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#898C92",
+   "cloth": 0.6
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.068478,
+   0.076185,
+   0.095307
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "sweater_knit",
+  "name": "Вязаное полушерстяное полотно",
+  "construction": "вязаный трикотаж, гладь",
+  "color_srgb": "#B8936E",
+  "size_px": 4096,
+  "repeat_mm": [
+   100,
+   100
+  ],
+  "texel_per_mm": 40.96,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "sweater_knit_BaseColor.png",
+   "Normal_DX": "sweater_knit_Normal_DX.png",
+   "Roughness": "sweater_knit_Roughness.png",
+   "Height": "sweater_knit_Height.png",
+   "AO": "sweater_knit_AO.png",
+   "ColorMask": "sweater_knit_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.7
+  ],
+  "roughness_mean": 0.933,
+  "ue_tiling_per_m": 10.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#D1B9A1",
+   "cloth": 0.9
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.47932,
+   0.291771,
+   0.155926
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "swim",
+  "name": "Бифлекс",
+  "construction": "трикотаж, основовязаное трико",
+  "color_srgb": "#1E8A99",
+  "size_px": 4096,
+  "repeat_mm": [
+   20,
+   20
+  ],
+  "texel_per_mm": 204.8,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "swim_BaseColor.png",
+   "Normal_DX": "swim_Normal_DX.png",
+   "Roughness": "swim_Roughness.png",
+   "Height": "swim_Height.png",
+   "AO": "swim_AO.png",
+   "ColorMask": "swim_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.04
+  ],
+  "roughness_mean": 0.353,
+  "ue_tiling_per_m": 50.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#6DB3BD",
+   "cloth": 0.3
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.012983,
+   0.254152,
+   0.318547
+  ]
+ },
+ {
+  "schema": "uecloth-fabric-texture/1",
+  "fabric": "swim_lining",
+  "name": "Подкладочное трико для купальников",
+  "construction": "трикотаж, трико",
+  "color_srgb": "#E3D5C4",
+  "size_px": 4096,
+  "repeat_mm": [
+   20,
+   20
+  ],
+  "texel_per_mm": 204.8,
+  "grain": "основа / петельные столбики вдоль вертикали тайла (ось V)",
+  "maps": {
+   "BaseColor": "swim_lining_BaseColor.png",
+   "Normal_DX": "swim_lining_Normal_DX.png",
+   "Roughness": "swim_lining_Roughness.png",
+   "Height": "swim_lining_Height.png",
+   "AO": "swim_lining_AO.png",
+   "ColorMask": "swim_lining_ColorMask.png"
+  },
+  "color_space": {
+   "BaseColor": "sRGB",
+   "Normal_DX": "linear, DirectX (−Y)",
+   "Roughness": "linear",
+   "Height": "linear 16 bit",
+   "AO": "linear",
+   "Opacity": "linear",
+   "ColorMask": "linear, значение × 2"
+  },
+  "height_range_mm": [
+   0.0,
+   0.03
+  ],
+  "roughness_mean": 0.613,
+  "ue_tiling_per_m": 50.0,
+  "ue_cloth": {
+   "shading_model": "Cloth",
+   "fuzz_color_srgb": "#EDE4D9",
+   "cloth": 0.45
+  },
+  "color_mask_scale": 2.0,
+  "color_linear": [
+   0.768151,
+   0.665387,
+   0.552011
+  ]
+ }
+]
