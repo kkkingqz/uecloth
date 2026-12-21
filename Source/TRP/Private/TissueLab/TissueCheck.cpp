@@ -92,7 +92,7 @@ static bool CaptureContactLayers(FModel& L,const FString& Dir)
             for (int32 I=0;I<Frames;++I)
             {
                 if (I && !L.Advance()) return false;
-                Out->Serialize(L.Body.Clips[C].Data.GetData()+I*NBone,NBone*sizeof(FMatrix34));
+                Out->Serialize(L.Body.Clips[C].Data.GetData()+I*L.Body.NBone,L.Body.NBone*sizeof(FMatrix34));
                 Out->Serialize(L.Base.GetData(),NV*sizeof(FVector3f));
                 for (int Layer=0;Layer<3;++Layer)
                 {

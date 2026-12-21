@@ -21,12 +21,12 @@ def load(src,body):
     root=src/'check'/body
     vertices,bind,w,_=read_body_mesh(src/'check',body)
     labels=np.array((src/'input/bones.txt').read_text().splitlines())
-    parent=np.fromfile(src/'input/input.bin','<i4',104)
+    parent=np.fromfile(src/'input/input.bin','<i4',len(labels))
     h=compose(bind,parent)[0][:,:3,3]
     p=vertices.astype(float)
     rig=dict(labels=labels,bone_heads_cm=h)
     skin=skin_matrix(dict(vertices_cm=p,labels=labels,**w))
-    m=np.memmap(root/'mesh.bin.motion',dtype='<f4',mode='r',shape=(N,4,104,4,4))
+    m=np.memmap(root/'mesh.bin.motion',dtype='<f4',mode='r',shape=(N,4,len(labels),4,4))
     # Matrices, including translations, stay in the precision of the V02 input.
     m=m[:,3].swapaxes(-1,-2)[:,:,AXES,:][:,:,:,AXES+[3]].astype(float)
     terms=list(knee_weights(p*10,rig))
@@ -83,7 +83,7 @@ def expanded(keys,h,b):
 def prepare(src,out,wide=False):
     names=(src/'input/profiles.txt').read_text().splitlines()
     tracks=read_tracks(src)
-    assert len(names)==9 and max(t.stop for t in tracks.values())==N
+    assert len(names) in (3,9) and max(t.stop for t in tracks.values())==N
     out.mkdir()
     with (out/'rotations.bin').open('xb') as f:
         np.array([len(names)*len(JOINTS),COUNT],'<i4').tofile(f)

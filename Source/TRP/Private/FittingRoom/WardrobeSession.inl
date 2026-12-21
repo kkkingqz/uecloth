@@ -112,6 +112,7 @@ bool FFabricLab::ReadOutfit(bool Automatic)
         Closet=MoveTemp(Old);
         return false;
     }
+    StopIdle();
     Selection=Part;
     Direction=Heat;
     P.Loop=Loop!=0;
@@ -157,7 +158,9 @@ bool FFabricLab::Equip(const FString& Target,int32 Frame,const FString& Wanted)
     P.Seek(Frame);
     P.Shown=-1;
     Version.Reset();
-    return RequestClip(TEXT("equip"),Wanted,Frame);
+    if (RequestClip(TEXT("equip"),Wanted,Frame)) return true;
+    StopIdle();
+    return false;
 }
 
 bool FFabricLab::RequestClip(const FString& Mode,const FString& Wanted,int32 Frame)

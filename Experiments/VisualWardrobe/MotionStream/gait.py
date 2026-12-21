@@ -47,7 +47,7 @@ def audit(src,out,dest):
         for k,(_,s,_) in enumerate(seq):
             i=(s.start+s.stop)//2
             err.append(norm(skin@column(x[i])-native[k,3,pick][:,AXES]).max())
-        mat=x.transpose(1,3,0,2).reshape(416,-1)
+        mat=x.transpose(1,3,0,2).reshape(x.shape[1]*4,-1)
         flex=[]
         for side,suffix in enumerate(('.L','.R')):
             ankle=list(labels).index('foot'+suffix)

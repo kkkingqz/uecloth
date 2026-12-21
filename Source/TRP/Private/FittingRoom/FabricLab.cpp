@@ -3,6 +3,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/Texture2D.h"
 #include "Misc/FileHelper.h"
+#include "Misc/ScopeExit.h"
 #include "UnrealClient.h"
 
 namespace TRPRoom
@@ -62,6 +63,14 @@ bool FFabricLab::Load(const FString& Dir)
     }
     Shared=FParse::Value(FCommandLine::Get(),TEXT("TRPWardrobe="),Workspace);
     Resume=Shared;
+    FString MiraRoot;
+    if (Shared && FParse::Value(FCommandLine::Get(),TEXT("TRPMiraData="),MiraRoot))
+    {
+        // После замены материала тела у карты растяжения может не остаться слота на сетке.
+        GridMaterial.Reset(P.Material);
+        Mira=MakeShared<FMira>();
+        if (!Mira->Init(MiraRoot,P.Display.Mesh->GetWorld())) return false;
+    }
     if (Tiles.IsEmpty()) return false;
     Empty.Edit=Empty.Source=Empty.Applied=Tiles[0].Defaults;
     Reference=!P.Items.IsEmpty();
@@ -152,8 +161,43 @@ void FFabricLab::Paint()
     }
 }
 
+void FFabricLab::StopIdle()
+{
+    if (Mira) Mira->Stop();
+}
+
+void FFabricLab::SeekView(int32 Frame)
+{
+    StopIdle();
+    P.Seek(Frame);
+}
+
+void FFabricLab::ToggleIdle()
+{
+    if (!Mira || Busy()) return;
+    if (Mira->Enabled) StopIdle();
+    else if (!Mira->Start(P))
+    {
+        Note=TEXT("Idle недоступен · проверьте клип и данные фигуры");
+        UE_LOG(LogTemp,Warning,TEXT("TRP_IDLE_UNAVAILABLE %s"), *P.Item);
+    }
+}
+
+bool FFabricLab::AdvanceView(float Seconds)
+{
+    if (P.Playing) StopIdle();
+    P.Advance(Seconds*P.Speed);
+    if (Mira && Mira->Advance(Seconds) && P.Shown==P.Current().Offset+P.Frame*P.Stride)
+        return Submit();
+    return P.Draw();
+}
+
 bool FFabricLab::Submit()
 {
+    // Подменяем только вход отображения. Позиция в клипе, запись и кэш остаются прежними.
+    const bool IdleActive=Mira && Mira->Enabled;
+    if (IdleActive) Mira->Idle.SwapPose(P);
+    ON_SCOPE_EXIT { if (IdleActive) Mira->Idle.SwapPose(P); };
     auto& Mesh=*P.Display.Mesh;
     if (NewSections)
     {
@@ -161,7 +205,7 @@ bool FFabricLab::Submit()
         NewSections=false;
     }
     auto& G=P.Parts[1];
-    if (!P.Parts[0].Submit(Mesh,0,Testing)) return false;
+    if (!(Mira ? Mira->Submit(P,Testing) : P.Parts[0].Submit(Mesh,0,Testing))) return false;
     if (G.Raw.IsEmpty()) return Shared && Pieces.IsEmpty();
     if (!G.Submit(Mesh,INDEX_NONE,false)) return false;
     for (int32 Id=1;Id<=Pieces.Num();++Id)
@@ -311,6 +355,18 @@ bool FFabricLab::TestAction()
     {
         if (A==TEXT("equip")) return Switch(B.Mid(4,1),B.Left(3),B.EndsWith(TEXT("_base")) || B.EndsWith(TEXT("_top")),
             B.EndsWith(TEXT("_inner")) || B.EndsWith(TEXT("_top")));
+        if (A==TEXT("idlebutton"))
+        {
+            ToggleIdle();
+            return Mira && Mira->Enabled==(B==TEXT("on")) && !P.Playing;
+        }
+        if (A==TEXT("idleview"))
+        {
+            if (!Mira || !Mira->Enabled || P.Playing || P.Item!=B || !AdvanceView(.25f)) return false;
+            UE_LOG(LogTemp,Display,TEXT("TRP_IDLE_VIEW %s cloth=%d"), *P.Item,P.Parts[1].Raw.Num());
+            return true;
+        }
+        if (A==TEXT("idlecheck")) return Mira && Mira->CheckIdle(*this);
         if (A==TEXT("loopcheck"))
         {
             const bool Loop=P.Loop;

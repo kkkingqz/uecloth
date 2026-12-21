@@ -26,7 +26,7 @@ def fields(top, s, profile):
         match = np.array([n.startswith(prefix) and n.endswith(tail) for n in labels])
         return (match[top["indices"]] * top["weights"]).sum(1)
 
-    trunk = bone(("spine", "pelvis"))
+    trunk = bone(("spine", "pelvis", "breast."))
     front = smooth((-y - 1) / 7)
     width = abs(x)
     centre = smooth((14.5 - width) / 6)

@@ -306,6 +306,9 @@ void FSurfacePlayback::Select(int32 Index,bool Play)
 }
 void FSurfacePlayback::Toggle()
 {
+#if WITH_EDITOR
+    if (!Playing && Fabric) Fabric->StopIdle();
+#endif
     if (!Playing && Frame==Current().Count-1 && !PingPong) Seek(0);
     Playing=!Playing;
 }

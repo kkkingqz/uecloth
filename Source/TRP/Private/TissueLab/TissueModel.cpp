@@ -24,8 +24,12 @@ bool FBody::Read(const FString& File,const TArray<FString>& Keys)
     };
     TArray<int32> H;
     TArray<float> W;
-    if (!Get(H,5) || H[0]!=2401 || H[1]!=NV || H[2]!=NActive || H[3]<0 || H[3]>NV || H[4]!=Keys.Num() ||
-        !Get(Rest,NV) || !Get(Faces,137100*3) || !Get(Index,NV*8) || !Get(Skin,NV*8) ||
+    if (!Get(H,5) || (H[0]!=2401 && H[0]!=2402 && H[0]!=2403)) return false;
+    // 2401 Anny, 2402 full MakeHuman, 2403 MakeHuman without facial bones.
+    NBone=H[0]==2402 ? 163 : 104;
+    Slots=H[0]==2401 ? 8 : 12;
+    if (H[1]!=NV || H[2]!=NActive || H[3]<0 || H[3]>NV || H[4]!=Keys.Num() ||
+        !Get(Rest,NV) || !Get(Faces,137100*3) || !Get(Index,NV*Slots) || !Get(Skin,NV*Slots) ||
         !Get(Joints,H[3]) || !Get(Active,NActive) || !Get(Group,NAnchor) || !Get(Bone,NAnchor) ||
         !Get(Coeff,NAnchor*NBone*4) || !Get(W,NActive*NAnchor) || !Get(Fields,NActive*3)) return false;
     for (int32 I:Faces) if (!Rest.IsValidIndex(I)) return false;
@@ -57,6 +61,7 @@ bool FBody::Read(const FString& File,const TArray<FString>& Keys)
         *In << N;
         auto& C=Clips.AddDefaulted_GetRef();
         C.Key=Key;
+        C.NBone=NBone;
         if (N<1 || N>5000 || !Get(C.Data,N*NBone)) return false;
     }
     return In->AtEnd() && !Clips.IsEmpty();
@@ -65,7 +70,7 @@ bool FBody::Read(const FString& File,const TArray<FString>& Keys)
 FVector3f FBody::SkinPoint(int32 I,const FMatrix34* M,FVector3f P,float W) const
 {
     FVector3f V=FVector3f::ZeroVector;
-    for (int32 J=8*I;J<8*I+8;++J)
+    for (int32 J=Slots*I;J<Slots*(I+1);++J)
         if (Skin[J]>0) V+=M[Index[J]].Apply(P,W)*Skin[J];
     return V;
 }
@@ -129,9 +134,9 @@ struct FDrive
             C.Node.SpringBone.Initialize(Proxy->GetRequiredBones());
             C.Node.Initialize_AnyThread(FAnimationInitializeContext(Proxy.Get()));
             Rest[K]=FVector::ZeroVector;
-            for (int J=0;J<NBone;++J)
+            for (int J=0;J<Body.NBone;++J)
             {
-                const double* W=Body.Coeff.GetData()+4*(K*NBone+J);
+                const double* W=Body.Coeff.GetData()+4*(K*Body.NBone+J);
                 Rest[K]+=FVector(W[0],W[1],W[2]);
             }
         }
@@ -213,9 +218,9 @@ bool FModel::Pose(bool First,bool Surface)
     for (int K=0;K<NAnchor;++K)
     {
         FVector P=FVector::ZeroVector;
-        for (int J=0;J<NBone;++J)
+        for (int J=0;J<Body.NBone;++J)
         {
-            const double* W=Body.Coeff.GetData()+4*(K*NBone+J);
+            const double* W=Body.Coeff.GetData()+4*(K*Body.NBone+J);
             for (int L=0;L<3;++L) for (int Q=0;Q<4;++Q) P[L]+=W[Q]*M[J].A[L][Q];
         }
         const auto RootPoint=FVector(M[0].Apply(FVector3f(Drive->Rest[K])));

@@ -4,7 +4,7 @@
 
 namespace TRPTissue
 {
-constexpr int32 NZone=9, NAnchor=16, NBone=104, NV=68558, NActive=26767;
+constexpr int32 NZone=9, NAnchor=16, NV=68558, NActive=26767;
 constexpr float Dt=1.f/60;
 enum EControl { amplitude, frequency, damping, inertia, gravity, limit, asymmetry, blend, extra, count };
 enum EMode { Spring, Boost, Morph };
@@ -36,10 +36,11 @@ struct FMatrix34
     }
 };
 struct FJoint { float Id, A, B, Alpha, Mix; };
-struct FClip { FString Key; TArray<FMatrix34> Data; int32 Num() const { return Data.Num()/NBone; } };
+struct FClip { FString Key; TArray<FMatrix34> Data; int32 NBone=0; int32 Num() const { return Data.Num()/NBone; } };
 struct FLink { int32 K; float Weight; };
 struct FBody
 {
+    int32 NBone=0, Slots=0;
     TArray<FVector3f> Rest, Fields;
     TArray<int32> Faces, Active, Group, Bone, Starts, Dominant;
     TArray<uint8> Index;
@@ -71,7 +72,7 @@ struct FModel
     bool Seek(int32 Target,int32 From=0);
     bool Apply();
     int32 Last() const { return Body.Clips[Clip].Num()-1; }
-    const FMatrix34* Matrices() const { return Body.Clips[Clip].Data.GetData()+Frame*NBone; }
+    const FMatrix34* Matrices() const { return Body.Clips[Clip].Data.GetData()+Frame*Body.NBone; }
 };
 bool Check(FModel& Model,const FString& Dir);
 bool Tick(UWorld* World,const FString& Path,float Seconds);

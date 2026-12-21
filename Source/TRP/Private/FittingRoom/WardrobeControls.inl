@@ -7,6 +7,15 @@ void OutfitControls()
             Lab->Switch(Body,Lab->P.Item.Left(3),Lab->HasOuter(),Lab->HasInner());
         })];
     Row(Figures);
+    if (Lab->Mira)
+        Row(SNew(SButton).HAlign(HAlign_Center).ContentPadding(FMargin(3,5))
+            .ToolTipText(FText::FromString(TEXT("Idle для тела и лица. Пуск движения выключает Idle.")))
+            .ButtonColorAndOpacity_Lambda([this]{
+                return Lab->Mira->Enabled ? FLinearColor(.02,.35,.28) : FLinearColor(.05,.14,.19); })
+            .OnClicked_Lambda([this]{
+                Lab->ToggleIdle();
+                return FReply::Handled();
+            })[Label([this]{return Lab->Mira->Enabled ? TEXT("Idle тела и лица · вкл") : TEXT("Idle тела и лица · выкл");},Ink)]);
     auto Items=SNew(SHorizontalBox);
     for (const FString& Code:{FString(TEXT("W21")),FString(TEXT("W44")),FString(TEXT("W09"))})
     {
@@ -33,25 +42,27 @@ void OutfitControls()
     Row(Label([]{return TEXT("ДВИЖЕНИЕ");},Mint,11),4);
     Row(SNew(SHorizontalBox)
         +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("Наклон · W21"),[this]{
+            Lab->StopIdle();
             Lab->Switch(Lab->P.Item.Mid(4,1),TEXT("W21"),Lab->HasOuter(),Lab->HasInner());
         })]
         +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("Присед · W44"),[this]{
+            Lab->StopIdle();
             Lab->Switch(Lab->P.Item.Mid(4,1),TEXT("W44"),Lab->HasOuter(),Lab->HasInner());
         })]);
     Row(Label([]{return TEXT("Движение связано с верхней вещью");},Muted));
     Row(Label([this]{return FString::Printf(TEXT("%s    %d / %d"),Lab->P.Item.StartsWith(TEXT("W44"))?TEXT("Присед"):TEXT("Наклон"),
         Lab->P.Frame-36,Lab->P.Current().Count-37);},Ink));
     Row(SNew(SSlider).Value_Lambda([this]{return float(Lab->P.Frame-36)/(Lab->P.Current().Count-37);})
-        .OnValueChanged_Lambda([this](float T){Lab->P.Seek(36+FMath::RoundToInt(T*(Lab->P.Current().Count-37)));}));
+        .OnValueChanged_Lambda([this](float T){Lab->SeekView(36+FMath::RoundToInt(T*(Lab->P.Current().Count-37)));}));
     Row(SNew(SHorizontalBox)
         +SHorizontalBox::Slot().FillWidth(1)[SNew(SButton).HAlign(HAlign_Center)
             .ButtonColorAndOpacity(FLinearColor(.05,.14,.19))
             .OnClicked_Lambda([this]{
-            if (Lab->P.Frame==Lab->P.Current().Count-1) Lab->P.Seek(36);
+            if (Lab->P.Frame==Lab->P.Current().Count-1) Lab->SeekView(36);
             Lab->P.Toggle();
             return FReply::Handled();
         })[Label([this]{return Lab->P.Playing?TEXT("Пауза"):TEXT("Пуск");},Ink)]]
-        +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("В начало"),[this]{Lab->P.Seek(36);})]
+        +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("В начало"),[this]{Lab->SeekView(36);})]
         +SHorizontalBox::Slot().FillWidth(1)[SNew(SButton).HAlign(HAlign_Center)
             .ButtonColorAndOpacity(FLinearColor(.05,.14,.19))
             .OnClicked_Lambda([this]{Lab->P.Loop=!Lab->P.Loop;return FReply::Handled();})

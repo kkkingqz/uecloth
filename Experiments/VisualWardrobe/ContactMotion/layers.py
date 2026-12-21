@@ -13,7 +13,10 @@ from measure import Measure
 from motion import correction, skin_matrix, column
 from geometry import normal
 
-SHOT=np.dtype([('m','<f4',(104,3,4)),('base','<f4',(68558,3)),('layers','<f4',(3,26767,3))])
+def shot_type(joints):
+    return np.dtype([('m','<f4',(joints,3,4)),('base','<f4',(68558,3)),('layers','<f4',(3,26767,3))])
+
+
 COUNTS='self reserve self_vs_gravity reserve_vs_gravity self_vs_free reserve_vs_free self_vs_bounded reserve_vs_bounded self_vs_mild reserve_vs_mild'.split()
 
 
@@ -65,7 +68,8 @@ class Data:
         wt=rig['weights'].astype(float)
         wt/=wt.sum(1,keepdims=True)
         i,k=np.nonzero(wt)
-        self.w=csr_matrix((wt[i,k],(i,rig['indices'][i,k])),shape=(len(wt),104))
+        self.w=csr_matrix((wt[i,k],(i,rig['indices'][i,k])),shape=(len(wt),len(rig['labels'])))
+        self.joints=len(rig["labels"])
         stand=self.read('stand')
         pos,_,_=self.layers(stand[0])
         self.track=Travel(pos,rig,controls)
@@ -81,8 +85,9 @@ class Data:
             size,=np.fromfile(f,'<i4',1)
             np.testing.assert_array_equal(np.fromfile(f,'<i4',len(self.ids)),self.ids)
             offset=f.tell()
-        assert path.stat().st_size==offset+int(size)*SHOT.itemsize
-        return np.memmap(path,dtype=SHOT,offset=offset,shape=(int(size),),mode='r')
+        layout=shot_type(self.joints)
+        assert path.stat().st_size==offset+int(size)*layout.itemsize
+        return np.memmap(path,dtype=layout,offset=offset,shape=(int(size),),mode='r')
 
     def layers(self,shot):
         target=shot['base'].astype(float)*10
@@ -108,7 +113,7 @@ class Pose:
         self.x,self.base,self.strong=data.layers(shot)
         t=shot['m'].astype(float)
         data.ins.v=np.ascontiguousarray(data.fix(data.skin@column(t)*10,t))
-        self.rotation=(data.w@t[:,:,:3].reshape(104,9)).reshape(-1,3,3)
+        self.rotation=(data.w@t[:,:,:3].reshape(-1,9)).reshape(-1,3,3)
         self.gap=data.ins.distance(self.x)
         self.room=np.minimum(data.depth,.8*self.gap)
 

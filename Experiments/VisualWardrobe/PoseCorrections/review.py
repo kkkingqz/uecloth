@@ -33,7 +33,7 @@ def geometry(m,h,p,skin,parents,term,keys,rot,weights,samples):
     target[N:]=factor@(rot[N:]-np.eye(3)).transpose(0,2,1)
     for i in range(0,N,128):
         x=m[i:i+128]
-        sm=(patch@x.transpose(1,3,0,2).reshape(416,-1)).reshape(len(ids),len(x),3).transpose(1,0,2)
+        sm=(patch@x.transpose(1,3,0,2).reshape(x.shape[1]*4,-1)).reshape(len(ids),len(x),3).transpose(1,0,2)
         hi=xyz@x[:,a,:,:3].transpose(0,2,1)+x[:,a,None,:,3]
         lo=xyz@x[:,b,:,:3].transpose(0,2,1)+x[:,b,None,:,3]
         delta=(hi+(lo-hi)*t[:,None]-sm)*mix[:,None]*10
@@ -90,12 +90,12 @@ def audit(out,body,m,skin,faces,poses,selected):
 def body_run(args):
     src,out,folder,body,index=args
     m,h,skin,p,parents,terms=load(src,body)
-    faces=np.fromfile(src/'input/input.bin','<i4',137100*3,offset=104*4).reshape(-1,3)
+    faces=np.fromfile(src/'input/input.bin','<i4',137100*3,offset=len(parents)*4).reshape(-1,3)
     tracks=read_tracks(src)
     selected=samples_for(tracks)
     samples=[r[2] for r in selected]
-    weights=np.fromfile(out/'check/weights.bin','<f4').reshape(9,4,COUNT,5,4)[index].astype(float)
-    wide=np.fromfile(out/'wide/weights.bin','<f4').reshape(9,4,COUNT,5,12)[index].astype(float)
+    weights=np.fromfile(out/'check/weights.bin','<f4').reshape(-1,4,COUNT,5,4)[index].astype(float)
+    wide=np.fromfile(out/'wide/weights.bin','<f4').reshape(-1,4,COUNT,5,12)[index].astype(float)
     assert np.isfinite(weights).all() and np.isfinite(wide).all()
     np.testing.assert_array_equal(wide[:,:,1],wide[:,:,2])
     entries=[]

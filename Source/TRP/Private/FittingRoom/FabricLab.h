@@ -1,6 +1,7 @@
 #pragma once
 #if WITH_EDITOR
 #include "SurfacePlayback.h"
+#include "Mira.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/StrongObjectPtr.h"
 
@@ -64,10 +65,16 @@ struct FFabricLab
     TMap<FString,FFabricSetting> Looks;
     bool LoadPieces();
     double Start=0;
+    TSharedPtr<FMira> Mira;
+    TStrongObjectPtr<UMaterialInstanceDynamic> GridMaterial;
     FSurfacePlayback& P;
     explicit FFabricLab(FSurfacePlayback& Player):P(Player){}
     bool Load(const FString& Dir);
     bool Submit();
+    void ToggleIdle();
+    void StopIdle();
+    void SeekView(int32 Frame);
+    bool AdvanceView(float Seconds);
     bool Tick(UWorld* World,float Seconds);
     bool TestAction();
     int32 Tile(const FString& Code) const;

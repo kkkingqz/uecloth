@@ -16,6 +16,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 
+namespace TRPRoom { bool CheckDressedRig(); }
 namespace TRPRoom::Free
 {
 using FVec=FVector3f;
@@ -285,6 +286,7 @@ struct FStudy
     FCase Case;
     FFrameStudyBridge Bridge;
     TUniquePtr<FDressedMotionStudy> Motion;
+    const bool RigCheck=CheckDressedRig();
     const bool TimingOnly=FPlatformMisc::GetEnvironmentVariable(TEXT("TRP_FRAME_TIMING"))==TEXT("1");
     const bool Dressing=FParse::Param(FCommandLine::Get(),TEXT("TRPDressingCheck"));
     TUniquePtr<FSolve> Active;
@@ -296,7 +298,7 @@ struct FStudy
     {
         if (!Warm)
         {
-            if (!Bridge.Open() || !GSupportsTimestampRenderQueries || !FFileHelper::LoadFileToStringArray(Lines,*(P.ProfileDir/TEXT("plan.txt"))) || Lines.IsEmpty()) return false;
+            if (!Bridge.Open() || (!RigCheck && !GSupportsTimestampRenderQueries) || !FFileHelper::LoadFileToStringArray(Lines,*(P.ProfileDir/TEXT("plan.txt"))) || Lines.IsEmpty()) return false;
             if (FParse::Param(FCommandLine::Get(),TEXT("TRPDressedMotion")))
             {
                 if (Dressing || Bridge.Handle<0) return false;
@@ -316,7 +318,7 @@ struct FStudy
         const double Now=FPlatformTime::Seconds();
         if (Step)
         {
-            const double Gpu=FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+            const double Gpu=RigCheck ? 0. : FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
             Rows+=FString::Printf(TEXT(",%.6f,%.6f\n"),(Now-Last)*1000,Gpu);
             if (Step==Case.Count)
             {
@@ -336,7 +338,7 @@ struct FStudy
                         if (!Raw->Close()) return false;
                     }
                 }
-                if (!FFileHelper::SaveStringToFile(Rows,*(Stem+TEXT(".csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return false;
+                if (!RigCheck && !FFileHelper::SaveStringToFile(Rows,*(Stem+TEXT(".csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return false;
                 UE_LOG(LogTemp,Display,TEXT("V07_END %s"),*Case.Id);
                 Active.Reset();
                 Step=0;
