@@ -1,0 +1,28 @@
+{
+  "body": "B",
+  "files": {
+    "body": "e90239ae65f591f60abee69beef6b7520fa1fd12fdecf08325f8833ef087209d",
+    "fit_W09": "e4c6024e9abcce47140e1f065351d4e4d53fd674acd65baaf0a8ba9b2c0bd85a",
+    "fit_W21": "4ed909a99908ce989636893335c69722ea096c959ebc6e2d047faa20592464da",
+    "fit_W44": "ea20db8670c555723ecd96fb8a6b85bf4f03f3db1ffa6e81d9a06a094ceb6620",
+    "item_W09": "5ce5aeb04fc546092828721b7769b2960bbd5ddd9c6cf30bcadd2341c4fce667",
+    "item_W21": "95c2e801a82153c4d4ab51cbabe76ec31e3cdfb6c7a0ebcfabf07c921d4aad82",
+    "item_W44": "27e9633896ac1f8c8b9b9cd8a90fc5233f9e21eb0ea1abaa56ff6f2b8ef23c20",
+    "set_W09": "925211aa1f64d6254194b983a7d5f053fec155cf007a81ef89b9f0dac725e92f",
+    "set_W09_W21": "22f312f90490fd452bec18ec0cec0f4c4f9daf8413f3cdf34a8f301d51754193",
+    "set_W09_W44": "73fbc8b529bfef23f871b6393b58a669c3ede6fa842a2903244a56a739b8149f",
+    "set_W21": "fa3adf9f06625c8b51107a1638633d5057fea1f922af55b73813cf0d68159277",
+    "set_W44": "a0a8c87b2c697b44358eace58d612b0adba7dfaffda21c74da5b6f16ec34290f"
+  },
+  "keys": {
+    "W09": "31d7df79ae0307bcc6d5e3c7c26aec5676482c189cae065fa88d85728cc8b3c7",
+    "W09_W21": "03ef5fdbaf957a9629c85262c994f1fdcf3da898a15299b666fc7ab29c40b508",
+    "W09_W44": "e6fa7f1b7b9c2e346b3f6fc017dd2596faa43fbd476597261168dd6458ca31ec",
+    "W21": "2cf916fedb76961b843bd672af8f73d205dd7b67f0ff8ed0335e5e529e505ccb",
+    "W44": "8e3e31345bbf7d0a272b4224a7be7eb899acb6d75f88168c928b3aa2c77619e9"
+  },
+  "recipe": "8507934583fe7cc86cbdd19afa734c32cb2787eee1c473d07c31a7ff1390de74",
+  "size": "L",
+  "units": "mm",
+  "version": "TRP-dressing-1"
+}

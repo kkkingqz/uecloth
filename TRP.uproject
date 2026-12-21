@@ -4,6 +4,8 @@
     "Description": "Technology Research Prototype",
     "Plugins": [
         { "Name": "TRPDrop", "Enabled": true },
+        { "Name": "MetaHumanCharacter", "Enabled": true, "TargetAllowList": ["Editor"] },
+        { "Name": "PythonScriptPlugin", "Enabled": true, "TargetAllowList": ["Editor"] },
         { "Name": "ChaosCloth", "Enabled": true },
         { "Name": "ChaosClothAsset", "Enabled": true, "TargetAllowList": ["Editor"] },
         { "Name": "ChaosClothAssetDataflowNodes", "Enabled": true, "TargetAllowList": ["Editor"] },

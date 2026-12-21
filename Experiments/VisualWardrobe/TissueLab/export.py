@@ -7,6 +7,7 @@ lab=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(lab))
 sys.path.insert(0,str(lab/'Reserve'))
 from SecondaryMotion.prepare import anchors
+from TissueLab.layout import layout
 from motion import read_body_mesh, compose, drive, knee_weights, elbow_weights
 
 ZONES='chest abdomen flank back glute thigh upperarm forearm calf'.split()
@@ -20,7 +21,10 @@ def export(dst,pose,editor,motion,roll,basis,body):
     ids=cache['ids']
     p,bind,skin,_=read_body_mesh(editor,body)
     np.testing.assert_allclose(p,rig['vertices_cm'],atol=.00001)
-    assert skin['weights'].shape==(68558,8) and len(ids)==26767
+    joints=len(rig['labels'])
+    version, slots=layout(rig['labels'])
+    assert skin['weights'].shape==(68558,slots) and len(ids)==26767
+    np.testing.assert_array_equal(rig['labels'][cache['reps']],cache['bones'])
     assert np.max(np.count_nonzero(cache['weights'],axis=1))<=16
     labels=cache['zones']
     np.testing.assert_array_equal(labels,rig['zones'][1:])
@@ -43,7 +47,7 @@ def export(dst,pose,editor,motion,roll,basis,body):
             a=np.asarray(data,dtype=dtype)
             assert np.isfinite(a).all()
             a.tofile(f)
-        put([2401,len(p),len(ids),len(corrections),len(CLIPS)],'<i4')
+        put([version,len(p),len(ids),len(corrections),len(CLIPS)],'<i4')
         put(p)
         put(rig['faces'],'<i4')
         put(skin['indices'],'u1')

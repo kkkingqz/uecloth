@@ -12,11 +12,44 @@ StaticCompression,V03 V04 V08,Experiments/VisualWardrobe/StaticCompression/run.s
 CompressionSources,V03 V04 V08,Experiments/VisualWardrobe/CompressionSources/run.sh,Docs/Reports/VisualWardrobe/V03/V03_2/README.md
 Coverage,V03 V04 V08,Experiments/VisualWardrobe/Coverage/run.sh,Docs/Reports/VisualWardrobe/V03/V03_3/README.md
 MovingContact,V03 V04 V08,Experiments/VisualWardrobe/MovingContact/run.sh,Docs/Reports/VisualWardrobe/V03/V03_4/README.md
+ContactMotion,V03 V08,Experiments/VisualWardrobe/ContactMotion/run.sh,Docs/Reports/VisualWardrobe/V03/V03_5/README.md
 Deformation,V02 V03 V08 V10,Experiments/BakedWardrobe/SideFX/RepeatedMotion/joints.py,Docs/Reports/BakedWardrobe/SF7_Preset_347/README.md
 Garment,V04 V05 V08 V10,Experiments/BakedWardrobe/SideFX/PatternShowcase/patterns.py,Docs/Reports/BakedWardrobe/SF7_PatternShowcase/README.md
+PatternResource,V04 V05 V08,Experiments/VisualWardrobe/PatternResource/run.sh,Docs/Reports/VisualWardrobe/V04/V04_1/README.md
+GarmentTransfer,V04 V08,Experiments/VisualWardrobe/GarmentTransfer/run.sh,Docs/Reports/VisualWardrobe/V04/V04_2/README.md
+FitMeasures,V04 V08,Experiments/VisualWardrobe/FitMeasures/run.sh,Docs/Reports/VisualWardrobe/V04/V04_3/README.md
+FitCapacity,V04 V05 V08 V12,Experiments/VisualWardrobe/FitCapacity/run.sh,Docs/Reports/VisualWardrobe/V04/V04_4/README.md
 Fit,V04 V05 V08 V09,Experiments/BakedWardrobe/UEPlayback/Matrix/place_matrix.py,Docs/Reports/BakedWardrobe/UE1_3/README.md
+BeltRetention,V05 V09 V12,Experiments/VisualWardrobe/BeltRetention/run.sh,Docs/Reports/VisualWardrobe/V05/Retention/README.md
 Equipment,V05 V09 V12,Source/TRP/Private/FittingRoom/SurfacePlayback.cpp,Experiments/BakedWardrobe/UEPlayback/Matrix/README.md
+MotionStream,V06 V08 V09 V12,Experiments/VisualWardrobe/MotionStream/run.sh,Docs/Reports/VisualWardrobe/V06/V06_4/README.md
+MotionHistory,V06 V08 V12,Experiments/VisualWardrobe/MotionHistory/run.sh,Docs/Reports/VisualWardrobe/V06/V06_3/README.md
+PoseCorrections,V06 V08 V12,Experiments/VisualWardrobe/PoseCorrections/run.sh,Docs/Reports/VisualWardrobe/V06/V06_2/README.md
+Retarget,V06 V08 V12,Experiments/VisualWardrobe/Retarget/run.sh,Docs/Reports/VisualWardrobe/V06/V06_1/README.md
 Animation,V01 V02 V06 V08,Experiments/BakedWardrobe/motions.py,Docs/Reports/BakedWardrobe/P1_6/README.md
+CloseFit,V08 V09 V12,Experiments/VisualWardrobe/CloseFit/run.sh,Docs/Reports/VisualWardrobe/V08/V08_1/README.md
+LengthTransfer,V08 V09 V12,Experiments/VisualWardrobe/LengthTransfer/run.sh,Docs/Reports/VisualWardrobe/V08/V08_2/README.md
+FrictionPressure,V08 V09 V12,Experiments/VisualWardrobe/FrictionPressure/run.sh,Docs/Reports/VisualWardrobe/V08/V08_3/README.md
+MovingBoundary,V08 V09 V12,Experiments/VisualWardrobe/MovingBoundary/run.sh,Docs/Reports/VisualWardrobe/V08/V08_4/README.md
+ClothSurface,V08 V09 V12,Experiments/VisualWardrobe/ClothSurface/run.sh,Docs/Reports/VisualWardrobe/V08/V08_5/README.md
+SkirtContact,V08 V09 V12,Experiments/VisualWardrobe/SkirtContact/run.sh,Docs/Reports/VisualWardrobe/V08/V08_6/README.md
+ShoulderFollow,V09 V11 V12,Experiments/VisualWardrobe/MakeHuman/ShoulderFollow/run.sh,Docs/Reports/VisualWardrobe/MakeHuman/Body104/ShoulderFollow/README.md
+RigComparison,V09 V11 V12,Experiments/VisualWardrobe/MakeHuman/RigComparison/run.sh,Docs/Reports/VisualWardrobe/MakeHuman/Body104/Comparison/README.md
+MakeHuman,V09 V11 V12,Experiments/VisualWardrobe/MakeHuman/prepare_wardrobe.sh,Docs/Reports/VisualWardrobe/MakeHuman/Body104/Main.md
+OutfitTransfer,V09 V12,Experiments/VisualWardrobe/OutfitTransfer/run.sh,Docs/Reports/VisualWardrobe/V09/V09_6_7/README.md
+FrameCost,V09 V12,Experiments/VisualWardrobe/FrameCost/run.sh,Docs/Reports/VisualWardrobe/V09/V09_6_6/README.md
+StrapTransfer,V09 V12,Experiments/VisualWardrobe/StrapTransfer/run.sh,Docs/Reports/VisualWardrobe/V09/V09_6_5/README.md
+SkirtFront,V09 V12,Experiments/VisualWardrobe/SkirtFront/run.sh,Docs/Reports/VisualWardrobe/V09/V09_6_4/README.md
+ContinuousOutfit,V09 V11 V12,Experiments/VisualWardrobe/ContinuousOutfit/run.sh,Docs/Reports/VisualWardrobe/V09/V09_6_3/README.md
+DressedMotion,V09 V11 V12,Experiments/VisualWardrobe/DressedMotion/run.sh,Docs/Reports/VisualWardrobe/V09/V09_6_2/README.md
+DressingCache,V09 V11 V12,Experiments/VisualWardrobe/DressingCache/run.sh,Docs/Reports/VisualWardrobe/V09/V09_6_1/README.md
+WardrobeSession,V09 V12,Experiments/VisualWardrobe/WardrobeSession/run.sh,Docs/Reports/VisualWardrobe/V09/V09_5/README.md
+FabricEditor,V09 V12,Experiments/VisualWardrobe/FabricEditor/run.sh,Docs/Reports/VisualWardrobe/V09/V09_4/README.md
+FabricTextures,V09 V12,Experiments/VisualWardrobe/FabricEditor/material.sh,Docs/Reports/VisualWardrobe/V09/V09_4/README.md
+OutfitContact,V09 V12,Experiments/VisualWardrobe/OutfitContact/run.sh,Docs/Reports/VisualWardrobe/V09/V09_3/README.md
+WaistSupport,V09 V12,Experiments/VisualWardrobe/WaistSupport/run.sh,Docs/Reports/VisualWardrobe/V09/V09_2/README.md
+FramePipeline,V09 V12,Experiments/VisualWardrobe/FramePipeline/run.sh,Docs/Reports/VisualWardrobe/V09/V09_1/README.md
+FreeCloth,V07 V08 V09 V12,Experiments/VisualWardrobe/FreeCloth/run.sh,Docs/Reports/VisualWardrobe/V07/README.md
 Cloth,V07 V09,Source/TRP/Private/FittingRoom/SurfaceChaos.cpp,Docs/Reports/BakedWardrobe/UE1_3/README.md
 Studio,V02 V03 V07 V09 V12,Source/TRP/Private/FittingRoom/SurfaceStudy.cpp,Experiments/BakedWardrobe/UEPlayback/Studio/README.md
 Checks,V00 V01 V02 V03 V04 V05 V06 V07 V08 V09 V10 V11 V12,Experiments/VisualWardrobe/baseline.py,Docs/Reports/VisualWardrobe/V00/README.md

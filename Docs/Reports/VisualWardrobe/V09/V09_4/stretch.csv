@@ -1,0 +1,13 @@
+case,stage,panel,direction,max_pct,actual_peak_pct,peak_frame,face,pinned_corners,frames_exceeding,frames,median_faces_exceeding,faces
+W21_B_base,guide,front,warp,18.0,76.181,169,71,3,181,181,144.0,4195
+W21_B_base,solver,front,warp,18.0,76.181,169,71,3,181,181,146.0,4195
+W21_B_base,display,front,warp,18.0,41.623,169,1433,3,181,181,222.0,4195
+W21_B_top,guide,front,warp,18.0,79.876,163,71,3,181,181,187.0,4195
+W21_B_top,solver,front,warp,18.0,79.876,163,71,3,181,181,188.0,4195
+W21_B_top,display,front,warp,18.0,43.34,162,124,3,181,181,266.0,4195
+W44_T_base,guide,waistband,weft,42.0,41.716,29,7369,3,0,96,0.0,974
+W44_T_base,solver,waistband,weft,42.0,41.716,29,7369,3,0,96,0.0,974
+W44_T_base,display,waistband,weft,42.0,38.832,28,7369,3,0,96,0.0,974
+W44_B_top,guide,waistband,weft,42.0,40.764,60,7205,3,0,96,0.0,974
+W44_B_top,solver,waistband,weft,42.0,40.764,60,7205,3,0,96,0.0,974
+W44_B_top,display,waistband,weft,42.0,38.166,28,7085,3,0,96,0.0,974

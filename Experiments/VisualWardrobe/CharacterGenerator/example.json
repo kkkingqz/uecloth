@@ -1,0 +1,16 @@
+{
+  "id": "Demo168",
+  "description": "Проверочный профиль роста 168 см",
+  "height_cm": 168,
+  "morphological_age": 25,
+  "weight": 0.48,
+  "muscle": 0.52,
+  "proportions": 0.5,
+  "cupsize": 0.45,
+  "firmness": 0.55,
+  "local_changes": {
+    "measure-shoulder-dist-incr": 0.1,
+    "measure-waist-circ-incr": -0.12
+  },
+  "skin_seed": 2089
+}

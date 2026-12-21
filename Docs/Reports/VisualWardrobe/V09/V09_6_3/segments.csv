@@ -1,0 +1,9 @@
+key,first,frames
+stand,0,36
+lift,36,54
+bend,90,54
+return_up,144,54
+down,198,54
+rise,252,18
+turn,270,30
+stop,300,90

@@ -28,15 +28,15 @@ def prepare(src, out):
         with (out/f'mesh{len(rigs)}.bin.poses').open('wb') as stream:
             for key in CLIPS:
                 clip=np.load(src/body/f'{key}.npz')
-                m=np.broadcast_to(np.eye(4),(104,4,4)).copy()
+                m=np.broadcast_to(np.eye(4),(len(rig['labels']),4,4)).copy()
                 m[:,:3,:]=clip['transform_cm'][int(clip['peak'])]
                 (BASIS@m@BASIS).transpose(0,2,1).astype('<f4').tofile(stream)
         rigs.append(rig)
         shapes.append(mesh['vertices_cm'][:,AXES].astype('<f4'))
-    assert origin['weights'].shape==(68558,11)
-    assert len(rigs[0]['labels'])==104
-    assert origin['faces'].shape==(137100,3)
     labels = rigs[0]['labels'].tolist()
+    slots = {(104,False):11, (163,True):14, (104,True):13}[len(labels),'breast.L' in labels]
+    assert origin['weights'].shape == (68558,slots)
+    assert origin['faces'].shape==(137100,3)
     (out/'bones.txt').write_text(''.join(name+'\n' for name in labels))
     with (out/'input.bin').open('wb') as stream:
         rigs[0]['parents'].astype('<i4').tofile(stream)

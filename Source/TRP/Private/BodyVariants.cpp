@@ -15,10 +15,11 @@
 #include "Rendering/SkinWeightVertexBuffer.h"
 #include "SkeletalMeshAttributes.h"
 #include "StaticToSkeletalMeshConverter.h"
+#include "RetargetStudy.h"
 
 namespace TRPBodyVariants
 {
-constexpr int32 Bones=104, Vertices=68558, Triangles=137100, Slots=11;
+constexpr int32 Vertices=68558, Triangles=137100;
 struct FShape
 {
     TArray<FVector3f> Points;
@@ -26,6 +27,7 @@ struct FShape
 };
 struct FInput
 {
+    int32 Slots=0;
     TArray<int32> Parent, Faces;
     TArray<FVector2f> UV;
     TArray<uint8> Indices;
@@ -43,7 +45,7 @@ struct FInput
     {
         Shape.Bind.Reset();
         if (!Read(In,Shape.Points,Vertices)) return false;
-        for (int32 I=0;I<Bones;++I)
+        for (int32 I=0;I<Names.Num();++I)
         {
             FMatrix M;
             In.Serialize(&M.M[0][0],sizeof(double)*16);
@@ -58,8 +60,13 @@ struct FInput
     bool Load(const FString& Path, bool Batch)
     {
         TUniquePtr<FArchive> File(IFileManager::Get().CreateFileReader(*(Path/TEXT("input.bin"))));
-        if (!File || !FFileHelper::LoadFileToStringArray(Names,*(Path/TEXT("bones.txt"))) ||
-            Names.Num()!=Bones || !Read(*File,Parent,Bones) || !Read(*File,Faces,3*Triangles) ||
+        if (!File || !FFileHelper::LoadFileToStringArray(Names,*(Path/TEXT("bones.txt")))) return false;
+        const int32 Bones=Names.Num();
+        if (Bones!=104 && Bones!=163) return false;
+        // Both Anny and MakeHuman without facial bones have 104 joints.
+        const bool HasBreasts=Names.Contains(TEXT("breast.L")) && Names.Contains(TEXT("breast.R"));
+        Slots=Bones==163 ? 14 : (HasBreasts ? 13 : 11);
+        if (!Read(*File,Parent,Bones) || !Read(*File,Faces,3*Triangles) ||
             !Read(*File,UV,3*Triangles) || !Read(*File,Indices,Vertices*Slots) ||
             !Read(*File,Weights,Vertices*Slots)) return false;
         if (!Batch)
@@ -75,6 +82,7 @@ struct FInput
 static bool Build(const FInput& Data, int32 ShapeIndex, bool Shared, const FString& Path)
 {
     const auto& Shape=Data.Shapes[ShapeIndex];
+    const int32 Bones=Data.Names.Num(), Slots=Data.Slots;
     const double Start=FPlatformTime::Seconds();
     FReferenceSkeleton Ref;
     FMeshDescription Desc;
@@ -205,6 +213,22 @@ static bool Build(const FInput& Data, int32 ShapeIndex, bool Shared, const FStri
         return true;
     };
     if (!WriteBind(Mesh->GetRefSkeleton().GetRefBonePose(),Mesh->GetRefBasesInvMatrix())) return false;
+    const FString Track=FPaths::GetPath(FPaths::GetPath(Path))/TEXT("motion.bin");
+    if (!Shared && FParse::Param(FCommandLine::Get(),TEXT("TRPRetarget")))
+    {
+        TUniquePtr<FArchive> Snapshot(IFileManager::Get().CreateFileWriter(*(Path+TEXT(".skinned"))));
+        if (!Snapshot) return false;
+        auto Sample=[&](TArray<FMatrix44f>& Pose)
+        {
+            TArray<FVector3f> Points;
+            USkinnedMeshComponent::ComputeSkinnedPositions(Component,Points,Pose,LOD,*Buffer);
+            if (Points.Num()!=Count) return false;
+            Snapshot->Serialize(Points.GetData(),Count*sizeof(FVector3f));
+            return !Snapshot->IsError();
+        };
+        if (!TRPRetarget::Study(Track,Path+TEXT(".motion"),Data.Names,Data.Parent,
+                                 Mesh->GetRefSkeleton(),Sample) || !Snapshot->Close()) return false;
+    }
     if (!Shared && IFileManager::Get().FileExists(*(Path+TEXT(".poses"))))
     {
         // Cross-check the external playback against UE's CPU skinning at every clip peak.

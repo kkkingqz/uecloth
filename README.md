@@ -2,6 +2,8 @@
 
 Исследование посадки одежды стандартных размеров на разных фигурах в Unreal Engine 5.9. В проекте проверяем Chaos Cloth, сжатие и перераспределение мягких тканей, движение персонажа и визуальную настройку одежды.
 
+[Текущая модель Anny B/S/T · MakeHuman 104 и Мира](Docs/Reports/VisualWardrobe/MakeHuman/Body104/Main.md) · [Мира · тестовая голова MetaHuman в редакторе UE](Docs/Reports/VisualWardrobe/MetaHumanHead/README.md)
+
 [Модели для текстурирования](Experiments/VisualWardrobe/TextureTransfer/README.md) · [Скачать тело Anny S/B/T](https://github.com/kkkingqz/uecloth/releases/download/texture-kit-v1/TRP-Body-UV-v1.zip) · [Скачать одежду L](https://github.com/kkkingqz/uecloth/releases/download/texture-kit-v1/TRP-Garments-L-UV-v1.zip)
 
 **Действующий план 3.0 · [Visual Character & Garment System](Tasks/VisualWardrobe/README.md)** · [Старт сессии](Tasks/VisualWardrobe/Handoff.md) · [Состояние этапов](Tasks/VisualWardrobe/stages.csv) · [Контроль V00](Docs/Reports/VisualWardrobe/V00/README.md)

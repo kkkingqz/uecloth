@@ -3,6 +3,7 @@
 ## Действующий план 3.0
 
 - Перед работой прочитай [вводную для сессии](Tasks/VisualWardrobe/Handoff.md), [план V00–V12](Tasks/VisualWardrobe/README.md) и [статусы](Tasks/VisualWardrobe/stages.csv). Обозначения В00 и V00 в запросах относятся к одному этапу. В путях используется латинская V.
+- Для новых работ брать [Anny с ригом MakeHuman 104 и головой Миры](Docs/Reports/VisualWardrobe/MakeHuman/Body104/Main.md), формат 2403. Старый риг 2401 тоже содержит 104 кости, его матрицы несовместимы с текущими.
 - [Контроль V00](Docs/Reports/VisualWardrobe/V00/README.md) сохраняет UE1.4.1. С прототипами работай отдельно. [Резерв V11](Tasks/VisualWardrobe/Reserve.md) исключён из разработки. Результат этапа передавай по [единому формату](Tasks/VisualWardrobe/Closure.md). HTML и автономную сборку без отдельной просьбы не готовь.
 
 ## Архивные ориентиры P1 и SF7

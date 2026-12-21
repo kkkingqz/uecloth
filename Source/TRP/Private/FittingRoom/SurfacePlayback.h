@@ -29,6 +29,12 @@ struct FRecordedClip
 
 struct FSurfacePlayback
 {
+#if WITH_EDITOR
+    TSharedPtr<struct FFabricLab> Fabric;
+    bool ShoulderLab=false, ShoulderPaused=false, ShoulderStep=false;
+    float ShoulderGain=0;
+    int32 ShoulderFrame=0;
+#endif
     TUniquePtr<FArchive> Stream, TrackOut;
     TUniquePtr<FSurfaceChaos> Hybrid;
     FString ExportDir, WardrobeRoot;

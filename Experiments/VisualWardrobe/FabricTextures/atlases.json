@@ -1,0 +1,104 @@
+[
+ {
+  "code": "W09",
+  "name": "Спортивный топ",
+  "fabrics": [
+   "sport"
+  ],
+  "px_per_mm": 5.8456,
+  "dilate_px": 12,
+  "opacity": false,
+  "tile_uv_scale": {
+   "sport": 28.0279
+  },
+  "parts_grain_rotated": [],
+  "cloth": {
+   "sport": 0.4
+  },
+  "color_srgb": {
+   "sport": "#E06C5A"
+  }
+ },
+ {
+  "code": "W21",
+  "name": "Майка-борцовка",
+  "fabrics": [
+   "rib"
+  ],
+  "px_per_mm": 4.0599,
+  "dilate_px": 12,
+  "opacity": false,
+  "tile_uv_scale": {
+   "rib": 20.1777
+  },
+  "parts_grain_rotated": [],
+  "cloth": {
+   "rib": 0.7
+  },
+  "color_srgb": {
+   "rib": "#B4644A"
+  }
+ },
+ {
+  "code": "W30",
+  "name": "Платье-трапеция",
+  "fabrics": [
+   "linen"
+  ],
+  "px_per_mm": 2.2926,
+  "dilate_px": 12,
+  "opacity": false,
+  "tile_uv_scale": {
+   "linen": 35.7326
+  },
+  "parts_grain_rotated": [],
+  "cloth": {
+   "linen": 0.4
+  },
+  "color_srgb": {
+   "linen": "#CDBEA3"
+  }
+ },
+ {
+  "code": "W44",
+  "name": "Мини-юбка из рибаны с высокой посадкой",
+  "fabrics": [
+   "rib"
+  ],
+  "px_per_mm": 4.5981,
+  "dilate_px": 12,
+  "opacity": false,
+  "tile_uv_scale": {
+   "rib": 17.8162
+  },
+  "parts_grain_rotated": [],
+  "cloth": {
+   "rib": 0.7
+  },
+  "color_srgb": {
+   "rib": "#B4644A"
+  }
+ },
+ {
+  "code": "W49",
+  "name": "Джинсовая мини-юбка А-силуэта",
+  "fabrics": [
+   "denim"
+  ],
+  "px_per_mm": 4.6355,
+  "dilate_px": 12,
+  "opacity": false,
+  "tile_uv_scale": {
+   "denim": 17.6723
+  },
+  "parts_grain_rotated": [
+   "waistband"
+  ],
+  "cloth": {
+   "denim": 0.5
+  },
+  "color_srgb": {
+   "denim": "#2C4673"
+  }
+ }
+]

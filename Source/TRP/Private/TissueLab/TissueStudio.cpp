@@ -1,6 +1,7 @@
 #include "TissuePlayback.h"
 #if WITH_EDITOR
 #include "../FitOrbit.h"
+#include "ShoulderControl.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -76,6 +77,15 @@ struct FStudio : FPlayback
         Edit();
         Preset=P;
     }
+    void Follow(float Gain)
+    {
+        if (L.Settings.ShoulderFollow==Gain) return;
+        L.Settings.ShoulderFollow=Gain;
+        // Rebuild the pose and its history even when the player is paused.
+        Failed|=!L.Seek(L.Frame);
+        Dirty=true;
+        Notice.Reset();
+    }
     void Parameter(int I,float Value)
     {
         for (int Z=0;Z<NZone;++Z)
@@ -149,6 +159,10 @@ class STissuePanel final : public TRPNative::SFitOrbit
         for (int I=0;I<P->L.Profiles.Num();++I)
             Profiles->AddSlot().Padding(1)[Button(TEXT("Anny ")+P->L.Profiles[I],TEXT("Сменить тело и начать текущее движение заново"),
                 [this,I]{P->Switch(I);},[this,I]{return P->L.Profile==I;})];
+        Box->AddSlot().AutoHeight().Padding(2,6)
+            [SNew(SBox).Visibility_Lambda([this]{return P->L.Body.Shoulders.Spine==INDEX_NONE ?
+                EVisibility::Collapsed:EVisibility::Visible;})
+            [ShoulderControl([this]{return P->L.Settings.ShoulderFollow;},[this](float Gain){P->Follow(Gain);})]];
         auto Drivers=Row(Box);
         for (int I=0;I<3;++I)
         {
@@ -210,7 +224,7 @@ class STissuePanel final : public TRPNative::SFitOrbit
         R->AddSlot().Padding(1)[Button(TEXT("Сохранить"),TEXT("Заменить выбранный профиль в Saved • привод и параметры всех зон"),[this]{
             P->Notice=P->L.Settings.Save(P->File)?TEXT("Профиль сохранён"):TEXT("Ошибка записи");})];
         R->AddSlot().Padding(1)[Button(TEXT("Загрузить"),TEXT("Прочитать выбранный профиль из Saved без смены тела и движения"),[this]{
-            if (P->L.Settings.Load(P->File)) { P->Edit(); P->Notice=TEXT("Профиль загружен"); }
+            if (P->L.Settings.Load(P->File)) { P->Failed|=!P->L.Seek(P->L.Frame); P->Edit(); P->Notice=TEXT("Профиль загружен"); }
             else P->Notice=TEXT("Нет подходящего профиля");})];
         Box->AddSlot().AutoHeight().Padding(2,6)[Text([this]{return P->Notice;},Subtle)];
         return Box;
@@ -344,6 +358,19 @@ bool Tick(UWorld* World,const FString& Path,float Seconds)
         if (P.Ticks==110)
         {
             P.Switch(1); P.Play(1,true); P.Display.Angle=-25;
+            if (P.L.Body.Shoulders.Spine!=INDEX_NONE)
+            {
+                P.Seek(69);
+                P.Follow(0);
+                const auto Before=P.L.Points;
+                P.Follow(.5f);
+                if (Before==P.L.Points) return false;
+                P.Follow(0);
+                if (Before!=P.L.Points) return false;
+                P.Follow(.5f);
+                P.Playing=true;
+                UE_LOG(LogTemp,Display,TEXT("TRP_SHOULDER_PREVIEW paused=1 restored=1"));
+            }
             P.Zone=6; P.Parameter(amplitude,1.75f);
             if (!P.L.Settings.Save(P.File)) return false;
         }
@@ -351,7 +378,9 @@ bool Tick(UWorld* World,const FString& Path,float Seconds)
         {
             P.Switch(2); P.Play(8,true); P.Zone=4;
             P.L.Settings.Reset();
+            P.L.Settings.ShoulderFollow=0;
             if (!P.L.Settings.Load(P.File) || P.L.Settings.V[6][amplitude]!=1.75f) return false;
+            if (P.L.Body.Shoulders.Spine!=INDEX_NONE && P.L.Settings.ShoulderFollow!=.5f) return false;
             P.L.Settings.Mode=Morph;
             P.Parameter(limit,8);
             P.Loop=true;

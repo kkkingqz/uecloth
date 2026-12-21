@@ -46,6 +46,7 @@ bool FSettings::Save(const FString& Path) const
     auto Root=MakeShared<FJsonObject>();
     Root->SetStringField(TEXT("format"),TEXT("TRP-Tissue-1"));
     Root->SetNumberField(TEXT("mode"),Mode);
+    Root->SetNumberField(TEXT("shoulder_follow"),ShoulderFollow);
     for (int Z=0;Z<NZone;++Z)
     {
         auto Row=MakeShared<FJsonObject>();
@@ -66,6 +67,11 @@ bool FSettings::Load(const FString& Path)
     if (!FFileHelper::LoadFileToString(Text,*Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Root) ||
         !Root.IsValid() || !Root->TryGetStringField(TEXT("format"),Format) || Format!=TEXT("TRP-Tissue-1") ||
         !Root->TryGetNumberField(TEXT("mode"),Method) || !(Method==0 || Method==1 || Method==2)) return false;
+    // Profiles saved before the shoulder control reproduce the unmodified clips.
+    double Gain=0;
+    if (Root->HasField(TEXT("shoulder_follow")) &&
+        (!Root->TryGetNumberField(TEXT("shoulder_follow"),Gain) || !(Gain>=0 && Gain<=1))) return false;
+    Temp.ShoulderFollow=float(Gain);
     Temp.Mode=int32(Method);
     for (int Z=0;Z<NZone;++Z)
     {

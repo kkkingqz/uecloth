@@ -1,0 +1,7 @@
+item,frame_internal,peak_from_neutral_mm,neutral_restored,paused_samples,moving_frames,shared_points
+W21_B_base,36,8.16582,1,120,181,180
+W21_S_top,94,7.91303,1,120,181,180
+W44_T_base,124,9.09164,1,120,96,180
+W44_B_top,78,8.16579,1,120,96,180
+W21_T_inner,110,9.09164,1,120,181,180
+W44_S_skin,110,7.91308,1,120,96,180

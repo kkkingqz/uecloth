@@ -1,0 +1,16 @@
+{
+  "steps": 915,
+  "visible": 735,
+  "cold": {
+    "peak_mm": 4.482868194580078,
+    "rms_mm": 0.4672117531299591,
+    "peak58_mm": 3.2134790420532227,
+    "frame": 80
+  },
+  "pixels_changed": {
+    "loaded": 0,
+    "resumed": 0,
+    "restored": 0,
+    "cold": 6534
+  }
+}

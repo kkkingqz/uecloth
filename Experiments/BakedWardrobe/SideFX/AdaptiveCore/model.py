@@ -39,7 +39,7 @@ def compression(d, params):
         selected = np.array([s.startswith(prefix) and s.endswith(side) for s in d["labels"]])
         return np.clip((selected[d["indices"]] * d["weights"]).sum(1), 0, 1)
 
-    trunk = bone(("spine", "pelvis", "clavicle", "shoulder"))
+    trunk = bone(("spine", "pelvis", "clavicle", "shoulder", "breast."))
     front = ramp(-y - 62, 36)
     put("back", ramp(y + 5, 30) * trunk)
     put("belly", front * trunk * ramp(z - h + 5) * ramp(b - 48 - z))

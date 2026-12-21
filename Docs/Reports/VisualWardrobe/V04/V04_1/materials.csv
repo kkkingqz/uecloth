@@ -1,0 +1,15 @@
+code,panel,fabric,layers,grain_x,grain_y,warp,weft,bias,hard_limit
+W09,front,sport,1,0.0,1.0,1.8,2.1,1.9,unknown
+W09,back,sport,1,0.0,1.0,1.8,2.1,1.9,unknown
+W09,underband,sport,2,0.0,1.0,1.8,2.1,1.9,unknown
+W21,front,rib,1,0.0,1.0,1.2,2.0,1.5,unknown
+W21,back,rib,1,0.0,1.0,1.2,2.0,1.5,unknown
+W30,front,linen,1,0.0,1.0,1.01,1.03,1.1,unknown
+W30,back_R,linen,1,0.0,1.0,1.01,1.03,1.1,unknown
+W30,back_L,linen,1,-0.0,1.0,1.01,1.03,1.1,unknown
+W44,front,rib,1,0.0,1.0,1.2,2.0,1.5,unknown
+W44,back,rib,1,0.0,1.0,1.2,2.0,1.5,unknown
+W44,waistband,rib,2,0.0,1.0,1.2,2.0,1.5,unknown
+W49,front,denim,1,0.0,1.0,1.01,1.03,1.08,unknown
+W49,back,denim,1,0.0,1.0,1.01,1.03,1.08,unknown
+W49,waistband,denim,2,1.0,0.0,1.01,1.03,1.08,unknown
