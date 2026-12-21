@@ -1,0 +1,44 @@
+order,scope,operation,status,detail,relative_source
+1,BST,freeze,ok,dc451f3 PR7 контроль до раскрытия,freeze.md
+2,UE,build,ok,4 jobs,build.log
+3,UE,smoke,ok,editor,smoke.log
+4,BST,Mira,ok,6/6 по 416 точек,mira.log
+5,B,lift,ok,90 шагов на комплект W09_W21 и W09_W44,control/lift.csv
+6,reserve,digests,ok,открыты только профили,verified
+7,New1,generate,ok,включая импорт UE и проверку Миры,New1/generator.log
+8,New1,core,failed,ядро выходит за границу оболочки,New1/initial/bind.log
+9,New1,core,partial,ядро внутри но нет шести сечений торса,New1/initial/summary/sections.csv
+10,New1,fields,failed,конфликт импорта measure,New1/import.log
+11,New1,fields,failed,неизвестный идентификатор в tracks,New1/initial/gravity/solve.log
+12,New1,shape2,failed,не найдены сечения торса по root,New1/initial/placement.log
+13,New2,generate,ok,включая импорт UE и проверку Миры,New2/generator.log
+14,New2,core,ok,исправленные ориентиры таза,New2/shell.log
+15,New1,fields,blocked,занято во время генерации оболочки New2,New1/busy.log
+16,New1,shape2,ok,три стартовые формы,New1/placement.log
+17,New1,fields,ok,гравитация и нулевой контроль по 531 позе,New1/gravity.log
+18,New2,targets,ok,цели В02 по матрицам,New2/prepare.log
+19,New2,shape2,ok,три стартовые формы,New2/placement.log
+20,New1,sections,ok,30 сечений и массивы controls без изменений,body/New1/summary/sections.csv
+21,B,legacy,ok,контроль прежнего пути без новых профилей,legacy/build.log
+22,New1,gait,failed,в очищенном Editor отсутствовал body.bin,New1/initial/gait.log
+23,New1,gait,ok,регистрация через editor_input,New1/gait.log
+24,New2,gait,ok,раннее чтение отклонено при записи затем проверены все 1054 позы,New2/gait.log
+25,New2,fields,ok,гравитация и нулевой контроль по 531 позе,New2/gravity.log
+26,New1,fit,failed,W09_W21 24 внешних и 2 самопересечения,New1/initial/fit-1/build.log
+27,New1,fit,failed,W09_W21 исправлен W09_W44 7 самопересечений,New1/initial/fit-2/build.log
+28,New1,fit,failed,геометрия прошла временный файл попал в источники,New1/initial/fit-3/build.log
+29,New1,diagnosis,ok,изолированная проверка проекции W44 без публикации,New1/diagnose.log
+30,New1,fit,ok,пять состояний и повторное чтение,New1/build.log
+31,New1,resources,failed,не создан поток до live,New1/initial/resources.log
+32,New1,UE,ok,11 входов с геометрией,New1/live/main/run.log
+33,New1,resources,ok,сверка после создания потока,New1/resources.log
+34,B,legacy,ok,повтор для итогового кода посадки,legacy-final/build.log
+35,New1,audit,ok,четыре стадии и повторные входы,New1/check.log
+36,New2,fit,ok,пять состояний и повторное чтение,New2/build.log
+37,New2,UE,ok,11 входов с геометрией,New2/live/main/run.log
+38,New2,audit,ok,четыре стадии и повторные входы,New2/check.log
+39,New1+New2,resources,ok,общие данные выкроек и материалов совпадают,resources.csv
+40,New1+New2,control,ok,120 контрольных точек полное уточнение,full.csv
+41,New1,timing,ok,два прохода без записи пересечение с другим UE,timing.csv
+42,New2,timing,ok,два прохода без записи другой UE активен,timing.csv
+43,New1+New2,manifest,ok,104 файла проверены,inputs.sha256

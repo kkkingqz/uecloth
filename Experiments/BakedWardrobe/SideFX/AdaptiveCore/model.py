@@ -74,9 +74,11 @@ def compression(d, params):
 
 def primitives(d, params):
     j = dict(zip(d["labels"], d["bone_heads_cm"] * 10))
-    h = j["neck01"][2] - j["root"][2]
+    # MakeHuman's root is a posterior handle. Both pelvis branches meet
+    # at the anatomical pivot used for the SF7 calibration.
+    root = (j["pelvis.L"] + j["pelvis.R"]) * 0.5
+    h = j["neck01"][2] - root[2]
     b = d["bust_z"] * 10
-    root = j["root"]
     scale = h / 495
     parts = []
 

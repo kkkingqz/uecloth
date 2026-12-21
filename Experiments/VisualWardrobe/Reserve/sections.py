@@ -6,7 +6,7 @@ from scipy.spatial import ConvexHull
 def planes(rig):
     j=dict(zip(rig['labels'],rig['bone_heads_cm']*10))
     for key in ['bust','waist','hips']:
-        yield key,np.array([0.,j['root'][1],rig[key+'_z']*10]),np.array([0.,0.,1.])
+        yield key,np.array([0.,j['pelvis.L'][1],rig[key+'_z']*10]),np.array([0.,0.,1.])
     for side in ['.L','.R']:
         for name,first,last,u in [
             ('upperarm','upperarm01','lowerarm01',.46), ('forearm','lowerarm01','wrist',.48),

@@ -1,0 +1,3 @@
+body,xyz_sha256,height_mm,bust_mm,waist_mm,hips_mm,checked_names,nearest_by_max,min_max_mm,frames,self_pairs,skin_pairs,minimum_pairs,minimum_skin_pairs,minimum_self_pairs
+New1,8aa3c638ed2db8936f9ade4c4dd08e02e5240e75a61fa6c6e33e410ce07ff255,1658.712,845.336,720.618,967.189,10,Mid,11.366,1931,0,0,0,0,0
+New2,fc60f85de6a4def5cab2fe720aee628a20109c577a69d9e81499b6e9d79d3cc2,1768.667,935.095,797.611,1050.25,11,Sport,20.896,1931,0,0,0,0,0

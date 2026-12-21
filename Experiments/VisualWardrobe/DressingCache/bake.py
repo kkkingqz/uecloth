@@ -39,7 +39,7 @@ def masks(m,code):
     assert np.isfinite(path).all()
     return pin,smooth(path/(18. if shirt else 40.)).astype('f')
 
-def export(writer,m,code,rig):
+def export(writer,m,code,rig,prepared=None):
     # Pattern metric and material never come from the dressed coordinates.
     info=m.info
     fabric,=info['materials'].values()
@@ -52,6 +52,16 @@ def export(writer,m,code,rig):
     if code=='W09' and m.b!='B':
         # Entirely kinematic. S and T never supplied an unused W09 collider.
         ids,faces=np.empty(0,'i'),np.empty(0,'i')
+    elif prepared is not None:
+        # UE1.3 search radius, evaluated only in the neutral placement.
+        from scipy.spatial import cKDTree
+        with np.load(prepared/m.b/'topology.npz') as top:
+            tri=top['faces']
+        dist=cKDTree(m.guide).query(rig['vertices_cm'][:13718]*10)[0]
+        tri=tri[(dist[tri]<=115).any(axis=1)]
+        ids,faces=np.unique(tri.ravel(),return_inverse=True)
+        if len(ids)==0:
+            raise ValueError('empty neutral collider '+code)
     else:
         ids,faces=collider(code,m.b,rig)
     fit=dict(pin=pin,blend=blend,collider=ids,collider_faces=faces,
@@ -60,6 +70,11 @@ def export(writer,m,code,rig):
              held=m.held,dist=m.dist,fade=m.fade,rel=m.rel,ax=m.ax,t0=m.t0)
     store_maps(m,fit)
     writer.add('fit_'+code,fit)
+    return ids
+
+class InterfaceError(ValueError):
+    pass
+
 
 def separate(uid,m,geo,env,y):
     # Fitting the second garment can change the skin under the first. Audit
@@ -77,11 +92,11 @@ def separate(uid,m,geo,env,y):
     ratio=(strain(m.g,v)/m.envelope).max()
     print('interface',uid,m.key,pairs,ratio,flush=True)
     if pairs[:2].any() or not ratio<=1.:
-        raise ValueError('unresolved contact or stretch '+uid+'/'+m.key)
+        raise InterfaceError('unresolved contact or stretch '+uid+'/'+m.key)
     return v
 
 
-def outfit(models,uid,rig):
+def outfit(models,uid,rig,prepared_ids=None):
     codes=uid.split('_')
     outer=models[codes[-1]]
     base=outer.rest
@@ -99,45 +114,59 @@ def outfit(models,uid,rig):
         env=np.vstack([x,parts['W09']])
         geo=Geometry(previous/'geometry.so',np.vstack([outer.f,top.geo.t+len(x)]),outer.g)
         y=outer.p['return_xyz_mm']+outer.bind@(x-outer.p['skin_mm'])
+        start=y
         y=geo.correct(env,y,outer.warp)
         if codes[-1]=='W44':
             cover=Cover(rig,parts['W09'])(x,parts['W09'])
             y=outer.geo.correct(cover,y,outer.warp)
-        parts[codes[-1]]=separate(uid,outer,geo,env,y)
+        try:
+            parts[codes[-1]]=separate(uid,outer,geo,env,y)
+        except InterfaceError:
+            if prepared_ids is None:
+                raise
+            # The nearest triangle of two overlapping interfaces can point into
+            # the gap. Restart on the closed cover and recheck BOTH real layers.
+            print('retry closed cover',uid,outer.b,flush=True)
+            cover=Cover(rig,parts['W09'])(x,parts['W09'])
+            candidate=outer.geo.correct(cover,start,outer.warp)
+            candidate=project(outer.geo,cover,candidate,outer.envelope,[])
+            parts[codes[-1]]=separate(uid,outer,geo,env,candidate)
     ids=np.flatnonzero(np.any(x!=base,axis=1))
     data=dict(ids=ids,delta_mm=x[ids]-base[ids])
     if uid=='W09_W44':
-        data['collider_mm']=cover[collider('W44',outer.b,rig)[0]]
+        ids=collider('W44',outer.b,rig)[0] if prepared_ids is None else prepared_ids['W44']
+        data['collider_mm']=cover[ids]
     for k in codes:
         data[k+'_offset_mm']=parts[k]-models[k].bind@x
     return x,parts,data
 
-def bake(folder,target,recipe,body='B'):
+def bake(folder,target,recipe,body='B',prepared=None):
     # The legacy S rig also carries trajectories of 1,027 frames. Never read
     # these arrays, even when loading the raw rig for static fitting.
     fields=('faces indices weights labels parents uv uv_faces vertices_cm bone_heads_cm '
             'rest_bone_poses_m arm_center_cm arm_basis arm_radius_cm arm_perimeter_cm '
             'waist_z bust_z hips_z body_id zones region_weights mobility target_mm '
             'clearance_mm mass_scale fps').split()
-    with np.load(rigs/body/'rig.npz') as src:
+    with np.load((rigs if prepared is None else prepared)/body/'rig.npz') as src:
         rig={k:src[k] for k in fields if k in src.files}
-    guard=dict(np.load(rigs/body/'Reserve.npz'))
-    gravity=dict(np.load(basis/body/'basis.npz'))
+    guard=dict(np.load((rigs if prepared is None else prepared)/body/'Reserve.npz'))
+    gravity=dict(np.load((basis if prepared is None else prepared)/body/'basis.npz'))
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         path=Path(tmp)/'cache'
         path.mkdir()
         writer=Writer(path)
         models={}
+        selected={}
         for code in CODES:
             t=time.monotonic()
             m=models[code]=Static(folder,code,rig,guard,body)
-            export(writer,m,code,rig)
+            selected[code]=export(writer,m,code,rig,prepared)
             print('bind',code,len(m.guide),round(time.monotonic()-t,3),flush=True)
         writer.add('body',dict(**rig,**{'guard_'+k:v for k,v in guard.items()},
                      **{'gravity_'+k:v for k,v in gravity.items()},stand_mm=m.rest))
         for uid in SETS:
             t=time.monotonic()
-            x,parts,data=outfit(models,uid,rig)
+            x,parts,data=outfit(models,uid,rig,selected if prepared is not None else None)
             writer.add('set_'+uid,data)
             for k,y in parts.items():
                 m=models[k]

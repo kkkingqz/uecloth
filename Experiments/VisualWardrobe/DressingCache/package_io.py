@@ -1,4 +1,5 @@
 """V09.6.1 research package. No motion identifiers, solver histories or source paths."""
+import re
 import hashlib
 import json
 from pathlib import Path
@@ -8,6 +9,9 @@ VERSION='TRP-dressing-1'
 CODES=('W09','W21','W44')
 SETS=('W09','W21','W44','W09_W21','W09_W44')
 MAPS=('bind','back','near','follow','skin','cloth')
+
+def valid_body(name):
+    return isinstance(name,str) and re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*',name) is not None
 
 def sha(file):
     with file.open('rb') as fp:
@@ -53,7 +57,7 @@ class Package:
         self.path=Path(path)
         self.index=json.loads((self.path/'index.json').read_text())
         self.body=self.index['body']
-        if self.body not in ('B','S','T') or (self.index['version'],self.index['size'],self.index['units'])!=(VERSION,'L','mm'):
+        if not valid_body(self.body) or (self.index['version'],self.index['size'],self.index['units'])!=(VERSION,'L','mm'):
             raise ValueError('unknown package')
         self.files=self.index['files']
         self.loaded={}

@@ -4,7 +4,7 @@ import json
 import time
 import tempfile
 from pathlib import Path
-from package_io import sha,Package,SETS,digest
+from package_io import sha,Package,SETS,digest,valid_body
 
 root=Path.cwd()
 sources=set()
@@ -27,14 +27,14 @@ def track(event,args):
     if p.suffix!='.pyc':
         sources.add(str(name))
 
-def repair_open(stage,code,body,rows):
+def repair_open(stage,code,body,rows,prepared=None):
     # V04.4 local return after a crossed face, with no reference garment trajectory.
     import numpy as np
     from inputs import load,strain
     from static_fit import constrain,describe
     from FitCapacity.support import repair
     from inputs import contour_lengths,sew_paths
-    g,info,_,_,s,geo,cap,y=load(code,body,placement_only=True)
+    g,info,_,_,s,geo,cap,y=load(code,body,placement_only=True,prepared=prepared)
     work=g['work_ratio']
     ref=contour_lengths(sew_paths(g,info),y[g['labels']])
     for mode in ('none','press'):
@@ -62,8 +62,8 @@ def repair_open(stage,code,body,rows):
         np.savez_compressed(path,**data)
 
 
-def run(work,body='B'):
-    if body not in ('B','S','T'):
+def run(work,body='B',prepared=None):
+    if not valid_body(body):
         raise ValueError(body)
     work.mkdir(exist_ok=True)
     dst=work/'package'
@@ -96,13 +96,16 @@ def run(work,body='B'):
             sources.add(str(p.relative_to(root)))
     # A failed attempt keeps its diagnostics and never publishes a partial index.
     stage=Path(tempfile.mkdtemp(dir=work,prefix='placement-'))
+    if prepared is not None:
+        rigs=reserve=basis=prepared
     model=body_inputs(body,profiles.parent/'inspect.so',rigs,reserve,basis)
     for code in CODES:
-        rows=static_fit.fit(stage,code,body,model,False,archive_contours=False)
+        rows=static_fit.fit(stage,code,body,model,False,archive_contours=False,prepared=prepared)
+        static_fit.save(stage/(code+".csv"),rows)
         if len(rows)!=4 or not all(r['ok'] for r in rows):
-            repair_open(stage,code,body,rows)
+            repair_open(stage,code,body,rows,prepared)
     seated=time.monotonic()
-    bake(stage,stage/'bundle','pending',body)
+    bake(stage,stage/'bundle','pending',body,prepared=prepared)
     manifest={p:sha(Path(p)) for p in sorted(sources)}
     index=stage/'bundle/index.json'
     data=json.loads(index.read_text())

@@ -7,12 +7,12 @@ from restore import reconstruct
 from costs import read,save
 
 
-def inspect(root,archive):
+def inspect(root,archive,bodies='BST'):
     defaults=Package(archive)
     seen=set()
     rows=[]
     sizes=[]
-    for body in 'BST':
+    for body in bodies:
         folder=root/body
         # The first B control preceded the additional S/T repair loop.
         recipe=root/'regen'/body if (root/'regen'/body).exists() else folder
@@ -46,7 +46,7 @@ def inspect(root,archive):
             keys=p.index['keys']
             assert keys[uid] not in seen
             seen.add(keys[uid])
-            for other in set('BST')-{body}:
+            for other in set(bodies)-{body}:
                 assert key(p.files,uid,other)!=keys[uid]
             skin,parts=reconstruct(p,uid)
             # Remove the static load using only the saved support indices.
@@ -71,10 +71,10 @@ def inspect(root,archive):
                      set_bytes=(p.path/f'set_{uid}.npz').stat().st_size,
                      fit_bytes=(p.path/f'fit_{code}.npz').stat().st_size,
                      item_bytes=(p.path/f'item_{code}.npz').stat().st_size))
-    assert len(seen)==15
+    assert len(seen)==len(SETS)*len(bodies)
     save(root/'resources.csv',rows)
     save(root/'preparation.csv',sizes)
 
 
 if __name__=='__main__':
-    inspect(*map(Path,sys.argv[1:]))
+    inspect(Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3:] or 'BST')

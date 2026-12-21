@@ -5,9 +5,9 @@ import numpy as np
 from costs import read,save,values
 
 
-def run(root):
+def run(root,bodies='BST'):
     rows=[]
-    for body in 'BST':
+    for body in bodies:
         d=root/body
         folder=d/'timing'
         log=(folder/'main/run.log').read_text(errors='ignore')
@@ -55,4 +55,4 @@ def run(root):
 
 
 if __name__=='__main__':
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]),sys.argv[2:] or 'BST')

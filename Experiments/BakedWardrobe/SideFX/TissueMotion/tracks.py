@@ -1,6 +1,7 @@
 """Anny. Cache skinned targets and Reserve once. Z up in metres."""
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from motions import Z, rotation, skinner
 rig = dict(np.load(Path(os.environ["SF70"]) / "rig.npz"))
 # The untagged historical rigs were all built from S.
 body_id = str(rig.get("body_id", "S"))
-if body_id not in ("S", "B", "T"):
+if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", body_id):
     raise ValueError(body_id)
 src = Path(os.environ["P0"]) / body_id
 reserve = dict(np.load(Path(os.environ["AC"]) / body_id / "Reserve.npz"))

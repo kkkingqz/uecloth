@@ -30,7 +30,7 @@ def body_row(name,r):
     row={'body':name,'height':np.ptp(v[:,2])}
     points={}
     for tag,z in p.items():
-        poly,stats=chain(v,f,np.array([0.,j['root'][1],z]),np.array([0.,0.,1.]))
+        poly,stats=chain(v,f,np.array([0.,j['pelvis.L'][1],z]),np.array([0.,0.,1.]))
         loop=poly['xyz']
         points[tag]=loop
         row[tag]=stats['hull_mm']

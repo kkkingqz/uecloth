@@ -59,8 +59,8 @@ def pressure(b,code,g,r,x,s,geo,y,model):
     return patch,overlap,zone,offset
 
 
-def fit(dest,code,b,model,extra,*,archive_contours=True):
-    g,info,r,x,s,geo,cap,y=load(code,b,placement_only=not archive_contours)
+def fit(dest,code,b,model,extra,*,archive_contours=True,prepared=None):
+    g,info,r,x,s,geo,cap,y=load(code,b,placement_only=not archive_contours,prepared=prepared)
     base,f,ins,room,travel=model
     patch,overlap,zone,offset=pressure(b,code,g,r,x,s,geo,y,model)
     # The diagnostic reference does not participate in placement.

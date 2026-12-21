@@ -6,12 +6,21 @@ import shutil
 import json
 from pathlib import Path
 import numpy as np
-from package_io import Package,SETS,key
+from package_io import Package,SETS,key,valid_body
 from restore import reconstruct
 
 folder=Path(sys.argv[1])
 
 class Checks(unittest.TestCase):
+    def test_profile_keys(self):
+        for name in ('../x', 'A/B', 'A B', 'A.', '', '2', None):
+            self.assertFalse(valid_body(name))
+        for name in ('New2', 'A_B', 'B'):
+            self.assertTrue(valid_body(name))
+        files=Package(folder).files
+        for uid in SETS:
+            self.assertNotEqual(key(files,uid,'New1'),key(files,uid,'New2'))
+
     def test_dependency_scope(self):
         files=Package(folder).files
         for label,targets in [('body',SETS),('fit_W09',('W09','W09_W21','W09_W44')),
