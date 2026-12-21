@@ -1,5 +1,4 @@
 #include "TissueModel.h"
-#if WITH_EDITOR
 #include "Animation/AnimInstanceProxy.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/Skeleton.h"
@@ -354,4 +353,3 @@ bool FModel::Apply()
     return true;
 }
 }
-#endif

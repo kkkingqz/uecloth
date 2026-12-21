@@ -1,5 +1,4 @@
 #include "TissueModel.h"
-#if WITH_EDITOR
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
 #include "Misc/FileHelper.h"
@@ -89,4 +88,3 @@ bool FSettings::Load(const FString& Path)
     return true;
 }
 }
-#endif

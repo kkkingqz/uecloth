@@ -1,6 +1,6 @@
 #pragma once
 #if WITH_EDITOR
-#include "SurfacePlayback.h"
+#include "MiraSurface.h"
 #include "AnnyIdle.h"
 #include "UObject/StrongObjectPtr.h"
 
@@ -22,23 +22,7 @@ struct FMira
     bool CheckIdle(struct FFabricLab& Lab);
     bool Enabled = false;
 private:
-    struct FBody
-    {
-        FRecordedPart Mesh;
-        int32 Count = 0, Ring = 0;
-        int32 Anchors[3];
-        FVector3f Rest[3], Shift;
-        float Scale = 1;
-        TArray<FIntPoint> Source, Cut;
-        TArray<int32> Nearest;
-        TArray<float> Blend, Follow, Fraction;
-        TArray<FVector3f> Neutral;
-        // Только для кадров каталога, записанных до смены B/S/T.
-        TArray<int32> ShapePoints;
-        TArray<FIntPoint> ShapeEdges;
-        TArray<FVector3f> ShapeOffsets;
-        bool Load(const FString& Path, int32 FaceCount);
-    };
+    using FBody=FMiraSurface;
     TMap<FString, FBody> Bodies;
     TStrongObjectPtr<USkeletalMeshComponent> Face;
     TStrongObjectPtr<UMaterialInterface> Material;

@@ -1,0 +1,7 @@
+profiles,garments,size,route,reference_count,rate_hz,source
+B S T,W09 W21 W44 W09_W21 W09_W44,L,whole,15,60,MakeHuman104_Pre_V11_Rig_Comparison
+New1 New2,W09 W21 W44 W09_W21 W09_W44,L,whole,10,60,V11_1
+B S T,W13,L,whole,3,60,V11_2
+New1 New2,W13,L,whole,2,60,V11_3_5/known
+B S T,W09 W21 W44 W09_W21 W09_W44,L,trial,15,60,V11_3_5/motion
+New1 New2,W13,L,trial,2,60,V11_3_5/combined

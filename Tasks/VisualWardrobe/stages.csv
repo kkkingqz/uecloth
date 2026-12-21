@@ -11,4 +11,4 @@ V08,Облегающая одежда в движении,V02 V03 V04 V06,record
 V09,Связь с Chaos и комплекты,V05 V07 V08,recorded,Docs/Reports/VisualWardrobe/V09/README.md
 V10,ML Deformer по нерешённым дефектам,V09,skipped,Docs/Reports/VisualWardrobe/V10/README.md
 V11,Проверка на новых ресурсах,V09 V10,recorded,Docs/Reports/VisualWardrobe/V11/README.md
-V12,Итоговая демосцена,V11,planned,
+V12,Итоговая демосцена,V11,active,Docs/Reports/VisualWardrobe/V12/README.md

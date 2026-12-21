@@ -80,9 +80,9 @@ bool FRecordedPart::Submit(UProceduralMeshComponent& Mesh,int32 Id,bool Check)
     }
     if (Id==INDEX_NONE) return true; // V09.4 splits the welded normals into material sections below.
     if (!Mesh.GetProcMeshSection(Id))
-        Mesh.CreateMeshSection(Id,V,Indices,N,UV,Marks,Kind,{},{},Tangent,false);
+        Mesh.CreateMeshSection(Id,V,Indices,N,UV,Marks,Kind,{},Colors,Tangent,false);
     else
-        Mesh.UpdateMeshSection(Id,V,N,UV,Marks,Kind,{},{},Tangent);
+        Mesh.UpdateMeshSection(Id,V,N,UV,Marks,Kind,{},Colors,Tangent);
     if (!Check) return true;
     const auto* Section=Mesh.GetProcMeshSection(Id);
     if (!Section || Section->ProcVertexBuffer.Num()!=V.Num() || Section->ProcIndexBuffer.Num()!=Indices.Num()) return false;

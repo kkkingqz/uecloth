@@ -1,5 +1,4 @@
 #pragma once
-#if WITH_EDITOR
 #include "CoreMinimal.h"
 
 namespace TRPTissue
@@ -91,4 +90,3 @@ bool Check(FModel& Model,const FString& Dir);
 bool Tick(UWorld* World,const FString& Path,float Seconds);
 void End();
 }
-#endif

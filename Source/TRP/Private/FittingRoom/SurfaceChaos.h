@@ -10,7 +10,9 @@ struct FSurfaceChaos
 {
     // Defaults for UE1.1 tracks without a fabric descriptor.
     float Density=.4f, Bend=.95f, Warp=800.f, Weft=500.f, Bias=160.f;
-    TArray<uint8> Pinned;
+    float Damping=.08f, Thickness=.22f, Friction=.35f;
+    bool Step(const struct FRecordedPart& Pattern,const TArray<FVector3f>& Skin,TArray<FVector3f>& Guide,float Blend);
+    TArray<uint8> Pinned, FabricData;
     TArray<float> Weight;
     TArray<int32> SkinIds;
     TArray<uint32> Faces;

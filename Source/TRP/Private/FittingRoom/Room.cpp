@@ -1,4 +1,5 @@
 #include "Room.h"
+#include "WardrobeStudio.h"
 #include "SurfacePlayback.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -318,6 +319,7 @@ void FRoom::Profile(const FString& Slot,bool Save)
 bool SetupTiming(FRoom& State);
 void UpdateTiming(FRoom& State);
 static TUniquePtr<FRoom> Room;
+static TUniquePtr<Studio::FStudio> Studio12;
 static TUniquePtr<FSurfacePlayback> Playback;
 static TSharedPtr<SWidget> Widget;
 static TWeakObjectPtr<UGameViewportClient> Viewport;
@@ -372,7 +374,16 @@ bool Start(UWorld* World,const FString& Path)
     Room->ProfileDir=FPaths::ProjectSavedDir()/TEXT("FittingRoom");
     FParse::Value(FCommandLine::Get(),TEXT("TRPProfiles="),Room->ProfileDir);
     if (!Viewport.IsValid() || !SetupTiming(*Room) || !Room->Display.SetupStudio(World,true)) return false;
-    if (IFileManager::Get().FileExists(*(Path/TEXT("sf7.bin"))) ||
+    if (IFileManager::Get().FileExists(*(Path/TEXT("V12.txt"))))
+    {
+        Viewport->EngineShowFlags.SetStaticMeshes(false);
+        Viewport->EngineShowFlags.SetFog(false);
+        Viewport->EngineShowFlags.SetTonemapper(false);
+        Studio12=MakeUnique<Studio::FStudio>(Room->Display);
+        if (!Studio12->Init(World,Path)) return false;
+        Widget=Studio::Panel(*Studio12);
+    }
+    else if (IFileManager::Get().FileExists(*(Path/TEXT("sf7.bin"))) ||
         IFileManager::Get().FileExists(*(Path/TEXT("wardrobe.txt"))) ||
         IFileManager::Get().FileExists(*(Path/TEXT("bodies.txt"))))
     {
@@ -402,6 +413,15 @@ bool Start(UWorld* World,const FString& Path)
 bool CheckPanel(TSharedRef<SWidget> Widget);
 void Tick(UWorld* World,float Seconds)
 {
+    if (Studio12)
+    {
+        if (!Studio12->Tick(World,Seconds))
+        {
+            UE_LOG(LogTemp,Error,TEXT("TRP_V12_DRAW_FAILED %s"),*Studio12->Status());
+            FPlatformMisc::RequestExitWithStatus(false,1);
+        }
+        return;
+    }
     if (Playback)
     {
         if (!Playback->Tick(World,Seconds))
@@ -500,6 +520,7 @@ void End()
 {
     if (Viewport.IsValid() && Widget) Viewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
     Widget.Reset();
+    Studio12.Reset();
     Playback.Reset();
     Room.Reset();
 }

@@ -1,4 +1,4 @@
-// Editor study only. Mesh owns all arrays until after removal from the solver.
+// Shared by the V09 editor and V12 runtime. Mesh owns all arrays until after removal from the solver.
 struct FFabricMesh : TRPGarment::TMesh<FLayout>
 {
     TArray<FName> Names;
@@ -24,7 +24,10 @@ struct FFabricMesh : TRPGarment::TMesh<FLayout>
     bool ApplyFabric(const FString& Path,Chaos::Softs::FCollectionPropertyMutableFacade& Props,float Scale)
     {
         TUniquePtr<FArchive> In(IFileManager::Get().CreateFileReader(*Path));
-        if (!In) return false;
+        return In && ReadFabric(In.Get(),Props,Scale);
+    }
+    bool ReadFabric(FArchive* In,Chaos::Softs::FCollectionPropertyMutableFacade& Props,float Scale)
+    {
         int32 Count=0;
         *In<<Count;
         if (Count<1 || Count>L.Positions.Num() || In->TotalSize()!=4+32*(Count+1)) return false;

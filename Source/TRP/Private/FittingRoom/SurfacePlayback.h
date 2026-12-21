@@ -14,6 +14,7 @@ struct FRecordedPart
     TArray<FVector3f> Raw;
     TArray<FVector> V, N, WeldedN;
     TArray<FProcMeshTangent> Tangent;
+    TArray<FColor> Colors;
     bool Load(FArchive& In, int32 Id);
     bool Submit(UProceduralMeshComponent& Mesh, int32 Id, bool Check);
 };

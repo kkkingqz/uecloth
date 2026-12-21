@@ -1,4 +1,5 @@
 #include "SurfaceChaos.h"
+#include "Serialization/MemoryReader.h"
 #include "SurfacePlayback.h"
 #include "Misc/FileHelper.h"
 #include "Garment/PatternCloth.h"
@@ -59,7 +60,8 @@ struct FSurfaceSolve
         TArray<FVector2f> PatternPositions;
         TArray<FClothVertBoneData> BoneData;
     };
-    TRPGarment::TMesh<FLayout> Mesh;
+#include "FabricWeights.inl"
+    FFabricMesh Mesh;
     Chaos::FClothingSimulationConfig Config;
     TUniquePtr<Chaos::FClothingSimulationCloth> Cloth;
     TUniquePtr<Chaos::FClothingSimulationSolver> Solver;
@@ -124,9 +126,17 @@ struct FSurfaceSolve
         for (int32 I:Map.SkinIds) Input.Body.Add(Cm(Pose[I]));
         TRPGarment::AttachBody(Mesh,Input);
         // The pattern supplies the density. Chaos stiffness is a per-fabric approximation.
-        TRPGarment::FMaterial Fabric{Map.Density,Map.Bend,.08f,.22f,.35f,Map.Warp,Map.Weft,Map.Bias,.1f};
+        TRPGarment::FMaterial Fabric{Map.Density,Map.Bend,Map.Damping,Map.Thickness,Map.Friction,Map.Warp,Map.Weft,Map.Bias,.1f};
         if (FParse::Param(FCommandLine::Get(),TEXT("TRPSkirtSoft"))) Fabric.Bend=.35f;
         TRPGarment::Setup(Config,Mesh,Eight?TEXT("eight"):TEXT("substeps"),1.f,Area/Spatial,Fabric);
+        if (!Map.FabricData.IsEmpty())
+        {
+            auto Collection=MakeShared<FManagedArrayCollection>(*Config.GetPropertyCollection());
+            Chaos::Softs::FCollectionPropertyMutableFacade Props(Collection);
+            FMemoryReader Reader(Map.FabricData);
+            if (!Mesh.ReadFabric(&Reader,Props,Area/Spatial)) return false;
+            Config.Initialize({Collection},true);
+        }
         Cloth=MakeUnique<Chaos::FClothingSimulationCloth>(&Config,&Mesh,TArray<Chaos::FClothingSimulationCollider*>(),0);
         Solver=MakeUnique<Chaos::FClothingSimulationSolver>(&Config,false);
         Solver->SetGravity(Chaos::TVec3<float>(0,0,-981));
@@ -182,6 +192,23 @@ struct FSurfaceSolve
         return AnchorError<.001f && ColliderError<.001f;
     }
 };
+
+// V12 uses the same solver with current anchors instead of a file-backed trajectory.
+bool FSurfaceChaos::Step(const FRecordedPart& Pattern,const TArray<FVector3f>& Skin,TArray<FVector3f>& Guide,float Blend)
+{
+    if (Pinned.Num()!=Guide.Num() || Pinned.IsEmpty()) return false;
+    const bool First=!Active;
+    if (First) Active=MakeShared<FSurfaceSolve>();
+    Active->Pose.Reset();
+    Active->Pose.Append(Skin);
+    Active->Pose.Append(Guide);
+    if (First && !Active->Init(*this,Pattern,FString())) return false;
+    Cache.SetNumUninitialized(Guide.Num());
+    if (!Active->Advance(*this,Skin.Num(),Cache.GetData())) return false;
+    for (int32 I=0;I<Guide.Num();++I)
+        if (!Pinned[I]) Guide[I]=FMath::Lerp(Guide[I],Cache[I],Blend*Weight[I]);
+    return true;
+}
 
 bool FSurfaceChaos::Prepare(FSurfacePlayback& P,int32 Target)
 {

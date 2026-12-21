@@ -2,6 +2,10 @@
 
 [План 3.0](README.md) · [Статусы и зависимости](stages.csv) · [Границы компонентов](Architecture.md) · [Отчёт V00](../../Docs/Reports/VisualWardrobe/V00/README.md) · [Передача результата](Closure.md)
 
+## Первая демосцена В12
+
+[Границы сборки](../../Docs/Reports/VisualWardrobe/V12/README.md) · [повторение](../../Experiments/VisualWardrobe/Studio/README.md) · [управление](../../Experiments/VisualWardrobe/Studio/controls.md). При разборе замечаний сначала установить режим по подписи внизу. Запись В11 содержит результат коррекции внешнего процесса, живой режим использует подготовленную посадку, TissueLab и Chaos. Для воспроизведения сохранять фигуру, состав, движение, кадр и слот настроек. Владелец запросил сборку без новых проверок.
+
 ## Основное тело с PR №6
 
 [Подготовка и проверка](../../Docs/Reports/VisualWardrobe/MakeHuman/Body104/Main.md). Рабочая копия — `~/Projects/TRP`. Использовать `Artifacts/makehuman104` для тела, `Artifacts/wardrobe104` для привязок и входов В09.6 на новом риге. Режим Anny `makehuman-noexpression`, формат 2403, 104 кости, 12 весов в UE. Не брать матрицы 2401 даже при совпадении размеров массивов. За лицо отвечает Мира, Idle изначально выключен. Историческая команда OutfitTransfer/run.sh воспроизводит опыт на 2401. Для новых тестов начать с MakeHuman/prepare_wardrobe.sh.
