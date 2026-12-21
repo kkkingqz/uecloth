@@ -130,11 +130,11 @@ def main(folder):
             dict(
                 region=name,
                 dominant_points=len(d),
-                peak=round(float(m["mobility"][mask].max()), 3),
+                peak=round(float(m["mobility"][mask].max()), 3) if len(d) else "",
                 target_mm=config()[name]["depth_mm"],
                 **{
                     k: round(v, 2)
-                    for k, v in zip(("p05_mm", "median_mm", "p95_mm"), np.percentile(d, [5, 50, 95]))
+                    for k, v in zip(("p05_mm", "median_mm", "p95_mm"), np.percentile(d, [5, 50, 95]) if len(d) else [])
                 },
             )
         )

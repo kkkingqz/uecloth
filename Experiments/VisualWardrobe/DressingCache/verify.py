@@ -35,7 +35,7 @@ def validate_drive(cache,placement):
             assert diff.nnz==0
         for k in baseline.g:
             np.testing.assert_array_equal(m.g[k],baseline.g[k])
-        pose=SimpleNamespace(matrix_cm=np.tile(np.eye(3,4),(104,1,1)),step=0,reset=True)
+        pose=SimpleNamespace(matrix_cm=np.tile(np.eye(3,4),(len(body['labels']),1,1)),step=0,reset=True)
         base=body['vertices_cm'].astype(float)*10
         def run(model,load):
             x=model.rest

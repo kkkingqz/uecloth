@@ -27,10 +27,10 @@ struct FDressedMotionStudy
         Model.Settings=Saved;
         if (!Ok) return false;
         double Ms=(FPlatformTime::Seconds()-Start)*1000;
-        int32 Header[]={0x39624d54,Index,Step,NV,NActive,NBone};
+        int32 Header[]={0x39624d54,Index,Step,NV,NActive,Model.Body.NBone};
         static_assert(sizeof(FMatrix34)==48);
         return Bridge.Transfer(Header,sizeof(Header),true) && Bridge.Transfer(&Ms,sizeof(Ms),true) &&
-            Bridge.Transfer(Model.Body.Clips[Model.Clip].Data.GetData()+Step*NBone,NBone*sizeof(FMatrix34),true) &&
+            Bridge.Transfer(Model.Body.Clips[Model.Clip].Data.GetData()+Step*Model.Body.NBone,Model.Body.NBone*sizeof(FMatrix34),true) &&
             Bridge.Transfer(Model.Base.GetData(),NV*sizeof(FVector3f),true) &&
             Bridge.Transfer(Model.Delta.GetData(),NActive*sizeof(FVector3f),true) &&
             Bridge.Transfer(SpringLayer.GetData(),NActive*sizeof(FVector3f),true);

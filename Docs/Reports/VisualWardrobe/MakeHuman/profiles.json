@@ -1,0 +1,87 @@
+{
+  "B": {
+    "description": "Миниатюрная",
+    "morphological_age": 25,
+    "phenotype_kwargs": {
+      "age": 0.7791303992271423,
+      "gender": 1.0,
+      "weight": 0.27,
+      "muscle": 0.36,
+      "proportions": 0.5,
+      "cupsize": 0.32,
+      "firmness": 0.56,
+      "height": 0.34899976649948145
+    },
+    "local_changes_kwargs": {
+      "chin-width-incr": -0.14,
+      "measure-waist-circ-incr": -0.08
+    },
+    "measures_cm": {
+      "height": 160.0,
+      "bust": 79.7,
+      "waist": 67.5,
+      "hips": 91.1,
+      "arm": 22.3,
+      "shoulder_span": 31.7
+    }
+  },
+  "S": {
+    "description": "Низкий рост, большие обхваты",
+    "morphological_age": 25,
+    "phenotype_kwargs": {
+      "age": 0.7791303992271423,
+      "gender": 1.0,
+      "weight": 0.91,
+      "muscle": 0.4,
+      "proportions": 0.5,
+      "cupsize": 0.76,
+      "firmness": 0.5,
+      "height": 0.30338603919488255
+    },
+    "local_changes_kwargs": {
+      "measure-bust-circ-incr": 0.32,
+      "measure-hips-circ-incr": 0.26,
+      "measure-waist-circ-incr": 0.35,
+      "measure-upperarm-circ-incr": 0.26
+    },
+    "measures_cm": {
+      "height": 155.0,
+      "bust": 98.0,
+      "waist": 84.1,
+      "hips": 107.6,
+      "arm": 29.3,
+      "shoulder_span": 31.1
+    }
+  },
+  "T": {
+    "description": "Высокий рост, широкие плечи",
+    "morphological_age": 25,
+    "phenotype_kwargs": {
+      "age": 0.7791303992271423,
+      "gender": 1.0,
+      "weight": 0.55,
+      "muscle": 0.74,
+      "proportions": 0.38,
+      "cupsize": 0.47,
+      "firmness": 0.58,
+      "height": 0.5449631298902747
+    },
+    "local_changes_kwargs": {
+      "measure-shoulder-dist-incr": 0.35,
+      "measure-upperarm-length-incr": 0.16,
+      "measure-lowerarm-length-incr": 0.16,
+      "measure-upperleg-height-incr": 0.12,
+      "measure-lowerleg-height-incr": 0.12,
+      "measure-waist-circ-incr": -0.28,
+      "measure-bust-circ-incr": 0.22
+    },
+    "measures_cm": {
+      "height": 184.0,
+      "bust": 98.0,
+      "waist": 71.5,
+      "hips": 101.3,
+      "arm": 27.7,
+      "shoulder_span": 36.3
+    }
+  }
+}

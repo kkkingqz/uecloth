@@ -28,9 +28,10 @@ def slices(out):
 
 def guided(out,b,n):
     path=out/'check'/b/'mesh.bin.motion'
-    if path.stat().st_size!=n*4*104*16*4:
+    joints=len((out/"check/bones.txt").read_text().splitlines())
+    if path.stat().st_size!=n*4*joints*16*4:
         raise ValueError(path)
-    ue=np.memmap(path,'<f4','r',shape=(n,4,104,4,4))
+    ue=np.memmap(path,'<f4','r',shape=(n,4,joints,4,4))
     # V06.1 mode guided. Convert UE row vectors into Anny rest axes.
     m=ue[:,3].swapaxes(-1,-2)[:,:,[1,0,2],:][:,:,:,[1,0,2,3]]
     if not np.isfinite(m).all():
@@ -69,9 +70,9 @@ def annotate(out,dest):
     # No dependency on the full editor dumps when consuming a published pack.
     from Reserve.motion import read_body_mesh,compose
     src=out/'check'
-    parents=np.fromfile(src/'input.bin','<i4',104)
     names=(src/'bones.txt').read_text().splitlines()
-    assert len(names)==len(parents)==104
+    parents=np.fromfile(src/'input.bin','<i4',len(names))
+    assert len(names)==len(parents) in (104,163)
     for body in (dest/'profiles.txt').read_text().splitlines():
         rig=compose(read_body_mesh(src,body)[1],parents)[0][:,:3,3]
         np.savez(dest/(body+'.rig.npz'),heads_cm=rig,parents=parents,labels=names,rate=60)

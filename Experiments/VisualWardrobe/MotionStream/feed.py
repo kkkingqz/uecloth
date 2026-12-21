@@ -30,7 +30,7 @@ def motion(pack,body):
     if not keys or len(keys)!=len(clips):
         raise ValueError('ambiguous clip identifiers')
     with np.load(pack/(body+'.rig.npz')) as bind:
-        if int(bind['rate'])!=60 or bind['heads_cm'].shape!=(104,3):
+        if int(bind['rate'])!=60 or bind['heads_cm'].shape!=(clips[keys[0]].shape[1],3):
             raise ValueError('incompatible rig')
         rig=bind['heads_cm']
     with np.load(pack/'support.npz') as source:
@@ -70,7 +70,8 @@ class Layers:
     def __init__(self,pack,body,folder):
         self.body=body
         self.folder=folder
-        _,self.ids,_=unpack(pack,body)
+        _,self.ids,clips=unpack(pack,body)
+        self.joints=next(iter(clips.values())).shape[1]
         self.data=self.read('stream')
 
     def at(self,pose):

@@ -127,7 +127,7 @@ def source(src,previous,out):
         record.view('<i4')[p['frame']+p['frames']//2,0]=1
     assert np.isfinite(record).all()
     with (dst/'motion.bin').open('xb') as f:
-        np.array([602,104,n,60],'<i4').tofile(f)
+        np.array([602,len(rig['labels']),n,60],'<i4').tofile(f)
         for parent,head in zip(rig['parents'],rig['heads'],strict=True):
             np.array(parent,'<i4').tofile(f)
             head[AXES].astype('<f4').tofile(f)

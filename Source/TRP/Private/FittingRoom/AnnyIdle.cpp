@@ -49,7 +49,7 @@ bool FAnnyIdle::Bind(FSurfacePlayback& P)
         Body.Reset();
         int32 Magic=0,Joints=0;
         *File << Magic << Frames << Joints << Lower << Upper;
-        if (File->IsError() || Magic!=0x314c4449 || Frames<2 || Frames>10000 || Joints!=104 ||
+        if (File->IsError() || Magic!=0x314c4449 || Frames<2 || Frames>10000 || (Joints!=104 && Joints!=163) ||
             Lower<0 || Lower>=Joints || Upper<0 || Upper>=Joints) return false;
         Current.SetNumUninitialized(Joints);
         Keys.SetNumUninitialized(Frames*Joints);

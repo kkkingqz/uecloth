@@ -19,7 +19,7 @@
 
 namespace TRPBodyVariants
 {
-constexpr int32 Bones=104, Vertices=68558, Triangles=137100, Slots=11;
+constexpr int32 Vertices=68558, Triangles=137100;
 struct FShape
 {
     TArray<FVector3f> Points;
@@ -27,6 +27,7 @@ struct FShape
 };
 struct FInput
 {
+    int32 Slots=0;
     TArray<int32> Parent, Faces;
     TArray<FVector2f> UV;
     TArray<uint8> Indices;
@@ -44,7 +45,7 @@ struct FInput
     {
         Shape.Bind.Reset();
         if (!Read(In,Shape.Points,Vertices)) return false;
-        for (int32 I=0;I<Bones;++I)
+        for (int32 I=0;I<Names.Num();++I)
         {
             FMatrix M;
             In.Serialize(&M.M[0][0],sizeof(double)*16);
@@ -59,8 +60,11 @@ struct FInput
     bool Load(const FString& Path, bool Batch)
     {
         TUniquePtr<FArchive> File(IFileManager::Get().CreateFileReader(*(Path/TEXT("input.bin"))));
-        if (!File || !FFileHelper::LoadFileToStringArray(Names,*(Path/TEXT("bones.txt"))) ||
-            Names.Num()!=Bones || !Read(*File,Parent,Bones) || !Read(*File,Faces,3*Triangles) ||
+        if (!File || !FFileHelper::LoadFileToStringArray(Names,*(Path/TEXT("bones.txt")))) return false;
+        const int32 Bones=Names.Num();
+        if (Bones!=104 && Bones!=163) return false;
+        Slots=Bones==163 ? 14 : 11;
+        if (!Read(*File,Parent,Bones) || !Read(*File,Faces,3*Triangles) ||
             !Read(*File,UV,3*Triangles) || !Read(*File,Indices,Vertices*Slots) ||
             !Read(*File,Weights,Vertices*Slots)) return false;
         if (!Batch)
@@ -76,6 +80,7 @@ struct FInput
 static bool Build(const FInput& Data, int32 ShapeIndex, bool Shared, const FString& Path)
 {
     const auto& Shape=Data.Shapes[ShapeIndex];
+    const int32 Bones=Data.Names.Num(), Slots=Data.Slots;
     const double Start=FPlatformTime::Seconds();
     FReferenceSkeleton Ref;
     FMeshDescription Desc;

@@ -43,7 +43,7 @@ def snapshot(m,pose,x,d,k):
     free=x+bounded
     travel=k['up']
     axis=k['axis']
-    rot=(m.cloth@t[:,:,:3].reshape(104,9)).reshape(-1,3,3)
+    rot=(m.cloth@t[:,:,:3].reshape(-1,9)).reshape(-1,3,3)
     y0=m.guide-m.bind@m.rest
     y1=m.p['return_xyz_mm']-m.bind@m.p['skin_mm']
     rim=mul(k['r'],m.rim)

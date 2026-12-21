@@ -11,6 +11,18 @@
 
 namespace TRPRoom
 {
+// Отдельная проверка обмена скелетными данными без захвата и измерений GPU.
+bool CheckDressedRig()
+{
+#if WITH_EDITOR
+    const TCHAR* Cmd=FCommandLine::Get();
+    return FParse::Param(Cmd,TEXT("TRPCheckDressedRig")) && FParse::Param(Cmd,TEXT("nullrhi")) &&
+        FParse::Param(Cmd,TEXT("TRPDressedMotion")) && FParse::Param(Cmd,TEXT("TRPFreeStudy"));
+#else
+    return false;
+#endif
+}
+
 void FRoom::Camera(bool Close)
 {
     Display.View(Close);
@@ -368,7 +380,9 @@ bool Start(UWorld* World,const FString& Path)
         Viewport->EngineShowFlags.SetFog(false);
         Viewport->EngineShowFlags.SetTonemapper(false);
         Playback=MakeUnique<FSurfacePlayback>(Room->Display);
-        if (!Playback->Load(Path) || ((!Playback->Capture.IsEmpty() || !Playback->ProfileDir.IsEmpty()) && !Room->Hardware)) return false;
+        if (!Playback->Load(Path)) return false;
+        if (!Room->Hardware && (!Playback->Capture.IsEmpty() ||
+            (!Playback->ProfileDir.IsEmpty() && !CheckDressedRig()))) return false;
         Widget=SurfacePanel(*Playback);
     }
     else

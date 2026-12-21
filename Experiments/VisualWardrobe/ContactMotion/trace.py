@@ -18,7 +18,7 @@ def schedule(i,n):
 
 
 def rotation(data,shot,ids):
-    return (data.w[ids]@shot['m'][:,:,:3].reshape(104,9)).reshape(-1,3,3)
+    return (data.w[ids]@shot['m'][:,:,:3].reshape(-1,9)).reshape(-1,3,3)
 
 
 def continuous(data,clip,zone,shots):

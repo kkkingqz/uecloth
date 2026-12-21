@@ -50,8 +50,8 @@ def assess(src,profiles,out,name,tracks):
     ratio=height(h)/height(h0)
     frames=sum(len(m) for _,m,_ in tracks)
     path=run/'mesh.bin.motion'
-    assert path.stat().st_size==frames*len(MODES)*104*4*4*4
-    ue=np.memmap(path,dtype='<f4',mode='r',shape=(frames,len(MODES),104,4,4))
+    assert path.stat().st_size==frames*len(MODES)*len(labels)*4*4*4
+    ue=np.memmap(path,dtype='<f4',mode='r',shape=(frames,len(MODES),len(labels),4,4))
     native=np.memmap(run/'mesh.bin.skinned',dtype='<f4',mode='r',shape=(len(tracks),len(MODES),70989,3))
     offset=0
     for c,(clip,m,peak) in enumerate(tracks):
@@ -77,7 +77,7 @@ def assess(src,profiles,out,name,tracks):
             reference=norm(h[1:]-h[parent[1:]])
             err=norm(p-target)*10 if target is not None else None
             gap=norm(p[:,0]-root)*10
-            mat=x.transpose(1,3,0,2).reshape(416,-1)
+            mat=x.transpose(1,3,0,2).reshape(len(labels)*4,-1)
             skin_peak=skin@column(x[peak])
             native_err=norm(skin_peak-native[c,k,pick][:,AXES])*10
             angles=[]

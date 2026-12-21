@@ -35,10 +35,10 @@ bool CheckStream(FModel& L,const FString& Dir)
             for (int32 I=0;I<L.Body.Clips[Part.Clip].Num();++I,++Step)
             {
                 if (!FSequence::Step(L,{Part.Clip,Reset},I)) return false;
-                const uint32 Matrix=FCrc::MemCrc32(L.Matrices(),NBone*sizeof(FMatrix34));
+                const uint32 Matrix=FCrc::MemCrc32(L.Matrices(),L.Body.NBone*sizeof(FMatrix34));
                 if (Out)
                 {
-                    Out->Serialize(L.Body.Clips[Part.Clip].Data.GetData()+I*NBone,NBone*sizeof(FMatrix34));
+                    Out->Serialize(L.Body.Clips[Part.Clip].Data.GetData()+I*L.Body.NBone,L.Body.NBone*sizeof(FMatrix34));
                     Out->Serialize(L.Base.GetData(),NV*sizeof(FVector3f));
                 }
                 uint32 CRC[3];

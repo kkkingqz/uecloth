@@ -5,7 +5,7 @@ from fit_surface import *
 def follow_skin(m,pose,body,slide):
     # One offset from the original, uncompressed fit. Preserve skin motion once.
     t=pose.matrix_cm.astype(float)
-    rotation=(m.cloth@t[:,:,:3].reshape(104,9)).reshape(-1,3,3)
+    rotation=(m.cloth@t[:,:,:3].reshape(-1,9)).reshape(-1,3,3)
     return m.bind@body+mul(rotation,m.guide-m.bind@m.rest)+slide
 
 
@@ -37,13 +37,13 @@ def compare(job):
             current=cloth[3]
         # Same normal compression, transport and tangential residual, only offset changes.
         p=np.load(out/'cache'/(key+'.npy'),mmap_mode='r')[i]
-        r=(m.cloth@t[:,:,:3].reshape(104,9)).reshape(-1,3,3)
+        r=(m.cloth@t[:,:,:3].reshape(-1,9)).reshape(-1,3,3)
         shift=m.p['return_xyz_mm']-m.bind@m.p['skin_mm']-(m.guide-m.bind@m.rest)
         scale=scales[i]
         follow=current-mul(r,shift)*((m.follow@p)*m.fade*scale)[:,None]
         locked=follow_skin(m,pose,skin,0.)
         zdir=unit(r[:,:,2])
-        t0=(m.skin@t[:,:,:3].reshape(104,9)).reshape(-1,3,3)
+        t0=(m.skin@t[:,:,:3].reshape(-1,9)).reshape(-1,3,3)
         axis=unit(mul(t0,m.ax))
         up=unit(t0[:,:,2]-axis*dot(t0[:,:,2],axis)[:,None])
         row=table[i]
@@ -55,7 +55,7 @@ def compare(job):
         effect=dot(corrected-control,zdir)
         ref=np.load(out/'samples'/f'{key}_{i}_adjusted.npy')
         near=m.weights*p
-        axis=unit(mul((m.skin@t[:,:,:3].reshape(104,9)).reshape(-1,3,3),m.ax))
+        axis=unit(mul((m.skin@t[:,:,:3].reshape(-1,9)).reshape(-1,3,3),m.ax))
         for name,body,y in [('free',x,ref[0]),('total',skin,ref[3]),('follow',skin,corrected)]:
             if name!='follow' and i not in (0,117,167,212,248,347,584,587,603,717,918): continue
             gap=m.geo.closest(body,y)[0]

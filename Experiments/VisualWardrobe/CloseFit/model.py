@@ -94,7 +94,7 @@ class Model:
         wt=rig['weights'].astype(float)
         wt/=wt.sum(1,keepdims=True)
         i,j=np.nonzero(wt)
-        bone=csr_matrix((wt[i,j],(i,rig['indices'][i,j])),shape=(len(x),104))
+        bone=csr_matrix((wt[i,j],(i,rig['indices'][i,j])),shape=(len(x),len(rig['labels'])))
         self.skin=bone[ids]
         self.cloth=self.bind@bone
         self.guide=y
@@ -121,8 +121,8 @@ class Model:
 
     def drive(self,pose,x,d,*,base_mm=None,gain=None):
         m=pose.matrix_cm.astype(float)
-        r=(self.skin@m[:,:,:3].reshape(104,9)).reshape(-1,3,3)
-        t=(self.cloth@m.reshape(104,12)).reshape(-1,3,4)
+        r=(self.skin@m[:,:,:3].reshape(-1,9)).reshape(-1,3,3)
+        t=(self.cloth@m.reshape(-1,12)).reshape(-1,3,4)
         guide=mul(t[:,:,:3],self.guide)+10*t[:,:,3]
         axis=unit(mul(r,self.ax))
         up=r[:,:,2]

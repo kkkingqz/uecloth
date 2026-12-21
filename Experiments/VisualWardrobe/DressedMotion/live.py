@@ -29,6 +29,7 @@ class Character:
     def __init__(self,p,uid):
         self.uid=uid
         b,layers,_=p.open(uid)
+        self.joints=len(b['labels'])
         self.gids=b['gravity_ids']
         self.start,self.y=reconstruct(p,uid)
         self.models=[Equipped(p,uid,code) for code in uid.split('_')]
@@ -63,7 +64,7 @@ class Character:
         pose=SimpleNamespace(matrix_cm=t,step=i,reset=not i)
         m=self.models[-1]
         if not i:
-            np.testing.assert_allclose(t,np.tile(np.eye(3,4),(104,1,1)),atol=1.e-7)
+            np.testing.assert_allclose(t,np.tile(np.eye(3,4),(self.joints,1,1)),atol=1.e-7)
             self.bias=x-self.rest
             self.noise=d.copy()
         # Remove only sub-millimetre numerical differences in the two bind exports.
@@ -107,7 +108,7 @@ class Character:
         bound=body
         adjusted=gpu=0.
         for v,(k,r) in zip(self.models,fields):
-            orient=(v.cloth@t[:,:,:3].reshape(104,9)).reshape(-1,3,3)
+            orient=(v.cloth@t[:,:,:3].reshape(-1,9)).reshape(-1,3,3)
             slide=r['used']*(k['travel']-v.initial-k['held'])*v.fade[:,None]*(v.follow@(k['up']*v.w[:,None]))
             y=v.bind@body+mul(orient,v.offset_mm)+slide
             geo=self.geo if v is m else v.geo
@@ -168,14 +169,15 @@ def run(conn,out,p):
         with (dst/'source.bin').open('xb') as dump:
             for i in range(int(count)):
                 start=clock()
-                header=struct.pack('<6i',0x39624d54,index,i,nb,len(c.gids),104)
+                header=struct.pack('<6i',0x39624d54,index,i,nb,len(c.gids),c.joints)
                 assert receive(conn,24)==header
                 tissue_ms,=struct.unpack('<d',receive(conn,8))
-                raw=receive(conn,4*(104*12+nb*3+len(c.gids)*6))
+                values=c.joints*12
+                raw=receive(conn,4*(values+nb*3+len(c.gids)*6))
                 dump.write(raw)
                 src=np.frombuffer(raw,'<f4').astype(float)
-                t=src[:1248].reshape(104,3,4)
-                base,gravity,spring=np.split(src[1248:].reshape(-1,3)*10,[nb,nb+len(c.gids)])
+                t=src[:values].reshape(c.joints,3,4)
+                base,gravity,spring=np.split(src[values:].reshape(-1,3)*10,[nb,nb+len(c.gids)])
                 def request(phase):
                     tag=struct.pack('<6i',0x39505254,index,i,phase,nb,n)
                     assert receive(conn,24)==tag

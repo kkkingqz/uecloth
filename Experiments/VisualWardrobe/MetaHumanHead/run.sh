@@ -52,7 +52,9 @@ case "$TRP_HEAD_MODE" in
     body)
         grep -F "TRP_MIRA_BODY_COMPLETE" "$log"
         root=Artifacts/VisualWardrobe
-        body=${TRP_ANNY_BODY:-$root/2026-12-20_09-03-23Z_V01_1_Anny_B_S_T_Rest_Skeleton}
+        default_body=$root/2026-12-20_09-03-23Z_V01_1_Anny_B_S_T_Rest_Skeleton
+        if [[ -f Artifacts/makehuman/body/bodies.csv ]]; then default_body=Artifacts/makehuman/body; fi
+        body=${TRP_ANNY_BODY:-$default_body}
         catalog=${TRP_WARDROBE_CATALOG:-$root/2026-12-21_07-57-04Z_V09_5_Anny_Wardrobe_Session_Recovery/catalog}
         export OPENBLAS_NUM_THREADS=1
         "${TRP_SKIN_PYTHON:-Artifacts/skin-env/bin/python}" "$(dirname "$script")/body_idle.py" \

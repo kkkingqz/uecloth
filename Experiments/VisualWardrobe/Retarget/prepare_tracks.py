@@ -95,6 +95,11 @@ def create(src,profiles,out):
             names.append(name)
     assert len(set(names))==len(names)==9
     (dst/'profiles.txt').write_text(''.join(x+'\n' for x in names))
+    write_tracks(src,out,dst)
+
+
+def write_tracks(src,out,dst):
+    names=(dst/'profiles.txt').read_text().splitlines()
     rig=np.load(src/'S/bind_cm.npz')
     assert list(rig['labels'])==(dst/'bones.txt').read_text().splitlines()
     parents=rig['parents']

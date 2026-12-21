@@ -80,6 +80,10 @@ def retarget(poses, data, key):
     r['neck03'] = delta('neck_02')
     r['neck02'] = Rotation.from_matrix(.5*(r['neck01'] + r['neck03'])).as_matrix()
     r['head'] = delta('head')
+    if 'breast.L' in h:
+        # У MakeHuman начало root сдвинуто назад. Переносим вращение таза к центру бёдер.
+        arm = (h['upperleg01.L'] + h['upperleg01.R']) / 2 - h['root']
+        offset += arm - rotate(r['root'], arm)
     identity = np.broadcast_to(np.eye(3), r['root'].shape)
     # Одна поза на плечо и предплечье с коррекцией разных осей A-поз.
     for side, sign in [('L', 1), ('R', -1)]:
@@ -146,7 +150,7 @@ def prepare(out, body, catalog, key, poses):
     skin = np.load(body/key/'dense.npz')
     mat = retarget(poses, rig, key)
     labels = list(rig['labels'])
-    assert np.isfinite(mat).all() and len(labels) == 104
+    assert np.isfinite(mat).all() and len(labels) in (104, 163)
     v, indices, weights = skin['vertices_cm']*.01, skin['indices'], skin['weights']
     i, j = np.nonzero(weights)
     # Сжатая таблица весов по вершинам. Та же матрица применяется к одежде и телу.

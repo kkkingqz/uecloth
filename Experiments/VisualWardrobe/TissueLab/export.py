@@ -20,7 +20,10 @@ def export(dst,pose,editor,motion,roll,basis,body):
     ids=cache['ids']
     p,bind,skin,_=read_body_mesh(editor,body)
     np.testing.assert_allclose(p,rig['vertices_cm'],atol=.00001)
-    assert skin['weights'].shape==(68558,8) and len(ids)==26767
+    joints=len(rig['labels'])
+    version, slots={104:(2401,8),163:(2402,12)}[joints]
+    assert skin['weights'].shape==(68558,slots) and len(ids)==26767
+    np.testing.assert_array_equal(rig['labels'][cache['reps']],cache['bones'])
     assert np.max(np.count_nonzero(cache['weights'],axis=1))<=16
     labels=cache['zones']
     np.testing.assert_array_equal(labels,rig['zones'][1:])
@@ -43,7 +46,7 @@ def export(dst,pose,editor,motion,roll,basis,body):
             a=np.asarray(data,dtype=dtype)
             assert np.isfinite(a).all()
             a.tofile(f)
-        put([2401,len(p),len(ids),len(corrections),len(CLIPS)],'<i4')
+        put([version,len(p),len(ids),len(corrections),len(CLIPS)],'<i4')
         put(p)
         put(rig['faces'],'<i4')
         put(skin['indices'],'u1')
