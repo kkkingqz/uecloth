@@ -1,0 +1,7 @@
+path,key,offset,bytes,metadata
+2026-12-20_13-03-24Z_V02_5_Frame_Pacing_and_New_Motion/pack/B.bin,arms_up,8448660,903552,84
+2026-12-20_13-03-24Z_V02_5_Frame_Pacing_and_New_Motion/pack/B.bin,bend,9352216,903552,84
+2026-12-20_13-03-24Z_V02_5_Frame_Pacing_and_New_Motion/pack/B.bin,yaw,14179504,504192,84
+2026-12-20_17-34-24Z_V06_4_Anny_Gait_Transitions_and_Shared_Motion/parts/B.bin,quick_up,10395584,89856,140
+2026-12-20_17-34-24Z_V06_4_Anny_Gait_Transitions_and_Shared_Motion/parts/B.bin,quick_down,10485444,89856,140
+2026-12-20_17-34-24Z_V06_4_Anny_Gait_Transitions_and_Shared_Motion/parts/B.bin,slow_down,11668580,269568,140

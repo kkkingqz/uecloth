@@ -7,7 +7,7 @@ from package_io import Package
 from restore import reconstruct
 from drive import Equipped
 from model import save,mul,length,cap,Geometry,previous,probe
-from fit_surface import snapshot,balance,volume
+from fit_surface import snapshot,balance,volume,free_surface
 from cover import Cover
 from refine import wp,Project,DisplayFit
 
@@ -54,13 +54,13 @@ class Character:
             if uid.endswith('W44'):
                 self.cover=Cover(b,self.y[0])
 
-    def tick(self,i,t,base,gravity,spring):
+    def tick(self,i,t,base,gravity,spring,reset=False,route=False):
         begin=clock()
         x=base.copy()
         x[self.gids]+=gravity
         d=np.zeros_like(x)
         d[self.gids]=spring-gravity
-        pose=SimpleNamespace(matrix_cm=t,step=i,reset=not i)
+        pose=SimpleNamespace(matrix_cm=t,step=i,reset=not i or reset)
         m=self.models[-1]
         if not i:
             np.testing.assert_allclose(t,np.tile(np.eye(3,4),(104,1,1)),atol=1.e-7)
@@ -73,10 +73,16 @@ class Character:
         response=np.zeros_like(self.static)
         rot=np.zeros((len(ids),3,3))
         fields=[]
+        if route:
+            shared=free_surface(m,pose,x,d,ids)
+            free=shared[2]
         for v in self.models:
             k=v.step(pose,base,x,d)
-            absolute,guide,r=snapshot(v,pose,x,d,k)[3]
-            if v is self.models[0]:
+            if route:
+                absolute,guide,r=snapshot(v,pose,x,d,k,shared=shared)
+            else:
+                absolute,guide,r=snapshot(v,pose,x,d,k)[3]
+            if not route and v is self.models[0]:
                 free=x.copy()
                 free[self.gids]+=cap(d[self.gids],v.ins.distance(x[self.gids]))
             if not i:
@@ -137,6 +143,9 @@ class Character:
                  shift_mm=peak(moved),volume_ml=dv,load=k['load'],carry_mm=k['held'],press=a,return_scale=b,
                  rest_fix_mm=peak(m.rest_correction),fit_fix_mm=adjusted,body_ms=1000*(mid-begin),
                  guide_gpu_ms=gpu,guide_ms=1000*(clock()-mid))
+        if route:
+            for j,(drive,_) in enumerate(fields):
+                row.update({f'layer{j}_'+key:drive[key] for key in ('load','held','travel')})
         return body,g,env,row
 
     def display(self,y):
@@ -151,6 +160,7 @@ def run(conn,out,p):
     equipped={}
     for index,line in enumerate(cases):
         name,uid,key,_,_,_,count,*_=line.split()
+        route=key in ('joined','cold')
         print('begin',name,flush=True)
         tick0=clock()
         if uid not in equipped:
@@ -167,9 +177,10 @@ def run(conn,out,p):
         skin,guide,mixed,shown=[storage(k,w) for k,w in [('skin',nb),('guide',n),('mixed',n),('shown',n)]]
         with (dst/'source.bin').open('xb') as dump:
             for i in range(int(count)):
-                start=clock()
-                header=struct.pack('<6i',0x39624d54,index,i,nb,len(c.gids),104)
-                assert receive(conn,24)==header
+                magic,*tag=struct.unpack('<6i',receive(conn,24))
+                assert tag==[index,i,nb,len(c.gids),104]
+                assert magic in ((0x39634d52,0x39634d43) if route else (0x39624d54,))
+                reset=magic==0x39634d52
                 tissue_ms,=struct.unpack('<d',receive(conn,8))
                 raw=receive(conn,4*(104*12+nb*3+len(c.gids)*6))
                 dump.write(raw)
@@ -181,11 +192,11 @@ def run(conn,out,p):
                     assert receive(conn,24)==tag
                     return tag
                 tag=request(0)
-                if 0<i<36 and raw==last:
+                if not reset and 0<i<36 and raw==last:
                     row={**row,'body_ms':0.,'guide_ms':0.,'guide_gpu_ms':0.}
                     cached=1
                 else:
-                    body,g,env,row=c.tick(i,t,base,gravity,spring)
+                    body,g,env,row=c.tick(i,t,base,gravity,spring,reset,route)
                     cached=0
                 last=raw
                 skin[i]=body*.001
@@ -205,6 +216,8 @@ def run(conn,out,p):
                 rows.append(dict(case=name,step=i,key=p.index['keys'][uid],init_ms=init if not i else 0.,
                                  tissue_ms=tissue_ms,cached=cached,display_gpu_ms=ms,display_ms=(clock()-begin)*1000,
                                  display_fix_mm=peak(shown[i]-mixed[i])*1000,**row))
+                if route:
+                    rows[-1]['reset']=int(reset)
                 if i%25==0:
                     save(dst/'worker.csv',rows)
                     print(i,{k:round(float(row[k]),4) for k in ('base_gap_mm','noise_mm','body_from_stand_mm',

@@ -242,6 +242,13 @@ struct FSolve
         }
         return true;
     }
+    uint32 StateCRC() const
+    {
+        const auto X=Solver->GetParticleXsView(Range);
+        const auto V=Solver->GetParticleVsView(Range);
+        return FCrc::MemCrc32(V.GetData(),V.Num()*sizeof(V[0]),
+            FCrc::MemCrc32(X.GetData(),X.Num()*sizeof(X[0])));
+    }
     void Present(FSurfacePlayback& P,int32 Blend,TArray<FVec>& Unmixed,float Adaptive)
     {
         auto& Raw=P.Parts[1].Raw;
@@ -282,6 +289,7 @@ struct FStudy
     TUniquePtr<FSolve> Active;
     TArray<FVec> Positions,Unmixed;
     FString Rows,Level;
+    uint32 PreviousState=0;
     double Last=0;
     bool Tick(FSurfacePlayback& P,UWorld* World)
     {
@@ -372,7 +380,7 @@ struct FStudy
         if (!Wardrobe) P.Display.Zoom=(Case.Option==TEXT("lod") && Step>=Case.Change && Step<Case.Undo)?2.5f:1.f;
         P.Camera(World,false);
         const FString Target=!Wardrobe && P.Display.Zoom>1.5f?FString(TEXT("q25")):Case.Level;
-        const bool Restart=Level!=Target || (Case.Option==TEXT("rebuild") && (Step==Case.Change || Step==Case.Undo));
+        const bool Rebuild=Level!=Target || (Case.Option==TEXT("rebuild") && (Step==Case.Change || Step==Case.Undo));
         const double Begin=FPlatformTime::Seconds();
         auto& G=P.Parts[1].Raw;
         auto& X=P.Parts[0].Raw;
@@ -395,14 +403,18 @@ struct FStudy
                 FCrc::MemCrc32(X.GetData(),X.Num()*sizeof(FVec)),
                 FCrc::MemCrc32(G.GetData(),G.Num()*sizeof(FVec)));
         }
+        const bool Routed=Motion && Motion->Routed();
+        const bool Cold=Routed && Motion->Reset;
+        const bool Restart=Rebuild || Cold;
+        if (Routed && Step && (!Active || Active->StateCRC()!=PreviousState || Rebuild)) return false;
         const double T=FPlatformTime::Seconds();
         if (Case.Option!=TEXT("record"))
         {
             if (Restart)
             {
-                // Seed a cold restart from the last displayed surface, never from the recorded free zone.
+                // Route control starts from this pose's guide. Normal LOD rebuilds keep the displayed drape.
                 auto Input=G;
-                if (Step) for (int32 I=0;I<G.Num();++I)
+                if (Step && !Cold) for (int32 I=0;I<G.Num();++I)
                     if (!P.Hybrid->Pinned[I]) G[I]=Positions[(Step-1)*G.Num()+I];
                 Level=Target;
                 Active=MakeUnique<FSolve>();
@@ -412,11 +424,12 @@ struct FStudy
                 G=MoveTemp(Input);
             }
             else if ((Step==Case.Change || Step==Case.Undo) && !Active->Set(Case.Option,Step==Case.Undo)) return false;
-            if (Step && Step%Case.Stride==0 && !Active->Advance(P,Case,Step)) return false;
-            if (Step) Active->Present(P,Case.Blend,Unmixed,Bridge.Adaptive/1000.f);
+            if (Step && !Cold && Step%Case.Stride==0 && !Active->Advance(P,Case,Step)) return false;
+            if (Step && !Cold) Active->Present(P,Case.Blend,Unmixed,Bridge.Adaptive/1000.f);
             else if (Case.Blend==3) Unmixed.Append(G);
         }
         const double Cost=(FPlatformTime::Seconds()-T)*1000;
+        if (Routed) PreviousState=Active->StateCRC();
         const double BeforeOutput=FPlatformTime::Seconds();
         if (Connected && !Bridge.Exchange(Index,Step,true,X,G)) return false;
         const double BeforeSubmit=FPlatformTime::Seconds();

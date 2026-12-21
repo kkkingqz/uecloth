@@ -30,8 +30,7 @@ def balance(base,faces,ids,press,rim):
     return 1.,brentq(lambda b:error(1,b),0,1)
 
 
-def snapshot(m,pose,x,d,k):
-    ids=m.ids
+def free_surface(m,pose,x,d,ids):
     t=pose.matrix_cm.astype(float)
     m.ins.v=np.ascontiguousarray(m.fix(m.shell@column(t)*10,t))
     # Restrict the expensive gap query to non-zero inertia and the fitted patch.
@@ -40,7 +39,14 @@ def snapshot(m,pose,x,d,k):
     gap[ix]=m.ins.distance(x[ix])
     bounded=d.copy()
     bounded[ix]=cap(d[ix],gap[ix])
-    free=x+bounded
+    return gap,bounded,x+bounded,m.ins.v
+
+
+def snapshot(m,pose,x,d,k,*,shared=None):
+    ids=m.ids
+    t=pose.matrix_cm.astype(float)
+    # A moving outfit shares one body query across its layers.
+    gap,bounded,free,m.ins.v=free_surface(m,pose,x,d,ids) if shared is None else shared
     travel=k['up']
     axis=k['axis']
     rot=(m.cloth@t[:,:,:3].reshape(104,9)).reshape(-1,3,3)
@@ -111,6 +117,8 @@ def snapshot(m,pose,x,d,k):
                  over_pct=100*np.average(ratio[tri]>1,weights=m.g['area_mm2'][tri]),
                  work_pct=100*np.average((stress[tri]>m.warp[tri]).any(1),weights=m.g['area_mm2'][tri]))
         return body,cloth,row
+    if shared is not None:
+        return state('total')
     return [state(mode) for mode in ('free','baked','curve','total')]
 
 
