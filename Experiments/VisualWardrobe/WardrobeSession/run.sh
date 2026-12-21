@@ -6,7 +6,7 @@ source Automation/ue-env.sh
 ulimit -c 0
 work=$(realpath -m "${1:?workspace}")
 mode=${2:-play}
-case "$mode" in play|matrix|save|reenter|recover) ;; *) exit 2;; esac
+case "$mode" in play|mira|matrix|save|reenter|recover) ;; *) exit 2;; esac
 mkdir -p "$work/runs"
 exec 9>"$work/active.lock"
 flock -n 9 || { echo "Workspace already open: $work" >&2; exit 1; }
@@ -28,14 +28,31 @@ cleanup() {
 trap cleanup EXIT
 until [[ -S $TRP_FRAME_SOCKET ]]; do kill -0 "$worker"; sleep .2; done
 extra=()
-if [[ $mode != play ]]; then extra=(-RenderOffscreen -unattended); fi
+api=-vulkan
+mira="$PWD/Content/TRPGenerated/MetaHuman/Anny"
+if [[ $mode == mira || ( $mode == play && -f $mira/Anny_B.bin ) ]]; then
+    extra+=("-TRPMiraData=$mira")
+fi
+if [[ $mode == mira ]]; then
+    api=-nullrhi
+    extra+=(-unattended)
+elif [[ $mode != play ]]; then
+    extra+=(-RenderOffscreen -unattended)
+fi
 "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/TRP.uproject" -game -TRPBareTracks "-TRPFittingRoom=$work/catalog/W21_B_base/room/W21_B_base" "-TRPFabricLab=$dir/session" "-TRPWardrobe=$work" \
-    -vulkan -windowed -ForceRes -NoVSync -nosound -nosplash -nop4 -stdout -FullStdOutLogOutput -NoLogTimes \
+    "$api" -windowed -ForceRes -NoVSync -nosound -nosplash -nop4 -stdout -FullStdOutLogOutput -NoLogTimes \
     '-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False' \
     -NoZenAutoLaunch "-ddc=(Local)" -LocalDataCachePath="$PWD/DerivedDataCache" \
     "-ExecCmds=DisableAllScreenMessages,r.AntiAliasingMethod 1,r.MotionBlurQuality 0,r.ScreenPercentage 100,r.BloomQuality 0,t.MaxFPS 90" \
     -NoCrashDialog -ResX=1440 -ResY=960 "${extra[@]}" 9>&- >"$dir/run.log" 2>&1
-if [[ $mode != play ]]; then
+if [[ $mode == mira ]]; then
+    grep -q 'TRP_MIRA_READY .*idle=off' "$dir/run.log"
+    [[ $(grep -c 'TRP_MIRA_MOVE .*shared=180' "$dir/run.log") == 6 ]]
+    grep -q 'V94_COMPLETE' "$dir/run.log"
+    ! grep -Eq '(: Error:|Fatal error:|Critical error:|Ensure condition failed:)' "$dir/run.log" || exit 1
+    grep 'TRP_MIRA_CHECK' "$dir/run.log"
+    [[ $(grep -c 'TRP_MIRA_CHECK .*neutral=1' "$dir/run.log") == 6 ]]
+elif [[ $mode != play ]]; then
     grep -q 'TRP_RENDER api=Vulkan .*hardware=1 timestamps=1' "$dir/run.log"
     grep 'V94_COMPLETE' "$dir/run.log"
 fi

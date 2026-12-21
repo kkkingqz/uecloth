@@ -2,6 +2,8 @@
 
 21 декабря 2026, UTC · исходная ревизия `e999648` · отдельная задача по запросу владельца, без смены этапа V00–V12.
 
+[Anny с Мирой в примерочной, карты 4K и кнопка Idle](Anny.md)
+
 ## Обновление от 21 декабря · Full Rig
 
 В текущем проекте открыть **MHC_Mira25** в `Content/TRPGenerated/MetaHuman`. В Animation Bar выбрать AnimSequence, для Face Animation выбрать Template Animation и воспроизвести HappyA и FaceROM. Изменение формы лица и материалов в Creator потребует удаления рига. Для правок исходной формы сохранена копия до запроса в `Artifacts/VisualWardrobe/2026-12-21_08-28-35-717438350Z_MetaHuman_Mira25_rig/MHC_Mira25.uasset`.

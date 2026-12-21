@@ -1,0 +1,16 @@
+idlecheck
+equip W21_S_top
+seek 94
+idlecheck
+equip W44_T_base
+seek 124
+idlecheck
+equip W44_B_top
+seek 78
+idlecheck
+equip W21_T_inner
+seek 110
+idlecheck
+equip W44_S_skin
+seek 110
+idlecheck

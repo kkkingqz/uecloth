@@ -7,6 +7,15 @@ void OutfitControls()
             Lab->Switch(Body,Lab->P.Item.Left(3),Lab->HasOuter(),Lab->HasInner());
         })];
     Row(Figures);
+    if (Lab->Mira)
+        Row(SNew(SButton).HAlign(HAlign_Center).ContentPadding(FMargin(3,5))
+            .ToolTipText(FText::FromString(TEXT("Мимика работает и на паузе тела. Выключение возвращает нейтральное лицо.")))
+            .ButtonColorAndOpacity_Lambda([this]{
+                return Lab->Mira->Enabled ? FLinearColor(.02,.35,.28) : FLinearColor(.05,.14,.19); })
+            .OnClicked_Lambda([this]{
+                Lab->Mira->Toggle();
+                return FReply::Handled();
+            })[Label([this]{return Lab->Mira->Enabled ? TEXT("Мимика Idle · вкл") : TEXT("Мимика Idle · выкл");},Ink)]);
     auto Items=SNew(SHorizontalBox);
     for (const FString& Code:{FString(TEXT("W21")),FString(TEXT("W44")),FString(TEXT("W09"))})
     {

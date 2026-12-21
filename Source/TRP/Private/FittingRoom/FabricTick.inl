@@ -16,6 +16,8 @@ bool FFabricLab::Tick(UWorld* World,float Seconds)
     if (!Busy())
     {
         P.Advance(Seconds*P.Speed);
+        if (Mira && Mira->Advance(Seconds) && P.Shown==P.Current().Offset+P.Frame*P.Stride &&
+            !Mira->Submit(P,Testing)) return false;
         if (!P.Draw()) return false;
         if (Shared && !Dirty() && FPlatformTime::Seconds()>=NextWrite)
         {

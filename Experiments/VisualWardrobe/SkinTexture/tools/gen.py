@@ -50,7 +50,7 @@ NIP = (0.0915, 0.2606, 0.1906); NAV = (0.0, 0.1035, 0.158)
 wrist = np.array([0.421,0.112,0.172]); ankle = np.array([0.172,-0.72,0.018])
 
 # ---------- global: nail weights per mesh vertex ----------
-vpart = np.full(len(MV), -1); 
+vpart = np.full(len(MV), -1);
 for k in range(3): vpart[MF[:,k]] = tri_part
 def vert_tips(partnames, ref, dorsal_axis, dmin, r, depth):
     m = np.isin(vpart, [L[p] for p in partnames])

@@ -3,8 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 source Automation/ue-env.sh
 case "${1:-check}" in
-    create|check|rig|export|bind|motion) export TRP_HEAD_MODE="${1:-check}" ;;
-    *) echo "Использование: $0 [create|check|rig|export|bind|motion]" >&2; exit 2 ;;
+    create|check|rig|textures|export|bind|motion) export TRP_HEAD_MODE="${1:-check}" ;;
+    *) echo "Использование: $0 [create|check|rig|textures|export|bind|motion]" >&2; exit 2 ;;
 esac
 umask 077
 out="$PWD/Artifacts/VisualWardrobe/$(date -u +%Y-%m-%d_%H-%M-%S-%6NZ)_MetaHuman_Mira25_$TRP_HEAD_MODE"
@@ -13,7 +13,7 @@ echo "$out"
 log="$out/editor.log"
 script="$PWD/Experiments/VisualWardrobe/MetaHumanHead/head.py"
 args=(-run=pythonscript "-script=$script")
-if [[ $TRP_HEAD_MODE == rig ]]; then
+if [[ $TRP_HEAD_MODE == rig || $TRP_HEAD_MODE == textures ]]; then
     cp -p Content/TRPGenerated/MetaHuman/MHC_Mira25.uasset "$out/"
     sha256sum "$out/MHC_Mira25.uasset" > "$out/before.sha256"
 elif [[ $TRP_HEAD_MODE == bind ]]; then
@@ -44,6 +44,7 @@ if [[ $TRP_HEAD_MODE == rig ]]; then
     exit 0
 fi
 case "$TRP_HEAD_MODE" in
+    textures) grep -F "TRP_TEXTURES_READY" "$log" ;;
     export) grep -F "TRP_RIG_HEAD_SAVED" "$log" ;;
     bind) grep -F "TRP_RIG_BOUND" "$log" ;;
     motion) grep -F "TRP_MIRA_MOTION_COMPLETE" "$log" ;;
