@@ -10,6 +10,7 @@ source Automation/ue-env.sh
 extra=""
 selection=(-TRPBody=S -TRPGarment=W21_S_base)
 if [[ ${3:-} == dressing ]]; then selection=(-TRPDressingCheck); fi
+if [[ ${3:-} == motion ]]; then selection=(-TRPDressedMotion); fi
 if [[ ${3:-} == serial ]]; then extra=",p.Chaos.DisablePhysicsParallelFor 1,p.Chaos.SingleWorkerPhysics 1,p.Chaos.DisableCollisionParallelFor 1"; fi
 "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/TRP.uproject" -game "-TRPFittingRoom=$room" "${selection[@]}" \
     -vulkan -windowed -ForceRes -NoVSync -nosound -nosplash -nop4 -stdout -FullStdOutLogOutput -NoLogTimes \

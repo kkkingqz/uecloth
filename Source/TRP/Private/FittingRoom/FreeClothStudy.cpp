@@ -1,6 +1,7 @@
 #if WITH_EDITOR
 #include "SurfacePlayback.h"
 #include "FrameStudyBridge.h"
+#include "DressedMotionStudy.h"
 #include "FabricLab.h"
 #include "Garment/PatternCloth.h"
 #include "ChaosCloth/ChaosClothConstraints.h"
@@ -276,6 +277,7 @@ struct FStudy
     int32 Index=0,Step=0,Warm=0;
     FCase Case;
     FFrameStudyBridge Bridge;
+    TUniquePtr<FDressedMotionStudy> Motion;
     const bool Dressing=FParse::Param(FCommandLine::Get(),TEXT("TRPDressingCheck"));
     TUniquePtr<FSolve> Active;
     TArray<FVec> Positions,Unmixed;
@@ -286,6 +288,11 @@ struct FStudy
         if (!Warm)
         {
             if (!Bridge.Open() || !GSupportsTimestampRenderQueries || !FFileHelper::LoadFileToStringArray(Lines,*(P.ProfileDir/TEXT("plan.txt"))) || Lines.IsEmpty()) return false;
+            if (FParse::Param(FCommandLine::Get(),TEXT("TRPDressedMotion")))
+            {
+                if (Dressing || Bridge.Handle<0) return false;
+                Motion=MakeUnique<FDressedMotionStudy>();
+            }
             int32 W=0,H=0;
             World->GetFirstPlayerController()->GetViewportSize(W,H);
             UE_LOG(LogTemp,Display,TEXT("V07_BEGIN %dx%d cases=%d"),W,H,Lines.Num());
@@ -325,6 +332,7 @@ struct FStudy
         }
         if (Index==Lines.Num())
         {
+            Motion.Reset();
             UE_LOG(LogTemp,Display,TEXT("V07_COMPLETE %d"),Index);
             FPlatformMisc::RequestExit(false);
             return true;
@@ -335,9 +343,15 @@ struct FStudy
             UE_LOG(LogTemp,Display,TEXT("V07_START %s"),*Lines[Index]);
             P.SetMode(0);
             if (P.Item!=Case.Item && !P.ChangePair(P.BodyKey,Case.Item)) return false;
-            const int32 K=P.Clips.IndexOfByPredicate([this](const auto& Clip){return Clip.Key==Case.Clip;});
+            const int32 K=Motion ? 0 : P.Clips.IndexOfByPredicate([this](const auto& Clip){return Clip.Key==Case.Clip;});
             if (K<0) return false;
-            if (Dressing)
+            if (Motion)
+            {
+                if (P.Clips.Num()!=1 || P.Clips[0].Count!=1 || !P.Hybrid ||
+                    !Motion->Begin(World,P.ProfileDir,Case.Clip,Case.Count)) return false;
+                UE_LOG(LogTemp,Display,TEXT("V962_SINGLE %s %s %d"),*Case.Item,*Case.Clip,Case.Count);
+            }
+            else if (Dressing)
             {
                 // The input contains a single equipped stance and no motion history.
                 if (Bridge.Handle>=0 || P.Clips.Num()!=1 || P.Clips[K].Count!=1 ||
@@ -365,6 +379,7 @@ struct FStudy
         const bool Connected=Bridge.Handle>=0;
         if (Connected)
         {
+            if (Motion && !Motion->Send(Bridge,Index,Step)) return false;
             if (Case.Blend!=3 || Case.Stride!=1 || Case.Refresh!=1 || Case.Body!=TEXT("all") ||
                 Case.Option==TEXT("record") || !Bridge.Exchange(Index,Step,false,X,G)) return false;
         }
