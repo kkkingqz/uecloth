@@ -1,0 +1,14 @@
+case,source,body,code,mode,limits,measured,first_below,first_body_hit,first_fabric_hit,first_loop_loss,end_waist_mm,run_s
+Archive_B_W44_0,V05,B,W44,archive,none,423,,,,,1.82,
+Archive_B_W44_1,V05,B,W44,archive,none,302,,,,,2.79,
+Archive_S_W44_0,V05,S,W44,archive,none,423,,,,,51.12,
+Archive_S_W44_1,V05,S,W44,archive,none,302,,,,,49.11,
+Archive_T_W44_0,V05,T,W44,archive,none,423,,,,,33.07,
+Archive_T_W44_1,V05,T,W44,archive,none,302,,,,,29.7,
+Formed_B_665,V05,B,W49,formed,none,1026,,59,61,67,-100.36,
+LoopsBoth,V09.2,B,W49,belt,both,1026,,55,54,,-87.41,586.68
+RibMotion_B_665,V05,B,W49,belt,none,1026,141,145,161,248,-879.05,
+WebbingMotion_B_665,V05,B,W49,webbing,none,604,148,259,488,,-648.56,
+WovenBoth,V09.2,B,W49,webbing,both,604,,,,,-164.91,343.72
+WovenDepth,V09.2,B,W49,webbing,depth,604,,,,,-158.95,393.4
+WovenLength,V09.2,B,W49,webbing,length,604,130,229,440,,-839.45,376.57

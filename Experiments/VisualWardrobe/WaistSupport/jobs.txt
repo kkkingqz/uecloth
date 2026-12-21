@@ -1,0 +1,4 @@
+WovenLength WebbingMotion_B_665 length
+WovenDepth WebbingMotion_B_665 depth
+WovenBoth WebbingMotion_B_665 both
+LoopsBoth RibMotion_B_665 both

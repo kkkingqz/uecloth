@@ -399,6 +399,10 @@ void FSurfacePlayback::Advance(double Seconds)
 {
     if (!Playing) return;
     Clock+=Seconds*60.;
+    // An exact frame seek can round down in seconds (123 / 60 * 60 < 123).
+    // Snap arithmetic noise only. Preserve fractional time across ordinary ticks.
+    const double Nearest=FMath::RoundToDouble(Clock);
+    if (FMath::Abs(Clock-Nearest)<1.e-10) Clock=Nearest;
     const int32 Steps=FMath::FloorToInt(Clock);
     Clock-=Steps;
     if (PingPong && Current().Count>1)
