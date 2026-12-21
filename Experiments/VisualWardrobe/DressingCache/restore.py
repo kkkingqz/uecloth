@@ -53,7 +53,7 @@ def export(package,uid,out):
     assert offset==n and pin.shape==weight.shape==(n,)
     room=out/'room'/uid
     room.mkdir(parents=True)
-    (room/'clips.txt').write_text(f'Anny B|{uid}|{uid}|L\nstand|stand|1|0|0\n')
+    (room/'clips.txt').write_text(f'Anny {package.body}|{uid}|{uid}|L\nstand|stand|1|0|0\n')
     with (room/'sf7.bin').open('xb') as fp:
         np.array([0x31504653,1,60,1],'<i4').tofile(fp)
         for x,f in [(skin,b['faces']),(pos,faces)]:

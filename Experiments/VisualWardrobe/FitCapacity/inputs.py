@@ -23,13 +23,15 @@ MAXIMUM={'sport':(2.05,2.40,2.20),'rib':(1.50,2.25,1.80),
          'linen':(1.06,1.09,1.16),'denim':(1.08,1.10,1.15)}
 
 
-def load(code,b):
+def load(code,b,*,placement_only=False):
     g,info=item(patterns,code)
     spec={k:dict(zip(('warp','weft','bias'),v)) for k,v in MAXIMUM.items()}
     assert info['size']=='L' and info['hard_max_ratio'] is None
     cap=limits(g,dict(info,hard_max_ratio=spec))
     assert (cap>=g['work_ratio']).all()
-    r=dict(np.load(matrix/b/'rig.npz'))
+    with np.load(matrix/b/'rig.npz') as rig:
+        fields=('vertices_cm','faces','waist_z') if placement_only else rig.files
+        r={k:rig[k] for k in fields}
     x=np.ascontiguousarray(r['vertices_cm'],float)*10
     support=np.unique(np.concatenate([v for k,v in info['supports'].items() if k!='underband']))
     geo=Geometry(previous/'geometry.so',r['faces'],g)

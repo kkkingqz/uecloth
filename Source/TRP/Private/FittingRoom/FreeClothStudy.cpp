@@ -363,7 +363,8 @@ struct FStudy
             if (K<0) return false;
             if (Motion)
             {
-                if (P.Clips.Num()!=1 || P.Clips[0].Count!=1 || !P.Hybrid ||
+                const bool Bound=Case.Option==TEXT("bound");
+                if (P.Clips.Num()!=1 || P.Clips[0].Count!=1 || (Bound ? bool(P.Hybrid) : !P.Hybrid) ||
                     !Motion->Begin(World,P.ProfileDir,Case.Clip,Case.Count)) return false;
                 UE_LOG(LogTemp,Display,TEXT("V962_SINGLE %s %s %d"),*Case.Item,*Case.Clip,Case.Count);
             }
@@ -418,9 +419,17 @@ struct FStudy
         const bool Routed=Motion && Motion->Routed();
         const bool Cold=Routed && Motion->Reset;
         const bool Restart=Rebuild || Cold;
-        if (Routed && Step && (!Active || Active->StateCRC()!=PreviousState || Rebuild)) return false;
+        // A fully fitted inner layer has no dynamic particles or Chaos state.
+        const bool Bound=Motion && Case.Option==TEXT("bound");
+        if (Routed && !Bound && Step && (!Active || Active->StateCRC()!=PreviousState || Rebuild)) return false;
         const double T=FPlatformTime::Seconds();
-        if (Case.Option!=TEXT("record"))
+        if (Bound)
+        {
+            if (Active || Case.Blend!=3 || (Step && Rebuild)) return false;
+            Level=Target;
+            Unmixed.Append(G);
+        }
+        else if (Case.Option!=TEXT("record"))
         {
             if (TimingOnly && Step && Restart) return false;
             if (Restart)
@@ -442,7 +451,7 @@ struct FStudy
             else if (Case.Blend==3) Unmixed.Append(G);
         }
         const double Cost=(FPlatformTime::Seconds()-T)*1000;
-        if (Routed) PreviousState=Active->StateCRC();
+        if (Routed && !Bound) PreviousState=Active->StateCRC();
         const double BeforeOutput=FPlatformTime::Seconds();
         if (Connected && !Bridge.Exchange(Index,Step,true,X,G)) return false;
         const double BeforeSubmit=FPlatformTime::Seconds();

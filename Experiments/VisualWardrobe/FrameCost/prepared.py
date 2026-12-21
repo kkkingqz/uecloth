@@ -237,7 +237,7 @@ class Prepared(Character):
         env=self.cover(body,parts[0]) if self.cover else None
         self.bound=bound
         self.current=parts[-1]
-        if not hasattr(self,'show'):
+        if self.uid!='W09' and not hasattr(self,'show'):
             self.show=DisplayFit(m,self.geo,bound,self.current)
         g=np.vstack(parts[::-1])
         row=dict(body_ms=1000*(mid-begin),guide_gpu_ms=gpu,guide_ms=1000*(clock()-mid),
