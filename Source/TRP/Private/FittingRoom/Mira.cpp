@@ -17,7 +17,8 @@ bool FMira::FBody::Load(const FString& Path, int32 FaceCount)
     if (!In) return false;
     int32 Code = 0, Points = 0;
     *In << Code << Points << Count << Ring;
-    if (Code != 0x3241524d || Points != 68558 || Count < 1 || Ring != 180 ||
+    const bool HasShape = Code == 0x3341524d;
+    if ((!HasShape && Code != 0x3241524d) || Points != 68558 || Count < 1 || Ring != 180 ||
         !Mesh.Load(*In, 0) || Count > Mesh.Raw.Num()-Ring) return false;
     const int32 N = Mesh.Raw.Num()-Count;
     In->Serialize(Anchors, sizeof(Anchors));
@@ -37,6 +38,15 @@ bool FMira::FBody::Load(const FString& Path, int32 FaceCount)
     Read(Fraction, N);
     TArray<FVector2f> FaceUV;
     Read(FaceUV,Mesh.Kind.Num());
+    if (HasShape)
+    {
+        int32 Num = 0;
+        *In << Num;
+        if (In->IsError() || Num <= 0 || Num > Count) return false;
+        Read(ShapePoints,Num);
+        Read(ShapeEdges,Num);
+        Read(ShapeOffsets,Num);
+    }
     if (In->IsError() || !In->AtEnd()) return false;
     for (int32 I=0; I<FaceUV.Num(); ++I)
     {
@@ -48,6 +58,12 @@ bool FMira::FBody::Load(const FString& Path, int32 FaceCount)
     auto Valid = [](FIntPoint P, int32 Limit){ return P.X>=0 && P.Y>=0 && P.X<Limit && P.Y<Limit; };
     for (int32 I=0; I<Count; ++I)
         if (!Valid(Source[I],Points) || Nearest[I]<0 || Nearest[I]>=Ring) return false;
+    for (int32 J=0; J<ShapePoints.Num(); ++J)
+    {
+        const int32 I = ShapePoints[J];
+        if (I<0 || I>=Count || (J && ShapePoints[J-1]>=I) || Blend[I]!=0 || Follow[I]!=0 ||
+            !Valid(ShapeEdges[J],Points) || ShapeOffsets[J].ContainsNaN()) return false;
+    }
     for (auto Pair : Cut) if (!Valid(Pair,FaceCount)) return false;
     return true;
 }
@@ -207,6 +223,18 @@ bool FMira::Submit(FSurfacePlayback& P, bool Check)
             Points[I] = FMath::Lerp(Points[I],Target,B.Follow[I]);
         }
     }
+    // Запись и Idle дают прежнюю поверхность. Переносим локальное смещение
+    // по треугольнику текущего кадра, не изменяя общий буфер воспроизведения.
+    for (int32 J=0; J<B.ShapePoints.Num(); ++J)
+    {
+        const int32 I = B.ShapePoints[J];
+        const auto Edge = B.ShapeEdges[J];
+        const auto D = B.ShapeOffsets[J];
+        const auto X = (Raw[Edge.X] - Points[I]).GetSafeNormal();
+        const auto Z = FVector3f::CrossProduct(X, Raw[Edge.Y] - Points[I]).GetSafeNormal();
+        if (X.IsZero() || Z.IsZero()) return false;
+        Points[I] += X*D.X + FVector3f::CrossProduct(Z,X)*D.Y + Z*D.Z;
+    }
     auto& Mesh = *P.Display.Mesh;
     Mesh.SetMaterial(0,Material.Get());
     Changed = false;
@@ -222,6 +250,12 @@ bool FMira::CheckIdle(FFabricLab& Lab)
     const auto Cloth = P.Parts[1].Raw;
     auto& B = Bodies.FindChecked(P.Body);
     const auto Neutral = B.Mesh.Raw;
+    float Delta = 0;
+    for (int32 I : B.ShapePoints)
+        Delta = FMath::Max(Delta, FVector3f::Distance(Neutral[I],Source[B.Source[I].X]));
+    if (!B.ShapePoints.IsEmpty() && !(Delta>0)) return false;
+    UE_LOG(LogTemp,Display,TEXT("TRP_MIRA_SHAPE %s points=%d max_mm=%.6f"),
+        *P.Item, B.ShapePoints.Num(), Delta*1000);
     Lab.ToggleIdle();
     if (!Enabled || P.Playing || !Lab.Submit()) return false;
     const auto First = B.Mesh.Raw;

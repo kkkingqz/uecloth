@@ -17,21 +17,9 @@ import audit
 import fit_mira
 
 
-@torch.no_grad()
-def build(out, template):
-    torch.set_num_threads(2)
-    profile = json.loads((out / 'request.json').read_text())
-    key = profile.pop('id')
-    profile.pop('skin_seed')
+def inputs(template):
     model = anny.Anny(rig='makehuman-noexpression', topology='anny', skinning_method='lbs',
                       phenotypes='all', local_changes='all').float()
-    unknown = set(profile['local_changes']) - set(model.local_change_labels)
-    if unknown:
-        raise ValueError(f'Неизвестные каналы Anny {sorted(unknown)}')
-    age_map = SimpleShapeDistribution(model).morphological_age_mapping
-    age = float(age_map.morphological_to_anny_age(torch.tensor([float(profile['morphological_age'])])))
-    if not 0 <= age <= 1:
-        raise ValueError('Морфологический возраст вне диапазона Anny')
     # Шаблон даёт только общие связи, UV, веса и оператор сглаживания.
     top = dict(np.load(template / 'S/topology.npz'))
     if len(model.bone_labels) != 104 or not {'breast.L', 'breast.R'} <= set(model.bone_labels):
@@ -46,6 +34,23 @@ def build(out, template):
         raise ValueError('Несовместимые веса плотной сетки')
     with np.load(template / 'stencil.npz') as s:
         refine = csr_matrix((s['weight'], s['ids'], s['start']), shape=(68558, 13718))
+    return model, top, ref, refine
+
+
+@torch.no_grad()
+def build(out, template):
+    torch.set_num_threads(2)
+    profile = json.loads((out / 'request.json').read_text())
+    key = profile.pop('id')
+    profile.pop('skin_seed')
+    model, top, ref, refine = inputs(template)
+    unknown = set(profile['local_changes']) - set(model.local_change_labels)
+    if unknown:
+        raise ValueError(f'Неизвестные каналы Anny {sorted(unknown)}')
+    age_map = SimpleShapeDistribution(model).morphological_age_mapping
+    age = float(age_map.morphological_to_anny_age(torch.tensor([float(profile['morphological_age'])])))
+    if not 0 <= age <= 1:
+        raise ValueError('Морфологический возраст вне диапазона Anny')
     folder = out / 'body' / key
     folder.mkdir(parents=True)
     neutral, tails, resolved, params, stats = generate.resolve_shape(
