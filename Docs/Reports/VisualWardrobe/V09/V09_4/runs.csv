@@ -1,0 +1,25 @@
+run,scope,status,note
+tiles,25x1024,done,PR4 seed by fabric
+pack,50,done,Mask and Weave
+material,51,done,Initial UE import
+material_heat,51,done,Reimport with vertex colour view
+pilot,W21_B_base,failed,Name collision with TissueKinematics.prepare
+pilot2,W21_B_base,failed,Reordering sys.path did not replace cached module
+pilot3,4,done,Explicit OutfitContact.prepare and Cover imports
+build1,TRPEditor,done,First version
+test1/W21_B_base,3 of 7,interrupted,Exit 143 during fourth request. Not included in totals
+test1/W21_B_top,7,done,Catalogue working extension
+test1/W44_T_base,7,done,Catalogue working extension
+test1/W44_B_top,7,done,Catalogue working extension
+uvtest,15,done,UV arrays
+build2,TRPEditor,done,Working extension fields and reference preview
+smoke,Entry,done,NullRHI
+test2/W21_B_base,7,done,Repeat with edited working extension
+preview,15+25,done,Archive checks and distinct material shots
+summary_import,Python,failed,Body.audit shadowed local audit. Explicit FabricEditor.audit used on repeat
+summary,4,done,Assembly and directional replay
+build3,TRPEditor,done,Peak and warning plus zone display
+smoke3,Entry,done,NullRHI
+focus/W21_B_base,1,done,Load from preset and confirm measured peak on frame 169
+import_probe,Python,failed,Interactive shell lacked the path of the scripts
+import_check,Python,done,With script directory and actual baseline preparation

@@ -32,7 +32,7 @@ class WithTop:
         return (z*.001).astype('f'),0.,1000*(time.perf_counter()-start)
 
 
-def run(conn,out,ax,h,c5):
+def run(conn,out,ax,h,c5,configure=None):
     wp.set_device('cuda:0')
     timings=[]
     t,_=item(patterns,'W09')
@@ -45,6 +45,8 @@ def run(conn,out,ax,h,c5):
         mode=uid[6:]
         print(name,'start',flush=True)
         s=model(ax,pair)
+        if configure is not None:
+            configure(s)
         nb,outer=len(s.m.rest),len(s.m.guide)
         n=outer+3*SEG*has_belt(mode)+len(t['mass'])*has_top(mode)
         data=view(out/'room',uid,'move',n,nb)

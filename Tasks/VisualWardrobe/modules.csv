@@ -33,6 +33,8 @@ FrictionPressure,V08 V09 V12,Experiments/VisualWardrobe/FrictionPressure/run.sh,
 MovingBoundary,V08 V09 V12,Experiments/VisualWardrobe/MovingBoundary/run.sh,Docs/Reports/VisualWardrobe/V08/V08_4/README.md
 ClothSurface,V08 V09 V12,Experiments/VisualWardrobe/ClothSurface/run.sh,Docs/Reports/VisualWardrobe/V08/V08_5/README.md
 SkirtContact,V08 V09 V12,Experiments/VisualWardrobe/SkirtContact/run.sh,Docs/Reports/VisualWardrobe/V08/V08_6/README.md
+FabricEditor,V09 V12,Experiments/VisualWardrobe/FabricEditor/run.sh,Docs/Reports/VisualWardrobe/V09/V09_4/README.md
+FabricTextures,V09 V12,Experiments/VisualWardrobe/FabricEditor/material.sh,Docs/Reports/VisualWardrobe/V09/V09_4/README.md
 OutfitContact,V09 V12,Experiments/VisualWardrobe/OutfitContact/run.sh,Docs/Reports/VisualWardrobe/V09/V09_3/README.md
 WaistSupport,V09 V12,Experiments/VisualWardrobe/WaistSupport/run.sh,Docs/Reports/VisualWardrobe/V09/V09_2/README.md
 FramePipeline,V09 V12,Experiments/VisualWardrobe/FramePipeline/run.sh,Docs/Reports/VisualWardrobe/V09/V09_1/README.md

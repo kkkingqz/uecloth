@@ -23,3 +23,4 @@ __pycache__/
 # Local, continuously written model output, retained for review before versioning.
 /Docs/Reports/VisualWardrobe/V05/OpenRouter/
 /Docs/Reports/VisualWardrobe/V07/OpenRouter/
+/Content/TRPGenerated/Fabric/

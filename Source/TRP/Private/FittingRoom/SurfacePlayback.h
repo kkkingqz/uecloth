@@ -29,6 +29,9 @@ struct FRecordedClip
 
 struct FSurfacePlayback
 {
+#if WITH_EDITOR
+    TSharedPtr<struct FFabricLab> Fabric;
+#endif
     TUniquePtr<FArchive> Stream, TrackOut;
     TUniquePtr<FSurfaceChaos> Hybrid;
     FString ExportDir, WardrobeRoot;

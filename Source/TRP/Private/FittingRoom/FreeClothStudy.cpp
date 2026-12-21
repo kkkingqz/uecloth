@@ -1,6 +1,7 @@
 #if WITH_EDITOR
 #include "SurfacePlayback.h"
 #include "FrameStudyBridge.h"
+#include "FabricLab.h"
 #include "Garment/PatternCloth.h"
 #include "ChaosCloth/ChaosClothConstraints.h"
 #include "ChaosCloth/ChaosClothingSimulationCloth.h"
@@ -54,9 +55,10 @@ struct FLayout
     TArray<FVector2f> PatternPositions;
     TArray<FClothVertBoneData> BoneData;
 };
+#include "FabricWeights.inl"
 struct FSolve
 {
-    TRPGarment::TMesh<FLayout> Mesh;
+    FFabricMesh Mesh;
     Chaos::FClothingSimulationConfig Config;
     TUniquePtr<Chaos::FClothingSimulationCloth> Cloth;
     TUniquePtr<Chaos::FClothingSimulationSolver> Solver;
@@ -196,6 +198,8 @@ struct FSolve
         if (Props.SetValue(FName(TEXT("NumSubsteps")),Case.Sub)<0 ||
             Props.SetValue(FName(TEXT("NumIterations")),Case.It)<0 ||
             Props.SetValue(FName(TEXT("MaxNumIterations")),Case.It)<0) return false;
+        if (Case.Option==TEXT("fabric") && (!P.Fabric ||
+            !Mesh.ApplyFabric(P.ProfileDir/TEXT("chaos.bin"),Props,DensityScale))) return false;
         if (Case.Kinematic) Props.AddValue(FName(TEXT("SelfCollideAgainstKinematicCollidersOnly")),true);
         Config.Initialize({Collection},true);
         if (SkinOnly(Case.Option) && !SkinFriction(Case.Option,!Changed)) return false;
@@ -381,7 +385,11 @@ struct FStudy
         const double BeforeOutput=FPlatformTime::Seconds();
         if (Connected && !Bridge.Exchange(Index,Step,true,X,G)) return false;
         const double BeforeSubmit=FPlatformTime::Seconds();
-        for (int I=0;I<2;++I) if (!P.Parts[I].Submit(*P.Display.Mesh,I,Connected)) return false;
+        if (P.Fabric)
+        {
+            if (!P.Fabric->Submit()) return false;
+        }
+        else for (int I=0;I<2;++I) if (!P.Parts[I].Submit(*P.Display.Mesh,I,Connected)) return false;
         const double Cpu=(FPlatformTime::Seconds()-Begin)*1000;
         Positions.Append(G);
         const auto* A=Active.Get();
@@ -400,6 +408,7 @@ struct FStudy
 
 namespace TRPRoom
 {
+#include "FabricTick.inl"
 bool TickFreeStudy(FSurfacePlayback& P,UWorld* World)
 {
     static TUniquePtr<Free::FStudy> Study;
