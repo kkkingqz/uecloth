@@ -1,0 +1,31 @@
+observe resumed
+shot resumed
+fit cold
+observe restarted
+seek 94
+observe cold58
+shot cold
+restore
+observe restored
+shot restored
+near
+equip W44_T_base
+seek 94
+observe skirt
+equip W44_B_top
+observe outfit
+select W44_waistband
+set 4 460
+set 8 0.5
+set 10 42
+color 643BAB
+fit
+observe belt
+shot belt
+equip W44_B_base
+observe unlayer
+equip W44_B_top
+observe relayer
+checkzoom
+restore
+observe final

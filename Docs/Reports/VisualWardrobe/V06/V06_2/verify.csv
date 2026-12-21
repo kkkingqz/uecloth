@@ -1,0 +1,37 @@
+body,joint,samples,probes,isolated_max_mm,xyz_rotation_max_mm,vertex,clip,k,other_bone_mm,weights,raw_max_mm
+S,knee.L,28,31,0.0,1.2772258,67265,sit,90,1.277226,pelvis.L=0.007401 upperleg01.L=0.442573 upperleg02.L=0.547234 spine05=0.002792,30.824143
+S,knee.R,28,31,0.0,1.2772263,63931,sit,90,1.277226,pelvis.R=0.007401 upperleg01.R=0.442573 upperleg02.R=0.547234 spine05=0.002792,30.824144
+S,elbow.L,28,31,0.0,8.6e-06,10021,elbow,60,0.0,upperarm02.L=0.017502 lowerarm01.L=0.982498,21.821494
+S,elbow.R,28,31,0.0,1.1e-06,3369,squat,30,0.0,upperarm02.R=0.017502 lowerarm01.R=0.982498,0.0
+B,knee.L,28,31,0.0,0.1647375,60955,travel,120,0.164737,lowerleg01.L=0.765072 lowerleg02.L=0.233463 foot.L=0.001465,24.706063
+B,knee.R,28,31,0.0,0.1082808,57522,wide_step,90,0.108281,lowerleg01.R=0.765072 lowerleg02.R=0.233463 foot.R=0.001465,24.706064
+B,elbow.L,28,31,0.0,6.9e-06,10021,elbow,60,0.0,upperarm02.L=0.017502 lowerarm01.L=0.982498,22.705728
+B,elbow.R,28,31,0.0,1.1e-06,3369,squat,30,0.0,upperarm02.R=0.017502 lowerarm01.R=0.982498,0.0
+T,knee.L,28,31,0.0,0.1494292,67956,travel,120,0.149429,lowerleg01.L=0.754589 lowerleg02.L=0.243961 foot.L=0.001450,14.938924
+T,knee.R,28,31,0.0,0.093771,64622,walk,30,0.093771,lowerleg01.R=0.754589 lowerleg02.R=0.243961 foot.R=0.001450,14.938924
+T,elbow.L,28,31,0.0,2.09e-05,10015,elbow,90,0.0,upperarm02.L=0.023880 lowerarm01.L=0.976120,23.438741
+T,elbow.R,28,31,0.0,1.1e-06,24940,travel,150,0.0,lowerarm01.R=0.999588 lowerarm02.R=0.000412,0.0
+Mid,knee.L,28,31,0.0,0.1775538,67956,travel,120,0.177554,lowerleg01.L=0.754589 lowerleg02.L=0.243961 foot.L=0.001450,20.617033
+Mid,knee.R,28,31,0.0,0.1132582,64622,wide_step,90,0.113258,lowerleg01.R=0.754589 lowerleg02.R=0.243961 foot.R=0.001450,20.617033
+Mid,elbow.L,28,31,0.0,7.7e-06,10021,elbow,60,0.0,upperarm02.L=0.017502 lowerarm01.L=0.982498,22.630238
+Mid,elbow.R,28,31,0.0,1e-06,3369,squat,30,0.0,upperarm02.R=0.017502 lowerarm01.R=0.982498,0.0
+Sport,knee.L,28,31,0.0,0.1665732,60955,travel,120,0.166573,lowerleg01.L=0.765072 lowerleg02.L=0.233463 foot.L=0.001465,19.400566
+Sport,knee.R,28,31,0.0,0.1051105,57522,wide_step,90,0.10511,lowerleg01.R=0.765072 lowerleg02.R=0.233463 foot.R=0.001465,19.400566
+Sport,elbow.L,28,31,0.0,1.22e-05,44755,elbow,90,0.0,upperarm02.L=0.023407 lowerarm01.L=0.976593,22.538707
+Sport,elbow.R,28,31,0.0,1.1e-06,24940,travel,150,0.0,lowerarm01.R=0.999588 lowerarm02.R=0.000412,0.0
+Wide,knee.L,28,31,0.0,0.1778241,67956,travel,120,0.177824,lowerleg01.L=0.754589 lowerleg02.L=0.243961 foot.L=0.001450,20.175738
+Wide,knee.R,28,31,0.0,0.1129615,64622,wide_step,90,0.112962,lowerleg01.R=0.754589 lowerleg02.R=0.243961 foot.R=0.001450,20.175738
+Wide,elbow.L,28,31,0.0,4.5e-06,10021,elbow,60,0.0,upperarm02.L=0.017502 lowerarm01.L=0.982498,22.702797
+Wide,elbow.R,28,31,0.0,1e-06,3369,squat,30,0.0,upperarm02.R=0.017502 lowerarm01.R=0.982498,0.0
+Deep,knee.L,28,31,0.0,0.1775874,67956,travel,120,0.177587,lowerleg01.L=0.754589 lowerleg02.L=0.243961 foot.L=0.001450,20.153963
+Deep,knee.R,28,31,0.0,0.1129525,64622,wide_step,90,0.112952,lowerleg01.R=0.754589 lowerleg02.R=0.243961 foot.R=0.001450,20.153963
+Deep,elbow.L,28,31,0.0,8.1e-06,10021,elbow,60,0.0,upperarm02.L=0.017502 lowerarm01.L=0.982498,22.703512
+Deep,elbow.R,28,31,0.0,1e-06,3369,squat,30,0.0,upperarm02.R=0.017502 lowerarm01.R=0.982498,0.0
+Compact,knee.L,28,31,0.0,5.8085003,67263,sit,90,5.8085,pelvis.L=0.022889 upperleg01.L=0.527871 upperleg02.L=0.441108 spine05=0.008133,38.422993
+Compact,knee.R,28,31,0.0,5.8085074,63929,sit,90,5.808507,pelvis.R=0.022889 upperleg01.R=0.527871 upperleg02.R=0.441108 spine05=0.008133,38.423001
+Compact,elbow.L,28,31,0.0,6.9e-06,10021,elbow,60,0.0,upperarm02.L=0.017502 lowerarm01.L=0.982498,21.04225
+Compact,elbow.R,28,31,0.0,1.1e-06,3369,squat,30,0.0,upperarm02.R=0.017502 lowerarm01.R=0.982498,0.0
+Lean,knee.L,28,31,0.0,0.0967721,11309,travel,120,0.096772,lowerleg01.L=0.815824 lowerleg02.L=0.183688 foot.L=0.000488,14.449218
+Lean,knee.R,28,31,0.0,0.0605413,4707,walk,30,0.060541,lowerleg01.R=0.815824 lowerleg02.R=0.183688 foot.R=0.000488,14.449218
+Lean,elbow.L,28,31,0.0,7.5e-06,10015,elbow,60,0.0,upperarm02.L=0.023880 lowerarm01.L=0.976120,24.324813
+Lean,elbow.R,28,31,0.0,1.1e-06,3369,squat,30,0.0,upperarm02.R=0.017502 lowerarm01.R=0.982498,0.0

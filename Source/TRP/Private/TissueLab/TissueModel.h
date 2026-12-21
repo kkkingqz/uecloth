@@ -68,7 +68,7 @@ struct FModel
     bool Start(int32 Index);
     bool Advance(bool Surface=true);
     bool Pose(bool First,bool Surface=true);
-    bool Seek(int32 Target);
+    bool Seek(int32 Target,int32 From=0);
     bool Apply();
     int32 Last() const { return Body.Clips[Clip].Num()-1; }
     const FMatrix34* Matrices() const { return Body.Clips[Clip].Data.GetData()+Frame*NBone; }

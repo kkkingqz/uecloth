@@ -9,6 +9,7 @@
 #include "RHI.h"
 #if WITH_EDITOR
 #include "ShaderCompiler.h"
+#include "FabricLab.h"
 #endif
 
 namespace TRPRoom
@@ -27,6 +28,11 @@ bool FRecordedPart::Load(FArchive& In,int32 Id)
     int32 Count[3]={};
     In.Serialize(Count,sizeof(Count));
     const int32 Points=Count[0], Render=Count[1], Corners=Count[2];
+#if WITH_EDITOR
+    // A V09.5 track may contain just the unloaded skin, without a placeholder garment.
+    if (Id==1 && Points==0 && Render==0 && Corners==0 && !In.IsError() &&
+        FParse::Param(FCommandLine::Get(),TEXT("TRPBareTracks"))) return true;
+#endif
     if (In.IsError() || Points<3 || Points>200000 || Render<Points || Render>400000 ||
         Corners<3 || Corners>1500000 || Corners%3 || !ReadSurfaceData(In,Weld,Render) ||
         !ReadSurfaceData(In,Indices,Corners) || !ReadSurfaceData(In,RestUV,Render) ||
@@ -72,6 +78,7 @@ bool FRecordedPart::Submit(UProceduralMeshComponent& Mesh,int32 Id,bool Check)
         const auto Axis=FMath::Abs(N[I].Z)>.98?FVector::RightVector:FVector::UpVector;
         Tangent[I].TangentX=(Axis^N[I]).GetSafeNormal();
     }
+    if (Id==INDEX_NONE) return true; // V09.4 splits the welded normals into material sections below.
     if (!Mesh.GetProcMeshSection(Id))
         Mesh.CreateMeshSection(Id,V,Indices,N,UV,Marks,Kind,{},{},Tangent,false);
     else
@@ -173,6 +180,9 @@ bool FSurfacePlayback::ChangePair(const FString& Figure,const FString& Key)
     Stride=Next.Stride;
     Color=Next.Color;
     Material->SetVectorParameterValue(TEXT("ClothColor"),Color);
+#if WITH_EDITOR
+    if (Fabric && Fabric->Reference && !Fabric->LoadPieces()) return false;
+#endif
     ReplaceMesh=true;
     if (!Hybrid && Zones) ToggleZones();
     SetMode(PreferredMode);
@@ -268,6 +278,14 @@ bool FSurfacePlayback::Load(const FString& Root)
     }
     UE_LOG(LogTemp,Display,TEXT("TRP_SURFACE_READY %s %s clips=%d points=%d+%d"),*Body,*Item,Clips.Num(),
         Parts[0].Raw.Num(),Parts[1].Raw.Num());
+#if WITH_EDITOR
+    FString Lab;
+    if (FParse::Value(FCommandLine::Get(),TEXT("TRPFabricLab="),Lab))
+    {
+        Fabric=MakeShared<FFabricLab>(*this);
+        if (!Live || (Items.IsEmpty() && (!Hybrid || Mode)) || !Fabric->Load(Lab)) return false;
+    }
+#endif
     if (!Draw()) return false;
     LoadMs=(FPlatformTime::Seconds()-Begin)*1000.;
     return true;
@@ -293,12 +311,14 @@ void FSurfacePlayback::Toggle()
 }
 void FSurfacePlayback::ToggleGrid()
 {
+    Shown=-1;
     Zones=false;
     Grid=!Grid;
     Material->SetScalarParameterValue(TEXT("Grid"),Grid?1.f:0.f);
 }
 void FSurfacePlayback::ToggleZones()
 {
+    Shown=-1;
     Grid=false;
     Zones=Hybrid && !Zones;
     Material->SetScalarParameterValue(TEXT("Grid"),Zones?2.f:0.f);
@@ -359,7 +379,7 @@ bool FSurfacePlayback::Draw()
     if (Stream->Tell()!=Position) Stream->Seek(Position);
     if (Stream->IsError()) return false;
     for (auto& Part:Parts)
-        if (!ReadSurfaceData(*Stream,Part.Raw,Part.Raw.Num())) return false;
+        if (Part.Raw.Num() && !ReadSurfaceData(*Stream,Part.Raw,Part.Raw.Num())) return false;
     LastSolveMs=0.;
     if (Mode)
     {
@@ -373,6 +393,14 @@ bool FSurfacePlayback::Draw()
         Display.Mesh->ClearAllMeshSections();
         ReplaceMesh=false;
     }
+#if WITH_EDITOR
+    if (Fabric)
+    {
+        if (!Fabric->Submit()) return false;
+        Shown=Position;
+        return true;
+    }
+#endif
     for (int32 I=0; I<2; ++I)
         if (!Parts[I].Submit(*Display.Mesh,I,Audit)) return false;
     Shown=Position;
@@ -399,6 +427,10 @@ void FSurfacePlayback::Advance(double Seconds)
 {
     if (!Playing) return;
     Clock+=Seconds*60.;
+    // An exact frame seek can round down in seconds (123 / 60 * 60 < 123).
+    // Snap arithmetic noise only. Preserve fractional time across ordinary ticks.
+    const double Nearest=FMath::RoundToDouble(Clock);
+    if (FMath::Abs(Clock-Nearest)<1.e-10) Clock=Nearest;
     const int32 Steps=FMath::FloorToInt(Clock);
     Clock-=Steps;
     if (PingPong && Current().Count>1)
@@ -413,6 +445,10 @@ void FSurfacePlayback::Advance(double Seconds)
     Frame+=Steps;
     if (Frame>=Current().Count)
     {
+#if WITH_EDITOR
+        if (Loop && Fabric && Fabric->Shared) Frame=36+(Frame-36)%(Current().Count-36);
+        else
+#endif
         if (Loop) Frame%=Current().Count;
         else Seek(Current().Count-1);
     }
@@ -499,6 +535,14 @@ bool FSurfacePlayback::CheckPlayback()
 
 bool FSurfacePlayback::Tick(UWorld* World,float Seconds)
 {
+#if WITH_EDITOR
+    if (Fabric && (!Fabric->Reference || Fabric->Testing)) return Fabric->Tick(World,Seconds);
+    if (!ProfileDir.IsEmpty() && FParse::Param(FCommandLine::Get(),TEXT("TRPFreeStudy")))
+    {
+        extern bool TickFreeStudy(FSurfacePlayback&,UWorld*);
+        return TickFreeStudy(*this,World);
+    }
+#endif
     if (!ProfileDir.IsEmpty()) return Measure(World);
     // Automated shots use the same crop and object angles as reference.py.
     struct FShot {const TCHAR* Key; int32 Sample; const TCHAR* File; bool ShowGrid=false;};

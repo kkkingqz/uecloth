@@ -1,0 +1,48 @@
+{
+  "presets": [
+    {
+      "file": "Jelena.uasset",
+      "bytes": 9339012,
+      "sha256": "0e9142c636f0038286b647baf99022e307c67e3020c14df5da8c779d707e8737"
+    },
+    {
+      "file": "Vivian.uasset",
+      "bytes": 9103034,
+      "sha256": "678c55d9761380cfb27ee62a3f883e8d125cd4d5f1cb0d18f29bcb08fbe52be9"
+    }
+  ],
+  "generated": [
+    {
+      "file": "MHC_Mira25.uasset",
+      "bytes": 9330667,
+      "sha256": "ab787cde290ccd450017f413fd7cb4d200ad7a344d5083aa33f6f22e12830dd2"
+    },
+    {
+      "file": "MHC_Mira25_Head.uasset",
+      "bytes": 18576869,
+      "sha256": "1bf9eeae2b4a711cabb92b9931f82a918ee037fc151f5cf6eb79e46c71ab8027"
+    }
+  ],
+  "full_rig": [
+    {
+      "file": "FullRig/DNA/MHC_Mira25_Head.uasset",
+      "bytes": 47540166,
+      "sha256": "cfb82594a6d9e666372a9d91fe9c18be82e351d6cda7d8505c54a47c1a6fa362"
+    },
+    {
+      "file": "FullRig/MHC_Mira25_Head.uasset",
+      "bytes": 102917384,
+      "sha256": "d9d840c75b6d01320f2b5e3453a28fe1b6299d6ae93dcea4f6744e56e0028ef6"
+    },
+    {
+      "file": "MHC_Mira25.uasset",
+      "bytes": 45830106,
+      "sha256": "e3dc5b74b82692c7aaeb5cb595c555949627488151958965b99a8d0c5d1323b5"
+    },
+    {
+      "file": "MHC_Mira25_Head.uasset",
+      "bytes": 18576869,
+      "sha256": "1bf9eeae2b4a711cabb92b9931f82a918ee037fc151f5cf6eb79e46c71ab8027"
+    }
+  ]
+}

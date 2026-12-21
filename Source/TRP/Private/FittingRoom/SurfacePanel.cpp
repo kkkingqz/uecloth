@@ -1,4 +1,5 @@
 #include "SurfacePlayback.h"
+#include "FabricLab.h"
 #include "FitOrbit.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
@@ -104,6 +105,34 @@ public:
             Rates->AddSlot().FillWidth(1).Padding(1,0)[Button([this,Rate]{
                 return FString::Printf(TEXT("%s%g×"),P->Speed==Rate?TEXT("● "):TEXT(""),Rate);
             },TEXT("Скорость просмотра. Шаг расчёта ткани остаётся 1/60 с"),[this,Rate]{P->Speed=Rate;})];
+        auto Appearance=SNew(SVerticalBox);
+#if WITH_EDITOR
+        if (P->Fabric)
+        {
+            auto& Editor=*P->Fabric;
+            Appearance->AddSlot().AutoHeight()[Button([&Editor]{
+                return TEXT("Фактура · ")+Editor.Current().Edit.Code;
+            },TEXT("Следующая ткань PR4. Только внешний вид, физика контроля прежняя."),[&Editor]{
+                Editor.Preset(Editor.Tiles[(Editor.Tile(Editor.Current().Edit.Code)+1)%Editor.Tiles.Num()].Defaults.Code);
+            })];
+            for (int32 I=0;I<3;++I)
+                Appearance->AddSlot().AutoHeight()[SNew(SHorizontalBox)
+                    +SHorizontalBox::Slot().AutoWidth()[Text(I==0?TEXT("R  "):I==1?TEXT("G  "):TEXT("B  "),Mint,10)]
+                    +SHorizontalBox::Slot().FillWidth(1)[SNew(SSlider)
+                        .Value_Lambda([&Editor,I]{
+                            const auto C=Editor.Current().Edit.Color;
+                            return (I==0?C.R:I==1?C.G:C.B)/255.f;
+                        }).OnValueChanged_Lambda([&Editor,I](float X){
+                            Editor.Change([&](auto& S,const auto&){
+                                auto& C=S.Color;
+                                (I==0?C.R:I==1?C.G:C.B)=FMath::RoundToInt(X*255);
+                            });
+                            Editor.Paint();
+                        })]];
+            Appearance->AddSlot().AutoHeight()[Button([]{return TEXT("Исходный цвет и фактура");},
+                TEXT("Вернуть внешний вид ткани по PR4"),[&Editor]{Editor.Reset(true); Editor.Paint();})];
+        }
+#endif
         ChildSlot.HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(16)
         [
             SNew(SBox).WidthOverride(244)
@@ -114,6 +143,7 @@ public:
                     SNew(SVerticalBox)
                     +SVerticalBox::Slot().AutoHeight()[Text(TEXT("UE1.4   /   ПРИМЕРОЧНАЯ   ·   L"),Mint,10)]
                     +SVerticalBox::Slot().AutoHeight()[Figures]
+                    +SVerticalBox::Slot().AutoHeight()[Appearance]
                     +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,3)
                     [SAssignNew(Selector,SComboButton)
                         .Visibility(P->Items.IsEmpty()?EVisibility::Collapsed:EVisibility::Visible)
@@ -180,5 +210,11 @@ public:
         ];
     }
 };
-TSharedRef<SWidget> SurfacePanel(FSurfacePlayback& Player) {return SNew(SSurfacePanel,Player);}
+TSharedRef<SWidget> SurfacePanel(FSurfacePlayback& Player)
+{
+#if WITH_EDITOR
+    if (Player.Fabric && !Player.Fabric->Reference) return FabricPanel(*Player.Fabric);
+#endif
+    return SNew(SSurfacePanel,Player);
+}
 }

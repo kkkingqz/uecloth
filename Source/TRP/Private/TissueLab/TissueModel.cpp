@@ -174,14 +174,14 @@ bool FModel::Advance(bool Surface)
     return Pose(false,Surface);
 }
 
-bool FModel::Seek(int32 Target)
+bool FModel::Seek(int32 Target,int32 From)
 {
-    if (Target<0 || Target>Last()) return false;
+    if (From<0 || Target<From || Target>Last()) return false;
     Drive->Reset(Body);
-    // Reconstruct the full controller history, skin only the displayed frame.
-    for (Frame=0;Frame<Target;++Frame)
-        if (!Pose(Frame==0,false)) return false;
-    return Pose(Frame==0);
+    // Normal seeking replays from zero. V06.3 can cold-start at a later frame.
+    for (Frame=From;Frame<Target;++Frame)
+        if (!Pose(Frame==From,false)) return false;
+    return Pose(Frame==From);
 }
 
 bool FModel::Pose(bool First,bool Surface)

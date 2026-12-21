@@ -15,6 +15,7 @@
 #include "Rendering/SkinWeightVertexBuffer.h"
 #include "SkeletalMeshAttributes.h"
 #include "StaticToSkeletalMeshConverter.h"
+#include "RetargetStudy.h"
 
 namespace TRPBodyVariants
 {
@@ -205,6 +206,22 @@ static bool Build(const FInput& Data, int32 ShapeIndex, bool Shared, const FStri
         return true;
     };
     if (!WriteBind(Mesh->GetRefSkeleton().GetRefBonePose(),Mesh->GetRefBasesInvMatrix())) return false;
+    const FString Track=FPaths::GetPath(FPaths::GetPath(Path))/TEXT("motion.bin");
+    if (!Shared && FParse::Param(FCommandLine::Get(),TEXT("TRPRetarget")))
+    {
+        TUniquePtr<FArchive> Snapshot(IFileManager::Get().CreateFileWriter(*(Path+TEXT(".skinned"))));
+        if (!Snapshot) return false;
+        auto Sample=[&](TArray<FMatrix44f>& Pose)
+        {
+            TArray<FVector3f> Points;
+            USkinnedMeshComponent::ComputeSkinnedPositions(Component,Points,Pose,LOD,*Buffer);
+            if (Points.Num()!=Count) return false;
+            Snapshot->Serialize(Points.GetData(),Count*sizeof(FVector3f));
+            return !Snapshot->IsError();
+        };
+        if (!TRPRetarget::Study(Track,Path+TEXT(".motion"),Data.Names,Data.Parent,
+                                 Mesh->GetRefSkeleton(),Sample) || !Snapshot->Close()) return false;
+    }
     if (!Shared && IFileManager::Get().FileExists(*(Path+TEXT(".poses"))))
     {
         // Cross-check the external playback against UE's CPU skinning at every clip peak.

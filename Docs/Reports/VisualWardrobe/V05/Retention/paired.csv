@@ -1,0 +1,8 @@
+a,b,change,frames,identical,max_skin_mm,max_cloth_mm,median_cloth_k120_mm
+RibBand_B_665,RibMotion_B_665,continuation,121,1,0.0,0.0,0.0
+Webbing_B_665,WebbingMotion_B_665,continuation,121,1,0.0,0.0,0.0
+Formed_B_665,Full_B_665,solver,121,0,44.0923,147.765869,64.647194
+Belt_B_665,RibBand_B_665,waistband,121,0,22.018213,44.546951,14.925172
+Belt_B_665,FrictionOff_B_665,friction,121,0,38.883179,674.571655,623.501099
+Belt_B_665,Rigid_B_665,support,121,0,33.946728,158.146347,107.156227
+Belt_B_665,Loose_B_755,takeup,121,0,36.232494,440.056793,374.57132

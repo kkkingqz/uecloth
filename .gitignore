@@ -23,3 +23,8 @@ __pycache__/
 # Local, continuously written model output, retained for review before versioning.
 /Docs/Reports/VisualWardrobe/V05/OpenRouter/
 /Docs/Reports/VisualWardrobe/V07/OpenRouter/
+/Content/TRPGenerated/Fabric/
+/Content/TRPGenerated/MetaHuman/MHC_Mira25.uasset
+/Content/TRPGenerated/MetaHuman/MHC_Mira25_Head.uasset
+/Content/TRPGenerated/MetaHuman/FullRig/MHC_Mira25_Head.uasset
+/Content/TRPGenerated/MetaHuman/FullRig/DNA/MHC_Mira25_Head.uasset
