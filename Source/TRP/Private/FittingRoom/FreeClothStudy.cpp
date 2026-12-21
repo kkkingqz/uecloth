@@ -183,12 +183,17 @@ struct FSolve
             !Collider->AtEnd() || In.BodyFaces.Num()%3) return false;
         for (int32 J:Skin) if (!P.Parts[0].Raw.IsValidIndex(J)) return false;
         for (uint32 J:In.BodyFaces) if (J>=uint32(Skin.Num())) return false;
-        if (Case.Body==TEXT("caps"))
+        if (Case.Body==TEXT("caps") || Case.Body==TEXT("stance"))
         {
             TUniquePtr<FArchive> File(IFileManager::Get().CreateFileReader(*(Dir/(Case.Clip+TEXT(".caps")))));
-            if (!File || !Read(*File,Proxy,5000000) || Proxy.Num()<Case.Count*Skin.Num()) return false;
+            if (!File || !Read(*File,Proxy,5000000)) return false;
+            if (Case.Body==TEXT("stance"))
+            {
+                if (Proxy.Num()!=Skin.Num() || !File->AtEnd()) return false;
+            }
+            else if (Proxy.Num()<Case.Count*Skin.Num()) return false;
         }
-        for (int32 I=0;I<Skin.Num();++I) In.Body.Add(Cm(Proxy.IsEmpty()?P.Parts[0].Raw[Skin[I]]:Proxy[Step*Skin.Num()+I]));
+        for (int32 I=0;I<Skin.Num();++I) In.Body.Add(Cm(Proxy.IsEmpty()?P.Parts[0].Raw[Skin[I]]:Proxy[Proxy.Num()==Skin.Num()?I:Step*Skin.Num()+I]));
         TRPGarment::AttachBody(Mesh,In);
         Material={A.Density,A.Bend,.08f,.22f,.35f,A.Warp,A.Weft,A.Bias,.1f};
         DensityScale=Area/Spatial;
@@ -220,7 +225,7 @@ struct FSolve
         const int32 N=Ids.Num();
         for (int32 I=0;I<N;++I) if (A.Pinned[Ids[I]]) Y[I]=Cm(P.Parts[1].Raw[Ids[I]]);
         if (Step%C.Refresh==0)
-            for (int32 I=0;I<Skin.Num();++I) Y[N+I]=Cm(Proxy.IsEmpty()?P.Parts[0].Raw[Skin[I]]:Proxy[Step*Skin.Num()+I]);
+            for (int32 I=0;I<Skin.Num();++I) Y[N+I]=Cm(Proxy.IsEmpty()?P.Parts[0].Raw[Skin[I]]:Proxy[Proxy.Num()==Skin.Num()?I:Step*Skin.Num()+I]);
         Solver->Update(float(C.Stride)/60);
         It=Solver->GetNumUsedIterations();
         Sub=Solver->GetNumUsedSubsteps();
@@ -271,6 +276,7 @@ struct FStudy
     int32 Index=0,Step=0,Warm=0;
     FCase Case;
     FFrameStudyBridge Bridge;
+    const bool Dressing=FParse::Param(FCommandLine::Get(),TEXT("TRPDressingCheck"));
     TUniquePtr<FSolve> Active;
     TArray<FVec> Positions,Unmixed;
     FString Rows,Level;
@@ -330,7 +336,14 @@ struct FStudy
             P.SetMode(0);
             if (P.Item!=Case.Item && !P.ChangePair(P.BodyKey,Case.Item)) return false;
             const int32 K=P.Clips.IndexOfByPredicate([this](const auto& Clip){return Clip.Key==Case.Clip;});
-            if (K<0 || P.Clips[K].Count<Case.Count || !P.Hybrid) return false;
+            if (K<0) return false;
+            if (Dressing)
+            {
+                // The input contains a single equipped stance and no motion history.
+                if (Bridge.Handle>=0 || P.Clips.Num()!=1 || P.Clips[K].Count!=1 ||
+                    (!P.Hybrid && Case.Option!=TEXT("record"))) return false;
+            }
+            else if (P.Clips[K].Count<Case.Count || !P.Hybrid) return false;
             P.Select(K,false);
             Positions.Reset(Case.Count*P.Parts[1].Raw.Num());
             Unmixed.Reset(Case.Blend==3 ? Case.Count*P.Parts[1].Raw.Num() : 0);
@@ -357,9 +370,15 @@ struct FStudy
         }
         else
         {
-            P.Stream->Seek(P.Current().Offset+Step*P.Stride);
+            P.Stream->Seek(P.Current().Offset+(Dressing?0:Step*P.Stride));
             for (auto& Part:P.Parts) P.Stream->Serialize(Part.Raw.GetData(),Part.Raw.Num()*sizeof(FVec));
             if (P.Stream->IsError()) return false;
+        }
+        if (Dressing && !Step)
+        {
+            UE_LOG(LogTemp,Display,TEXT("V961_STANCE %s %08x %08x"),*Case.Id,
+                FCrc::MemCrc32(X.GetData(),X.Num()*sizeof(FVec)),
+                FCrc::MemCrc32(G.GetData(),G.Num()*sizeof(FVec)));
         }
         const double T=FPlatformTime::Seconds();
         if (Case.Option!=TEXT("record"))
@@ -390,7 +409,7 @@ struct FStudy
         {
             if (!P.Fabric->Submit()) return false;
         }
-        else for (int I=0;I<2;++I) if (!P.Parts[I].Submit(*P.Display.Mesh,I,Connected)) return false;
+        else for (int I=0;I<2;++I) if (!P.Parts[I].Submit(*P.Display.Mesh,I,Connected || Dressing)) return false;
         const double Cpu=(FPlatformTime::Seconds()-Begin)*1000;
         Positions.Append(G);
         const auto* A=Active.Get();

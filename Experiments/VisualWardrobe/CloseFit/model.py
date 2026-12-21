@@ -58,12 +58,19 @@ class Model:
         self.g,info=item(patterns,k)
         rig=dict(np.load(rigs/b/'rig.npz'))
         guard=dict(np.load(rigs/b/'Reserve.npz'))
+        self.attach_geometry(rig,guard)
+        self.bind_static(rig)
+
+    def attach_geometry(self,rig,guard):
         self.ins=Inspector(probe,guard)
         self.fix=correction(guard['v'],rig)
         self.shell=skin_matrix(dict(vertices_cm=guard['v']/10,indices=guard['indices'],
                                      weights=guard['weights'],labels=rig['labels']))
         self.geo=Geometry(previous/'geometry.so',rig['faces'],self.g)
         self.f=self.geo.f
+
+    def bind_static(self,rig):
+        # Fit-space maps have no dependence on clip selection, time or spring history.
         x=self.n['skin_mm']
         y=self.n['return_xyz_mm']
         self.ids=ids=self.p['load_ids']
@@ -112,7 +119,7 @@ class Model:
         np.maximum.at(force,g['f'].ravel(),np.repeat(e.max(1),3))
         return self.back@force
 
-    def drive(self,pose,x,d):
+    def drive(self,pose,x,d,*,base_mm=None,gain=None):
         m=pose.matrix_cm.astype(float)
         r=(self.skin@m[:,:,:3].reshape(104,9)).reshape(-1,3,3)
         t=(self.cloth@m.reshape(104,12)).reshape(-1,3,4)
@@ -133,7 +140,8 @@ class Model:
         pressure*=self.active
         if pose.reset:
             self.prev=self.hold=0.
-        gain=edit(pose.step)
+        if gain is None:
+            gain=edit(pose.step)
         load=float(self.weights@pressure)*gain
         travel=float((drive*pressure)@self.weights/max(1.e-9,self.weights@pressure))
         if pose.reset:
@@ -141,7 +149,8 @@ class Model:
         self.hold=advance(self.prev,self.hold,travel,load,4.)
         self.prev=travel
         # Counterfactual only. Same matrices, inertia and cloth. Remove just the sag.
-        no_sag=self.reader.data[pose.step]['base'][self.ids].astype(float)*10
+        no_sag=(self.reader.data[pose.step]['base'][self.ids].astype(float)*10
+                if base_mm is None else base_mm[self.ids])
         gap0=open_mm+dot(x[self.ids]-no_sag,axis)
         alt=self.near@(tension_curve*(1-smooth((self.dist+gap0-4.)/14))*self.active)
         return dict(axis=axis,up=up,r=r,pressure=pressure*gain,travel=travel,load=load,held=self.hold,

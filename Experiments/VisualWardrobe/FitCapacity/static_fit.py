@@ -59,13 +59,16 @@ def pressure(b,code,g,r,x,s,geo,y,model):
     return patch,overlap,zone,offset
 
 
-def fit(dest,code,b,model,extra):
+def fit(dest,code,b,model,extra,*,archive_contours=True):
     g,info,r,x,s,geo,cap,y=load(code,b)
     base,f,ins,room,travel=model
     patch,overlap,zone,offset=pressure(b,code,g,r,x,s,geo,y,model)
-    # Retrieve the paired recording only for contour errors.
-    with np.load(previous/'states'/f'{code}_{b}.npz') as old:
-        ref=contour_lengths(sew_paths(g,info),old['cloth'][g['labels']])
+    # The diagnostic reference does not participate in placement.
+    if archive_contours:
+        with np.load(previous/'states'/f'{code}_{b}.npz') as old:
+            ref=contour_lengths(sew_paths(g,info),old['cloth'][g['labels']])
+    else:
+        ref=contour_lengths(sew_paths(g,info),y[g['labels']])
     records=[]
     cases=[('none',0.),('press',1.)]
     if extra:
