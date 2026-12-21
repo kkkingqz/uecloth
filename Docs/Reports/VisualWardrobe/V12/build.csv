@@ -3,3 +3,5 @@ TRP,1,compiled,runtime.log,TissueLab in Linux runtime
 export,1,packaged,export.log,existing caches and captures
 TRPEditor,1,compile_error,editor.log,nonconstant format string for UE slider
 TRPEditor,2,compiled,editor-2.log,static format strings
+BuildCookRun,1,success,package.log,UE 5.9 Linux Development 639 packages 0 errors 1 local cache warning
+archive,1,success,archive.log,tar.zst and sha256 in Downloads
