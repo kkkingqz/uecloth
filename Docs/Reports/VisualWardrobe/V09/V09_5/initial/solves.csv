@@ -1,0 +1,6 @@
+run,request,uid,frames,steps,pin_mm,proxy_mm,chaos_p50_ms,gpu_p50_ms,skin_peak_mm,correction_peak_mm,solver_body_outer,solver_outer_self,solver_outer_top,solver_body_top,solver_top_self,display_body_outer,display_outer_self,display_outer_top,display_body_top,display_top_self,over_frames,over_pct
+save,3,W21_B_top,181,217,0.0,0.0,23.091,4.14,0.0,13.90132,0,181,181,0,0,0,1,0,0,0,,
+save,4,W21_B_base,181,217,0.0,0.0,19.087,3.135,0.0,13.83368,0,181,0,0,0,0,0,0,0,0,,
+reenter,2,W21_B_top,181,217,0.0,0.0,22.328,3.177,0.0,13.94093,0,181,181,0,0,0,1,0,0,0,,
+reenter,6,W44_B_top,96,132,0.0,0.0,20.047,3.846,8.60233,155.63095,96,19,0,0,0,0,0,0,0,0,0,0.0
+reenter,7,W44_B_base,96,132,0.0,0.0,16.572,3.988,8.93491,155.26288,96,28,0,0,0,0,0,0,0,0,0,0.0

@@ -28,6 +28,11 @@ bool FRecordedPart::Load(FArchive& In,int32 Id)
     int32 Count[3]={};
     In.Serialize(Count,sizeof(Count));
     const int32 Points=Count[0], Render=Count[1], Corners=Count[2];
+#if WITH_EDITOR
+    // A V09.5 track may contain just the unloaded skin, without a placeholder garment.
+    if (Id==1 && Points==0 && Render==0 && Corners==0 && !In.IsError() &&
+        FParse::Param(FCommandLine::Get(),TEXT("TRPBareTracks"))) return true;
+#endif
     if (In.IsError() || Points<3 || Points>200000 || Render<Points || Render>400000 ||
         Corners<3 || Corners>1500000 || Corners%3 || !ReadSurfaceData(In,Weld,Render) ||
         !ReadSurfaceData(In,Indices,Corners) || !ReadSurfaceData(In,RestUV,Render) ||
@@ -374,7 +379,7 @@ bool FSurfacePlayback::Draw()
     if (Stream->Tell()!=Position) Stream->Seek(Position);
     if (Stream->IsError()) return false;
     for (auto& Part:Parts)
-        if (!ReadSurfaceData(*Stream,Part.Raw,Part.Raw.Num())) return false;
+        if (Part.Raw.Num() && !ReadSurfaceData(*Stream,Part.Raw,Part.Raw.Num())) return false;
     LastSolveMs=0.;
     if (Mode)
     {
@@ -440,6 +445,10 @@ void FSurfacePlayback::Advance(double Seconds)
     Frame+=Steps;
     if (Frame>=Current().Count)
     {
+#if WITH_EDITOR
+        if (Loop && Fabric && Fabric->Shared) Frame=36+(Frame-36)%(Current().Count-36);
+        else
+#endif
         if (Loop) Frame%=Current().Count;
         else Seek(Current().Count-1);
     }

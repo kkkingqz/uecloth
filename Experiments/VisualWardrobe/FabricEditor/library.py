@@ -8,6 +8,15 @@ from catalog import item, patterns, rigs, view, SETTLE, MOTION, N, COUNT
 
 prior,ax,h,c5=(Path(os.environ['TRP_'+key]) for key in ['CONTACT','AX','H','C5'])
 groups={'W21_B_base':'SB','W21_B_top':'SB','W44_T_base':'T','W44_B_top':'closed'}
+
+def session_groups():
+    for body in 'BST':
+        for code in ('W21','W44'):
+            for mode in ('base','top'):
+                group='T' if body=='T' else 'SB'
+                if code=='W44' and mode=='top' and body!='T':
+                    group='closed'
+                groups[f'{code}_{body}_{mode}']=group
 fabrics=json.loads(Path('Patterns/Womenswear/fabrics.json').read_text())['fabrics']
 textures=json.loads((Path(__file__).parents[1]/'FabricTextures/materials.json').read_text())
 names=dict(front='Перед',back='Спинка',waistband='Пояс',underband='Нижняя лента')
@@ -29,6 +38,10 @@ def panels(g):
     return labels[:,0]
 
 def layers(uid):
+    if uid.endswith('_skin'):
+        return []
+    if uid.endswith('_inner'):
+        return ['W09']
     return [uid[:3]]+(['W09'] if uid.endswith('top') else [])
 
 def original(uid):
@@ -45,6 +58,9 @@ def original(uid):
 
 def dimensions(uid):
     nb=len(np.load(rigs/uid[4]/'rig.npz')['vertices_cm'])
+    if uid.endswith(('_inner','_skin')):
+        n=len(item(patterns,'W09')[0]['mass']) if uid.endswith('_inner') else 0
+        return nb,n,N[MOTION[uid[:3]]]
     n=np.fromfile(prior/groups[uid]/'room'/uid/'support.bin','i',4)[1]
     return nb,int(n),N[MOTION[uid[:3]]]
 
@@ -66,6 +82,9 @@ def setup(root,uid):
         for body,y in zip(data,result):
             body[:nb].tofile(stream)
             y.tofile(stream)
+    write_panels(root,uid,n)
+
+def write_panels(root,uid,n):
     # Keep split corners on seams and welded particle indices for display.
     order=original(uid)
     with (root/'panels.bin').open('wb') as fp:

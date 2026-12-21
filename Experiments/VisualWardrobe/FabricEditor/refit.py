@@ -3,6 +3,8 @@ import sys
 import json
 from concurrent.futures import ProcessPoolExecutor
 from library import Path, np, groups, ax, prior, view, rigs, SETTLE, dimensions, arrays, per_vertex, MOTION
+from library import session_groups
+session_groups()
 sys.path.insert(0,str(Path(__file__).parents[1]))
 from OutfitContact.prepare import top, source, guide, combine, SimpleNamespace, Geometry, previous, cap
 from tracks import snapshot

@@ -56,17 +56,24 @@ class SFabricPanel final : public TRPNative::SFitOrbit
                 return FString::Printf(TEXT("%.3g → %.3g"),Q.Source.Values[I],Q.Applied.Values[I]);},Muted)]
             +SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(76)[Box]],1);
     }
+#include "WardrobeControls.inl"
 public:
     SLATE_BEGIN_ARGS(SFabricPanel){}
     SLATE_END_ARGS()
     void Construct(const FArguments&,FFabricLab& Editor)
     {
         Lab=&Editor; State=&Lab->P.Display;
-        Row(Label([this]{return Lab->P.Body+TEXT("   /   ")+Lab->P.Item+TEXT("     L");},Mint,13));
+        Row(Label([this]{return Lab->P.Body+TEXT("   /   ")+(Lab->Shared?Lab->OutfitTitle():Lab->P.Item)+TEXT("     L");},Mint,13));
         Row(Label([this]{return Lab->Note;},Ink));
         auto Main=List;
         List=SNew(SVerticalBox);
-        Stepper([this]{return Lab->Selection<0?TEXT("Вся вещь  ·  ")+Lab->P.Item.Left(3):Lab->Current().Label;},
+        auto Controls=List;
+        if (Lab->Shared)
+        {
+            OutfitControls();
+            List=SNew(SVerticalBox);
+        }
+        Stepper([this]{return Lab->Selection<0?TEXT("Вся вещь  ·  ")+Lab->Current().Key.Left(3):Lab->Current().Label;},
             [this](int32 D){const int32 N=Lab->Pieces.Num()+1; Lab->Selection=(Lab->Selection+1+D+N)%N-1;});
         Stepper([this]{
             const auto& E=Lab->Current().Edit;
@@ -122,10 +129,11 @@ public:
                         return FString::Printf(TEXT("Выше предела · %s · %.1f > %.1f %%"),*A.Label,A.Peak[I],A.Applied.Values[9+I]);
             return FString(TEXT("Основа / уток / косая · текущий кадр"));
         },FLinearColor(1,.62,.28)));
+        if (Lab->Shared) Row(Button(TEXT("Отменить правки физики"),[this]{Lab->CancelChanges();}));
         Row(Button(TEXT("Повторить примерку"),[this]{Lab->Fit();}));
         Row(SNew(SHorizontalBox)
-            +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("Сохранить"),[this]{Lab->Save();})]
-            +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("Загрузить"),[this]{if (!Lab->Restore()) Lab->Note=TEXT("Проверьте файл пресета");})]);
+            +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("Записать ткань"),[this]{Lab->Save();})]
+            +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("Читать ткань"),[this]{if (!Lab->Restore()) Lab->Note=TEXT("Проверьте файл пресета");})]);
         Row(SNew(SHorizontalBox)
             +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("Сброс выбора"),[this]{Lab->Reset(false);})]
             +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("Сброс всего"),[this]{Lab->Reset(true);})]);
@@ -134,13 +142,24 @@ public:
             return FString(Names[Lab->Direction+1]);
         },[this](int32 D){Lab->Direction=(Lab->Direction+1+D+5)%5-1; Lab->P.Shown=-1;});
         Row(Label([]{return TEXT("Без предела 0–100% · красный выше предела");},Muted));
-        Row(Label([this]{return FString::Printf(TEXT("%s    %d / %d"),Lab->P.Item.StartsWith(TEXT("W44"))?TEXT("Присед"):TEXT("Наклон"),
-            Lab->P.Frame-36,Lab->P.Current().Count-37);},Mint));
-        Row(SNew(SSlider).Value_Lambda([this]{return float(Lab->P.Frame)/(Lab->P.Current().Count-1);})
-            .OnValueChanged_Lambda([this](float T){Lab->P.Seek(FMath::RoundToInt(T*(Lab->P.Current().Count-1)));}));
-        Row(SNew(SHorizontalBox)
-            +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("Пуск / пауза"),[this]{Lab->P.Toggle();})]
-            +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("В начало"),[this]{Lab->P.Seek(36);})]);
+        if (Lab->Shared)
+        {
+            List->SetVisibility(TAttribute<EVisibility>::CreateLambda([this]{
+                return Lab->Pieces.IsEmpty()?EVisibility::Collapsed:EVisibility::Visible;
+            }));
+            Controls->AddSlot().AutoHeight()[List];
+            List=Controls;
+        }
+        else
+        {
+            Row(Label([this]{return FString::Printf(TEXT("%s    %d / %d"),Lab->P.Item.StartsWith(TEXT("W44"))?TEXT("Присед"):TEXT("Наклон"),
+                Lab->P.Frame-36,Lab->P.Current().Count-37);},Mint));
+            Row(SNew(SSlider).Value_Lambda([this]{return float(Lab->P.Frame)/(Lab->P.Current().Count-1);})
+                .OnValueChanged_Lambda([this](float T){Lab->P.Seek(FMath::RoundToInt(T*(Lab->P.Current().Count-1)));}));
+            Row(SNew(SHorizontalBox)
+                +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("Пуск / пауза"),[this]{Lab->P.Toggle();})]
+                +SHorizontalBox::Slot().FillWidth(1)[Button(TEXT("В начало"),[this]{Lab->P.Seek(36);})]);
+        }
         Row(Label([]{return TEXT("ЛКМ · орбита     СКМ · сдвиг     Колесо · зум");},Muted));
         Main->AddSlot().FillHeight(1)[SNew(SScrollBox).IsEnabled_Lambda([this]{return !Lab->Busy();})+SScrollBox::Slot()[List]];
         ChildSlot.HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(12)

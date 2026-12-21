@@ -1,0 +1,24 @@
+equip W21_B_base
+seek 94
+observe base
+equip W21_B_top
+observe added
+select W21_front
+color 2EA29D
+set 0 480
+set 4 315
+fit
+observe tuned
+store
+shot saved
+equip W21_B_base
+observe removed
+equip W21_B_top
+observe returned
+equip W21_B_inner
+observe single
+equip W21_B_skin
+observe bare
+restore
+observe loaded
+shot loaded

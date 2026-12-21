@@ -37,6 +37,24 @@ namespace Free { struct FStudy; }
 struct FFabricLab
 {
     FString Root,Job,Note;
+    FString Workspace,Version,LastRecord;
+    TMap<FString,FFabricSetting> Closet;
+    FFabricPiece Empty;
+    bool Shared=false,Resume=false,NewSections=false;
+    int32 ReturnFrame=36;
+    double NextWrite=0.;
+    FString Record() const;
+    bool SaveOutfit(bool Automatic=false);
+    bool ReadOutfit(bool Automatic=false);
+    bool Equip(const FString& Target,int32 Frame,const FString& Wanted=FString());
+    bool Switch(const FString& Body,const FString& Motion,bool Outer,bool Inner);
+    bool RequestClip(const FString& Mode,const FString& Wanted,int32 Frame);
+    bool HasOuter() const {return P.Item.EndsWith(TEXT("_base")) || P.Item.EndsWith(TEXT("_top"));}
+    bool HasInner() const {return P.Item.EndsWith(TEXT("_inner")) || P.Item.EndsWith(TEXT("_top"));}
+    FString OutfitTitle() const;
+    void Remember();
+    void CancelChanges();
+    void Observe(const FString& Label) const;
     TArray<FFabricTile> Tiles;
     TArray<FFabricPiece> Pieces;
     TArray<FString> Actions;
@@ -53,8 +71,8 @@ struct FFabricLab
     bool Tick(UWorld* World,float Seconds);
     bool TestAction();
     int32 Tile(const FString& Code) const;
-    FFabricPiece& Current(){return Pieces[FMath::Max(0,Selection)];}
-    bool Selected(int32 I) const {return Selection<0?(Reference || !Pieces[I].Inner()):Selection==I;}
+    FFabricPiece& Current(){return Pieces.IsEmpty()?Empty:Pieces[FMath::Max(0,Selection)];}
+    bool Selected(int32 I) const {return Selection<0?(Reference || !HasOuter() || !Pieces[I].Inner()):Selection==I;}
     bool Busy() const {return !Job.IsEmpty();}
     bool Dirty() const;
     void Change(TFunctionRef<void(FFabricSetting&,const FFabricPiece&)> Update);

@@ -25,6 +25,37 @@ def checks(uid):
               'reset','fit','load','fit','fit cold','reset all','fit','seek 94','shot restored']
     return '\n'.join(actions)+'\n'
 
+def solve(server,job,dst,uid,rows):
+    from outfit import run,model
+    prepare(dst,uid,rows)
+    model.cache_clear()
+    def configure(s):
+        with np.load(dst/'main/directions.npz') as d:
+            s.tr.g['work_ratio']=s.m.g['work_ratio']=s.m.warp=d['work']
+            s.m.envelope=np.where(np.isfinite(d['limit']),d['limit'],s.m.envelope)
+    atomic(job/'ready','solve|'+str(dst))
+    with server.accept()[0] as conn:
+        conn.settimeout(120)
+        run(conn,dst,ax,h,c5,configure)
+    # UE writes the displayed mesh one tick later, after submission and read-back.
+    main=dst/'main'
+    for _ in range(3000):
+        if (main/(uid+'.solver')).exists():
+            break
+        time.sleep(.02)
+    else:
+        raise TimeoutError('missing UE result')
+    nb,n,count=dimensions(uid)
+    data=view(dst/'room',uid,'move',n,nb)
+    y=np.memmap(main/(uid+'.bin'),'f','r',shape=(count,n,3))
+    with (dst/'display.bin').open('wb') as fp:
+        with (dst/'room'/uid/'sf7.bin').open('rb') as src:
+            fp.write(src.read(data.offset))
+        for frame,shown in zip(data,y):
+            frame[:nb].tofile(fp)
+            shown.tofile(fp)
+    atomic(dst/'checksum',files_hash([dst/'display.bin']))
+
 def session(root,uid,mode):
     test=mode in ('check','focus')
     root.mkdir(parents=True)
@@ -38,7 +69,6 @@ def session(root,uid,mode):
         (root/'checks.txt').write_text(checks(uid))
     mark=fingerprint(uid)
     (root/'inputs').write_text(mark)
-    from outfit import run,model
     # The process owns the model cache. Rebuild when loading another set of directional limits.
     addr=os.environ['TRP_FRAME_SOCKET']
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as server:
@@ -62,34 +92,7 @@ def session(root,uid,mode):
                         continue
                 dst=job/groups[uid]
                 print('prepare',index,key,flush=True)
-                prepare(dst,uid,rows)
-                model.cache_clear()
-                def configure(s):
-                    with np.load(dst/'main/directions.npz') as d:
-                        s.tr.g['work_ratio']=s.m.g['work_ratio']=s.m.warp=d['work']
-                        s.m.envelope=np.where(np.isfinite(d['limit']),d['limit'],s.m.envelope)
-                atomic(job/'ready','solve|'+str(dst))
-                with server.accept()[0] as conn:
-                    conn.settimeout(120)
-                    run(conn,dst,ax,h,c5,configure)
-                # UE writes the displayed mesh one tick later, after submission and read-back.
-                main=dst/'main'
-                for _ in range(3000):
-                    if (main/(uid+'.solver')).exists():
-                        break
-                    time.sleep(.02)
-                else:
-                    raise TimeoutError('missing UE result')
-                nb,n,count=dimensions(uid)
-                data=view(dst/'room',uid,'move',n,nb)
-                y=np.memmap(main/(uid+'.bin'),'f','r',shape=(count,n,3))
-                with (dst/'display.bin').open('wb') as fp:
-                    with (dst/'room'/uid/'sf7.bin').open('rb') as src:
-                        fp.write(src.read(data.offset))
-                    for frame,shown in zip(data,y):
-                        frame[:nb].tofile(fp)
-                        shown.tofile(fp)
-                atomic(dst/'checksum',files_hash([dst/'display.bin']))
+                solve(server,job,dst,uid,rows)
                 cache.parent.mkdir(exist_ok=True)
                 if not cold:
                     atomic(cache,str(dst))

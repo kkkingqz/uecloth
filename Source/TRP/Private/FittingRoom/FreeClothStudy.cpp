@@ -341,9 +341,10 @@ struct FStudy
         auto* ISPC=IConsoleManager::Get().FindConsoleVariable(TEXT("p.Chaos.XPBDSpring.ISPC"));
         if (!Step && ISPC) ISPC->Set(Case.Option==TEXT("scalar")?0:1,ECVF_SetByCode);
         // The studio camera is orthographic. Use projected size for near/far LOD.
-        P.Display.Zoom=(Case.Option==TEXT("lod") && Step>=Case.Change && Step<Case.Undo)?2.5f:1.f;
+        const bool Wardrobe=P.Fabric && P.Fabric->Shared;
+        if (!Wardrobe) P.Display.Zoom=(Case.Option==TEXT("lod") && Step>=Case.Change && Step<Case.Undo)?2.5f:1.f;
         P.Camera(World,false);
-        const FString Target=P.Display.Zoom>1.5f?FString(TEXT("q25")):Case.Level;
+        const FString Target=!Wardrobe && P.Display.Zoom>1.5f?FString(TEXT("q25")):Case.Level;
         const bool Restart=Level!=Target || (Case.Option==TEXT("rebuild") && (Step==Case.Change || Step==Case.Undo));
         const double Begin=FPlatformTime::Seconds();
         auto& G=P.Parts[1].Raw;

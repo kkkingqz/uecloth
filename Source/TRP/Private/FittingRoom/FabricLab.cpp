@@ -17,6 +17,9 @@ bool ReadFields(const TArray<FString>& Fields,int32 Offset,FFabricSetting& Out)
     {
         float X;
         if (!LexTryParseString(X,*Fields[I]) || !FMath::IsFinite(X) || X<0.f) return false;
+        constexpr float Low[]={1,1,1,.001f,10,0,.1f,0,0,0,0,0,0,0,0};
+        constexpr float High[]={20000,20000,20000,1,1500,.99f,10,1,1,300,300,300,300,300,300};
+        if (X<Low[I-Offset] || X>High[I-Offset]) return false;
         Out.Values.Add(X);
     }
     return true;
@@ -57,6 +60,10 @@ bool FFabricLab::Load(const FString& Dir)
         T.Repeat=FCString::Atof(*F[3]);
         T.Fuzz=FCString::Atof(*F[4]);
     }
+    Shared=FParse::Value(FCommandLine::Get(),TEXT("TRPWardrobe="),Workspace);
+    Resume=Shared;
+    if (Tiles.IsEmpty()) return false;
+    Empty.Edit=Empty.Source=Empty.Applied=Tiles[0].Defaults;
     Reference=!P.Items.IsEmpty();
     Testing=FFileHelper::LoadFileToStringArray(Actions,*(Root/TEXT("checks.txt")));
     Delay=80;
@@ -66,9 +73,10 @@ bool FFabricLab::Load(const FString& Dir)
 }
 bool FFabricLab::LoadPieces()
 {
-    const FString Dir=Reference?Root/P.Item:Root;
+    const FString Dir=Shared?Root/TEXT("catalog")/P.Item:(Reference?Root/P.Item:Root);
     TArray<FString> Lines,F;
     Pieces.Reset();
+    if (Shared && P.Item.EndsWith(TEXT("_skin"))) return P.Parts[1].Raw.IsEmpty();
     auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/TRPGenerated/Fabric/M_TRPFabric.M_TRPFabric"));
     TUniquePtr<FArchive> In(IFileManager::Get().CreateFileReader(*(Dir/TEXT("panels.bin"))));
     if (!Base || !In || Tiles.IsEmpty() || !FFileHelper::LoadFileToStringArray(Lines,*(Dir/TEXT("panels.txt")))) return false;
@@ -108,9 +116,12 @@ bool FFabricLab::LoadPieces()
         A.Normals.SetNumUninitialized(N);
         A.MID.Reset(UMaterialInstanceDynamic::Create(Base,P.Display.Mesh));
         if (!A.MID.IsValid()) return false;
-        P.Display.Mesh->SetMaterial(Pieces.Num(),A.MID.Get());
+        if (!Shared) P.Display.Mesh->SetMaterial(Pieces.Num(),A.MID.Get());
     }
     if (Pieces.IsEmpty() || Corners!=P.Parts[1].Indices.Num() || !In->AtEnd()) return false;
+    if (Shared)
+        for (auto& Piece:Pieces)
+            if (const auto* Prior=Closet.Find(Piece.Key)) Piece.Edit=*Prior;
     if (Reference && Looks.Contains(P.Item))
         for (auto& Piece:Pieces) Piece.Edit=Looks[P.Item];
     Paint();
@@ -144,8 +155,15 @@ void FFabricLab::Paint()
 bool FFabricLab::Submit()
 {
     auto& Mesh=*P.Display.Mesh;
+    if (NewSections)
+    {
+        Mesh.ClearAllMeshSections();
+        NewSections=false;
+    }
     auto& G=P.Parts[1];
-    if (!P.Parts[0].Submit(Mesh,0,Testing) || !G.Submit(Mesh,INDEX_NONE,false)) return false;
+    if (!P.Parts[0].Submit(Mesh,0,Testing)) return false;
+    if (G.Raw.IsEmpty()) return Shared && Pieces.IsEmpty();
+    if (!G.Submit(Mesh,INDEX_NONE,false)) return false;
     for (int32 Id=1;Id<=Pieces.Num();++Id)
     {
         auto& A=Pieces[Id-1];
@@ -249,6 +267,15 @@ bool FFabricLab::Restore()
 bool FFabricLab::Fit(bool Cold)
 {
     if (Busy() || Reference) return false;
+    if (Shared)
+    {
+        if (Cold && (Dirty() || !HasOuter()))
+        {
+            Note=Dirty()?TEXT("Сначала примените правки"):TEXT("Нет свободной ткани");
+            return false;
+        }
+        return RequestClip(Cold?TEXT("restart"):TEXT("apply"),FString(),Cold?36:P.Frame);
+    }
     P.Playing=false;
     FString Data;
     for (auto& A:Pieces) Data+=A.Key+TEXT("|")+A.Edit.Physics()+TEXT("\n");
@@ -265,6 +292,7 @@ bool FFabricLab::Fit(bool Cold)
 #if WITH_EDITOR
 namespace TRPRoom
 {
+#include "WardrobeSession.inl"
 bool FFabricLab::TestAction()
 {
     if (Actions.IsEmpty())
@@ -279,6 +307,29 @@ bool FFabricLab::TestAction()
     if (Args.IsEmpty()) return false;
     const auto& A=Args[0];
     const auto B=Args.Num()>1?Args[1]:FString();
+    if (Shared)
+    {
+        if (A==TEXT("equip")) return Switch(B.Mid(4,1),B.Left(3),B.EndsWith(TEXT("_base")) || B.EndsWith(TEXT("_top")),
+            B.EndsWith(TEXT("_inner")) || B.EndsWith(TEXT("_top")));
+        if (A==TEXT("loopcheck"))
+        {
+            const bool Loop=P.Loop;
+            P.Seek(P.Current().Count-1);
+            P.Loop=P.Playing=true;
+            P.Advance(1./60.);
+            P.Loop=Loop;
+            P.Playing=false;
+            return P.Frame==36;
+        }
+        if (A==TEXT("near")) {P.Display.Zoom=.9f; Delay=10; return true;}
+        if (A==TEXT("checkzoom")) return FMath::IsNearlyEqual(float(P.Display.Zoom),.9f);
+        if (A==TEXT("guard")) return Dirty() && !SaveOutfit() && !Switch(TEXT("T"),TEXT("W44"),true,false);
+        if (A==TEXT("store")) return SaveOutfit();
+        if (A==TEXT("restore")) return ReadOutfit();
+        if (A==TEXT("observe")) {Observe(B); return true;}
+        if (A==TEXT("reject")) return !ReadOutfit();
+        if (A==TEXT("discard")) {CancelChanges(); return true;}
+    }
     if (Reference && A==TEXT("pair") && Args.Num()==3)
     {
         Delay=16;
