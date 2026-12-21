@@ -30,7 +30,7 @@ def reach(labels,parents,binding):
     for i,p in enumerate(parents[1:],1):
         m[:,i,:,:3]=m[:,p,:,:3]@local.get(labels[i],np.eye(3))
     result=drive(m,parents,binding)[0].astype('<f4')
-    assert result.shape==(181,104,3,4) and np.isfinite(result).all()
+    assert result.shape==(181,len(labels),3,4) and np.isfinite(result).all()
     assert (result[48:109]==result[48]).all() and (result[132:]==result[0]).all()
     return result
 

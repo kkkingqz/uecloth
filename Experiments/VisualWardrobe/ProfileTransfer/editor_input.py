@@ -35,7 +35,7 @@ def write(src,out,bodies,poses=True):
             with (folder/'mesh.bin.poses').open('wb') as stream:
                 for name in CLIPS:
                     track=np.load(src/b/(name+'.npz'))
-                    m=np.broadcast_to(np.eye(4),(104,4,4)).copy()
+                    m=np.broadcast_to(np.eye(4),(len(binding['labels']),4,4)).copy()
                     m[:,:3,:]=track['transform_cm'][int(track['peak'])]
                     (BASIS@m@BASIS).transpose(0,2,1).astype('<f4').tofile(stream)
 

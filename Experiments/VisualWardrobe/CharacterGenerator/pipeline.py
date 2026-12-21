@@ -1,0 +1,121 @@
+"""Локальная сборка одного тела с готовой головой Миры."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from PIL import Image
+import numpy as np
+
+from profile_input import validate
+from verify import digest, surface
+
+HERE = Path(__file__).resolve().parent
+LAB = HERE.parent
+TOOLS = LAB / 'SkinTexture/tools'
+sys.path[:0] = [str(LAB / 'MetaHumanHead'), str(LAB / 'BodyVariants')]
+import skin_maps
+from fit_mira import CUT_CM
+from compare import read_mesh, compose
+
+ASSETS = Path('Content/TRPGenerated/MetaHuman')
+MIRA = dict(character=ASSETS / 'MHC_Mira25.uasset', rig=ASSETS / 'FullRig/MHC_Mira25_Head.uasset',
+            dna=ASSETS / 'FullRig/DNA/MHC_Mira25_Head.uasset', geometry=Path('Artifacts/makehuman104/head/head.bin'))
+KIT = Path(os.getenv('KIT', 'Artifacts/VisualWardrobe/2026-12-20_14-34-25Z_Anny_S_B_T_Body_and_Garment_Texture_Transfer_v1/Body'))
+TEMPLATE = Path(os.getenv('TRP_ANNY_BODY', 'Artifacts/makehuman104/body'))
+SCIPY = Path(os.getenv('SF7_INPUTS', 'Artifacts/BakedWardrobe')) / '2026-12-19_16-11-55Z_UE1_3_Anny_B_S_T_Five_Garments/S/libs'
+
+
+def run(log, *args, marker=None, **env):
+    print(log.stem, flush=True)
+    with log.open('w') as stream:
+        rc = subprocess.run(args, stdout=stream, stderr=subprocess.STDOUT,
+                            env={**os.environ, **env}).returncode
+    text = log.read_text(errors='replace')
+    if rc or (marker and (marker not in text or any(e in text for e in
+            (': Error:', 'Fatal error:', 'Critical error:', 'Ensure condition failed:')))):
+        raise RuntimeError(f'Ошибка шага {log.stem}, журнал {log}\n{text[-1400:]}')
+
+
+def skin(out, seed):
+    tone = skin_maps.extract(out, MIRA['character'], CUT_CM)
+    print('RGB шеи', tone)
+    with tempfile.TemporaryDirectory(dir=out) as bake:
+        run(out / 'bake.log', sys.executable, TOOLS / 'bake.py', KIT / 'Meshes/Anny_S.glb', '4096', bake)
+        run(out / 'skin.log', sys.executable, TOOLS / 'gen.py', out / 'Anny_Body', bake, '256',
+            marker='done 4096 body_only',
+            KIT=str(KIT), BODY_ONLY='1', TRP_SKIN_SEED=str(seed), TONE_RGB=','.join(map(str, tone)))
+    for name in ('Anny_Body_BaseColor', 'Anny_Body_Normal_DX', 'Anny_Body_Roughness', 'Mira_Color', 'Mira_Normal'):
+        with Image.open(out / (name + '.png')) as im:
+            im.verify()
+            if im.size != (4096, 4096) or im.mode != ('L' if name.endswith('Roughness') else 'RGB'):
+                raise ValueError(f'Неверный формат карты {name}')
+    return tone
+
+
+def editor(out, key):
+    run(out / 'editor.log', LAB / 'BodyVariants/editor.sh', out / 'Editor',
+        marker='TRP_BODY_VARIANTS_COMPLETE', TRP_PROFILE_WEIGHT_BITS='16', TRP_RETARGET='0')
+    folder = out / 'body' / key
+    (v,), (pose,), inf, _ = read_mesh(out / 'Editor' / key / 'mesh.bin')
+    rig = np.load(folder / 'bind_cm.npz')
+    world, _ = compose(pose, rig['parents'])
+    ref = np.load(folder / 'dense.npz')['vertices_cm']
+    np.testing.assert_array_equal(v, ref.astype('f'))
+    np.testing.assert_allclose(world, rig['world'], atol=5e-5, rtol=0)
+    if inf['weights'].shape[1] != 12:
+        raise ValueError('Ожидаются 12 входов весов UE для тела 2403')
+    stamp, _, counter = out.name.partition('Z_Anny_CharacterGenerator')
+    tag = key + '_' + stamp.replace('-', '') + '_' + digest(out / 'request.json')[:8] + counter
+    target = ASSETS / 'Anny/Generated' / tag
+    target.mkdir(parents=True, exist_ok=False)
+    run(out / 'material.log', Path(os.environ['UE_ROOT']) / 'Engine/Binaries/Linux/UnrealEditor',
+        Path('TRP.uproject').resolve(), '-run=pythonscript', f'-script={LAB}/MetaHumanHead/skin_material.py',
+        '-nullrhi', '-nosound', '-unattended', '-nosplash', '-nop4', '-NoCrashDialog', '-stdout',
+        '-FullStdOutLogOutput', '-NoLogTimes', '-NoZenAutoLaunch', '-ddc=(Local)',
+        f'-LocalDataCachePath={Path.cwd()}/DerivedDataCache',
+        '-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False',
+        marker='TRP_MIRA_MATERIAL_SAVED', TRP_MIRA_DATA=str(out), TRP_MIRA_VARIANT=tag)
+    for file in [*out.glob('*.png'), Path('M_AnnyMira')]:
+        if not (target / (file.stem + '.uasset')).is_file():
+            raise ValueError(f'Не сохранён ресурс {file.stem}')
+    shutil.copyfile(out / f'Anny_{key}.bin', target / f'Anny_{key}.bin')
+    return dict(material=f'/Game/TRPGenerated/MetaHuman/Anny/Generated/{tag}/M_AnnyMira',
+                influences=inf['weights'].shape[1], vertices=len(v), bones=len(world))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('profile', type=Path)
+    parser.add_argument('out', type=Path)
+    parser.add_argument('--editor', action='store_true')
+    args = parser.parse_args()
+    out = args.out
+    p = validate(json.loads(args.profile.read_text()), args.profile.stem)
+    key = p['id']
+    (out / 'request.json').write_text(json.dumps(p, indent=2, ensure_ascii=False) + '\n')
+    hashes = {k: digest(path) for k, path in MIRA.items()}
+    if hashes['geometry'] != '5cfedc36e7d2d1bba830757230fde74571b64298e0f8fdc5647c5b4eed1b1351':
+        raise ValueError('Нужен исходный LOD0 Миры из Body104')
+    uv = {f: digest(KIT / f) for f in ('Meshes/Anny_S.glb', 'UV/Parts.png', 'UV/Parts.json')}
+    shutil.copyfile(MIRA['geometry'], out / 'head.bin')
+    run(out / 'body.log', os.getenv('TRP_ANNY_PYTHON', '.venv-anny/bin/python'), HERE / 'body.py',
+        out, TEMPLATE, PYTHONPATH=str(SCIPY))
+    info = json.loads((out / 'body.json').read_text())
+    surface(out, key)
+    tone = skin(out, p['skin_seed'])
+    ue = editor(out, key) if args.editor else None
+    files = {str(f.relative_to(out)): digest(f) for f in sorted(out.rglob('*'))
+             if f.is_file() and f.suffix != '.log'}
+    manifest = dict(profile=p, body=info, head=dict(name='MHC_Mira25', sha256=hashes),
+                    surface=f'Anny_{key}.bin', neck_srgb=tone, uv_sha256=uv, editor=ue, sha256=files)
+    (out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False) + '\n')
+    print('Готово', out / 'manifest.json')
+
+
+if __name__ == '__main__':
+    main()

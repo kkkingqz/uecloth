@@ -59,8 +59,9 @@ def part(args):
     hits=contacts(out.parent/'measure.so',rig['faces'],g['f'],empty,inner,n,0,
                   skin[sl],[stage[sl] for stage in stages.values()])
     ids=rig['gravity_ids']
-    src=np.memmap(dst/'source.bin','<f4','r',shape=(count,1248+3*len(skin[0])+6*len(ids)))
-    poses=src[:,:1248].reshape(count,104,3,4)
+    joints=len(rig['labels'])
+    src=np.memmap(dst/'source.bin','<f4','r',shape=(count,joints*12+3*len(skin[0])+6*len(ids)))
+    poses=src[:,:joints*12].reshape(count,joints,3,4)
     np.testing.assert_array_equal(poses[sl],np.load(out/(key+'.npy'))[sl])
     rows=[]
     for i in range(lo,hi):
@@ -71,7 +72,7 @@ def part(args):
         error=peak(predicted-mixed[i].astype(float)*1000)
         assert error<.001,error
         # Compare to the same moving skin without clothing, including inertia limits.
-        base,G,S=np.split(src[i,1248:].astype(float).reshape(-1,3)*10,[len(skin[i]),len(skin[i])+len(ids)])
+        base,G,S=np.split(src[i,joints*12:].astype(float).reshape(-1,3)*10,[len(skin[i]),len(skin[i])+len(ids)])
         t=poses[i].astype(float)
         ins.v=np.ascontiguousarray(fix(shell@column(t)*10,t))
         base[ids]+=G

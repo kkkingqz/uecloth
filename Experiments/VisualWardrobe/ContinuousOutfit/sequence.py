@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 import numpy as np
-from prepare_motion import root,stream,save,matrices,write_pack,WARM
+from prepare_motion import sources,save,matrices,write_pack,WARM
 
 def compose(a,b):
     # Apply the arm pose in the unbent frame, then bend the entire upper chain.
@@ -10,24 +10,24 @@ def compose(a,b):
     t[...,3]+=a[...,3]
     return t
 
-def route(body='B'):
+def route(package,resources=None):
     reads=[]
-    a=matrices(root/'2026-12-20_13-03-24Z_V02_5_Frame_Pacing_and_New_Motion/pack',
-               ['arms_up','bend','yaw'],reads,body)
-    b=matrices(stream/'parts',['slow_down','quick_down','quick_up'],reads,body)
+    pack,parts,version=sources(package,resources)
+    a=matrices(pack,['arms_up','bend','yaw'],reads,package.body)
+    b=matrices(parts,['slow_down','quick_down','quick_up'],reads,package.body)
     np.testing.assert_array_equal(b['slow_down'][-1],b['quick_down'][-1])
     lift=a['arms_up'][16:70]
     bent=compose(a['bend'][16:70],lift[-1])
     back=compose(a['bend'][68:14:-1],a['arms_up'][68:14:-1])
     turn=a['yaw'][1:31]
-    seq=dict(stand=np.tile(np.eye(3,4,dtype='f'),(WARM,104,1,1)),
+    seq=dict(stand=np.tile(np.eye(3,4,dtype='f'),(WARM,lift.shape[1],1,1)),
              lift=lift,bend=bent,return_up=back,down=b['slow_down'],rise=b['quick_up'],
              turn=turn,stop=np.repeat(turn[-1:],90,axis=0))
-    return seq,reads
+    return seq,reads,version
 
-def prepare(cache,out):
+def prepare(cache,out,resources=None):
     from package_io import Package
-    seq,reads=route(Package(cache).body)
+    seq,reads,version=route(Package(cache),resources)
     save(out/'tracks.csv',reads)
     whole=np.concatenate(list(seq.values()))
     assert len(whole)<=500
@@ -35,7 +35,7 @@ def prepare(cache,out):
     assert abs(r@r.swapaxes(-1,-2)-np.eye(3)).max()<2.e-5 and np.linalg.det(r).min()>.9999
     save(out/'segments.csv',[dict(key=k,first=sum(len(seq[q]) for q in list(seq)[:i]),frames=len(v))
                              for i,(k,v) in enumerate(seq.items())])
-    write_pack(cache,out,{**seq,'whole':whole})
+    write_pack(cache,out,{**seq,'whole':whole},version)
     for mode in ['joined','cold']:
         lines=[]
         for j,k in enumerate(seq):

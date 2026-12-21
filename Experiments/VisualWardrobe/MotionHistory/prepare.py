@@ -4,6 +4,8 @@ from pathlib import Path
 import sys
 
 import numpy as np
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from TissueLab.layout import LAYOUTS
 
 
 def unpack(root, body):
@@ -11,21 +13,23 @@ def unpack(root, body):
     path=root/(body+'.bin')
     with path.open('rb') as f:
         ver,n,a,j,k=np.fromfile(f,'<i4',5)
-        assert (ver,n,a,k)==(2401,68558,26767,len(keys))
-        f.seek(12*n+137100*12+n*40+j*20,1)
+        joints,slots=LAYOUTS[ver]
+        assert (n,a,k)==(68558,26767,len(keys))
+        f.seek(12*n+137100*12+n*slots*5+j*20,1)
         ids=np.fromfile(f,'<i4',a)
-        f.seek(16*8+16*104*4*8+a*(16+9)*4,1)
+        f.seek(16*8+16*joints*4*8+a*(16+9)*4,1)
         offset=f.tell()
         clips={}
         for key in keys:
             frames=int(np.fromfile(f,'<i4',1)[0])
-            clips[key]=np.fromfile(f,'<f4',frames*1248).reshape(frames,104,3,4)
+            clips[key]=np.fromfile(f,'<f4',frames*joints*12).reshape(frames,joints,3,4)
         assert not f.read()
     return path.read_bytes()[:offset],ids,clips
 
 
 def guided(src,b):
-    m=np.memmap(src/'check'/b/'mesh.bin.motion','<f4','r',shape=(2112,4,104,4,4))
+    joints=len((src/'check/bones.txt').read_text().splitlines())
+    m=np.memmap(src/'check'/b/'mesh.bin.motion','<f4','r',shape=(2112,4,joints,4,4))
     m=m[:,3].swapaxes(-1,-2)[:,:,[1,0,2],:][:,:,:,[1,0,2,3]]
     with (src/'tracks.csv').open() as f:
         for row in csv.DictReader(f):
@@ -113,7 +117,7 @@ def create(src,v,dst):
         with (dst/(b+'.bin')).open('xb') as f:
             f.write(header[:16]+len(keys).to_bytes(4,'little')+header[20:])
             for x in clips.values():
-                assert x.shape[1:]==(104,3,4) and x.dtype=='<f4' and np.isfinite(x).all()
+                assert x.shape[1:]==old['motion'].shape[1:] and x.dtype=='<f4' and np.isfinite(x).all()
                 f.write(len(x).to_bytes(4,'little'))
                 x.tofile(f)
         with (dst/(b+'.txt')).open('x') as f:

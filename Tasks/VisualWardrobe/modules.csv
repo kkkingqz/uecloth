@@ -33,6 +33,9 @@ FrictionPressure,V08 V09 V12,Experiments/VisualWardrobe/FrictionPressure/run.sh,
 MovingBoundary,V08 V09 V12,Experiments/VisualWardrobe/MovingBoundary/run.sh,Docs/Reports/VisualWardrobe/V08/V08_4/README.md
 ClothSurface,V08 V09 V12,Experiments/VisualWardrobe/ClothSurface/run.sh,Docs/Reports/VisualWardrobe/V08/V08_5/README.md
 SkirtContact,V08 V09 V12,Experiments/VisualWardrobe/SkirtContact/run.sh,Docs/Reports/VisualWardrobe/V08/V08_6/README.md
+ShoulderFollow,V09 V11 V12,Experiments/VisualWardrobe/MakeHuman/ShoulderFollow/run.sh,Docs/Reports/VisualWardrobe/MakeHuman/Body104/ShoulderFollow/README.md
+RigComparison,V09 V11 V12,Experiments/VisualWardrobe/MakeHuman/RigComparison/run.sh,Docs/Reports/VisualWardrobe/MakeHuman/Body104/Comparison/README.md
+MakeHuman,V09 V11 V12,Experiments/VisualWardrobe/MakeHuman/prepare_wardrobe.sh,Docs/Reports/VisualWardrobe/MakeHuman/Body104/Main.md
 OutfitTransfer,V09 V12,Experiments/VisualWardrobe/OutfitTransfer/run.sh,Docs/Reports/VisualWardrobe/V09/V09_6_7/README.md
 FrameCost,V09 V12,Experiments/VisualWardrobe/FrameCost/run.sh,Docs/Reports/VisualWardrobe/V09/V09_6_6/README.md
 StrapTransfer,V09 V12,Experiments/VisualWardrobe/StrapTransfer/run.sh,Docs/Reports/VisualWardrobe/V09/V09_6_5/README.md

@@ -12,6 +12,49 @@
 
 namespace TRPTissue
 {
+// Optional metadata, generated from the named joints of this particular 2403 profile.
+// Existing archives without a sidecar keep their original poses.
+bool FShoulderRig::Read(const FString& File,int32 Version)
+{
+    if (!IFileManager::Get().FileExists(*File)) return true;
+    TUniquePtr<FArchive> In(IFileManager::Get().CreateFileReader(*File));
+    if (!In || Version!=2403) return false;
+    int32 Tag=0;
+    *In << Tag << Spine;
+    if (Tag!=2403) return false;
+    TSet<int32> Used;
+    Used.Add(Spine);
+    for (int Side=0;Side<2;++Side)
+    {
+        *In << Arm[Side] << Breast[Side];
+        for (int K=0;K<3;++K) *In << HeadCm[Side][K];
+        if (HeadCm[Side].ContainsNaN()) return false;
+        Used.Add(Arm[Side]);
+        Used.Add(Breast[Side]);
+    }
+    for (int32 Bone:Used) if (Bone<0 || Bone>=104) return false;
+    return Used.Num()==5 && In->AtEnd() && !In->IsError();
+}
+
+void FShoulderRig::Apply(FMatrix34* Pose,float Gain) const
+{
+    if (Spine==INDEX_NONE || Gain==0) return;
+    const auto& Trunk=Pose[Spine];
+    const FVector Up=FVector(Trunk.A[0][2],Trunk.A[1][2],Trunk.A[2][2]).GetSafeNormal();
+    for (int Side=0;Side<2;++Side)
+    {
+        const auto& Shoulder=Pose[Arm[Side]];
+        FVector Relative=FVector::ZeroVector;
+        for (int R=0;R<3;++R)
+            for (int K=0;K<4;++K)
+                Relative[R]+=(Shoulder.A[R][K]-Trunk.A[R][K])*(K==3?1.:HeadCm[Side][K]);
+        const double Height=FVector::DotProduct(Relative,Up);
+        if (Height<.001) continue;
+        for (int R=0;R<3;++R)
+            Pose[Breast[Side]].A[R][3]=float(Pose[Breast[Side]].A[R][3]+Gain*Height*Up[R]);
+    }
+}
+
 bool FBody::Read(const FString& File,const TArray<FString>& Keys)
 {
     TUniquePtr<FArchive> In(IFileManager::Get().CreateFileReader(*File));
@@ -24,8 +67,13 @@ bool FBody::Read(const FString& File,const TArray<FString>& Keys)
     };
     TArray<int32> H;
     TArray<float> W;
-    if (!Get(H,5) || H[0]!=2401 || H[1]!=NV || H[2]!=NActive || H[3]<0 || H[3]>NV || H[4]!=Keys.Num() ||
-        !Get(Rest,NV) || !Get(Faces,137100*3) || !Get(Index,NV*8) || !Get(Skin,NV*8) ||
+    if (!Get(H,5) || (H[0]!=2401 && H[0]!=2402 && H[0]!=2403)) return false;
+    // 2401 Anny, 2402 full MakeHuman, 2403 MakeHuman without facial bones.
+    if (!Shoulders.Read(FPaths::ChangeExtension(File,TEXT("shoulder")),H[0])) return false;
+    NBone=H[0]==2402 ? 163 : 104;
+    Slots=H[0]==2401 ? 8 : 12;
+    if (H[1]!=NV || H[2]!=NActive || H[3]<0 || H[3]>NV || H[4]!=Keys.Num() ||
+        !Get(Rest,NV) || !Get(Faces,137100*3) || !Get(Index,NV*Slots) || !Get(Skin,NV*Slots) ||
         !Get(Joints,H[3]) || !Get(Active,NActive) || !Get(Group,NAnchor) || !Get(Bone,NAnchor) ||
         !Get(Coeff,NAnchor*NBone*4) || !Get(W,NActive*NAnchor) || !Get(Fields,NActive*3)) return false;
     for (int32 I:Faces) if (!Rest.IsValidIndex(I)) return false;
@@ -57,6 +105,7 @@ bool FBody::Read(const FString& File,const TArray<FString>& Keys)
         *In << N;
         auto& C=Clips.AddDefaulted_GetRef();
         C.Key=Key;
+        C.NBone=NBone;
         if (N<1 || N>5000 || !Get(C.Data,N*NBone)) return false;
     }
     return In->AtEnd() && !Clips.IsEmpty();
@@ -65,7 +114,7 @@ bool FBody::Read(const FString& File,const TArray<FString>& Keys)
 FVector3f FBody::SkinPoint(int32 I,const FMatrix34* M,FVector3f P,float W) const
 {
     FVector3f V=FVector3f::ZeroVector;
-    for (int32 J=8*I;J<8*I+8;++J)
+    for (int32 J=Slots*I;J<Slots*(I+1);++J)
         if (Skin[J]>0) V+=M[Index[J]].Apply(P,W)*Skin[J];
     return V;
 }
@@ -129,9 +178,9 @@ struct FDrive
             C.Node.SpringBone.Initialize(Proxy->GetRequiredBones());
             C.Node.Initialize_AnyThread(FAnimationInitializeContext(Proxy.Get()));
             Rest[K]=FVector::ZeroVector;
-            for (int J=0;J<NBone;++J)
+            for (int J=0;J<Body.NBone;++J)
             {
-                const double* W=Body.Coeff.GetData()+4*(K*NBone+J);
+                const double* W=Body.Coeff.GetData()+4*(K*Body.NBone+J);
                 Rest[K]+=FVector(W[0],W[1],W[2]);
             }
         }
@@ -152,6 +201,7 @@ bool FModel::Select(int32 Index)
     if (!Profiles.IsValidIndex(Index) || !Loaded.Read(Root/(Profiles[Index]+TEXT(".bin")),Keys)) return false;
     Body=MoveTemp(Loaded);
     Profile=Index;
+    CurrentPose.SetNumUninitialized(Body.NBone);
     Base.SetNumUninitialized(NV);
     Points.SetNumUninitialized(NV);
     Delta.SetNumUninitialized(NActive);
@@ -186,6 +236,9 @@ bool FModel::Seek(int32 Target,int32 From)
 
 bool FModel::Pose(bool First,bool Surface)
 {
+    // Always start with the immutable clip. Seeking and reapplying must not accumulate lift.
+    FMemory::Memcpy(Matrices(),Body.Clips[Clip].Data.GetData()+Frame*Body.NBone,Body.NBone*sizeof(FMatrix34));
+    Body.Shoulders.Apply(Matrices(),Settings.ShoulderFollow);
     const auto* M=Matrices();
     if (Surface)
     {
@@ -213,9 +266,9 @@ bool FModel::Pose(bool First,bool Surface)
     for (int K=0;K<NAnchor;++K)
     {
         FVector P=FVector::ZeroVector;
-        for (int J=0;J<NBone;++J)
+        for (int J=0;J<Body.NBone;++J)
         {
-            const double* W=Body.Coeff.GetData()+4*(K*NBone+J);
+            const double* W=Body.Coeff.GetData()+4*(K*Body.NBone+J);
             for (int L=0;L<3;++L) for (int Q=0;Q<4;++Q) P[L]+=W[Q]*M[J].A[L][Q];
         }
         const auto RootPoint=FVector(M[0].Apply(FVector3f(Drive->Rest[K])));

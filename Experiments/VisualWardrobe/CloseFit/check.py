@@ -35,7 +35,7 @@ def audit(job):
         cloth=np.concatenate([cloth,updated])
         # Observe axial motion of paired cloth and skin markers on the original support.
         # Same rest offsets and binding throughout, including after fit correction.
-        r=(m.cloth@t[:,:,:3].reshape(104,9)).reshape(-1,3,3)
+        r=(m.cloth@t[:,:,:3].reshape(-1,9)).reshape(-1,3,3)
         up=unit(r[:,:,2])
         baseline=mul(r,m.guide-m.bind@m.rest)
         patch=(m.follow@m.w)*m.fade*m.held

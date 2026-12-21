@@ -11,7 +11,6 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'Body'))
 from dense_motion import skin_matrix
 
 N=68558
-J=104
 METHODS=('individual','morph','corrected')
 
 
@@ -20,7 +19,7 @@ def read_mesh(path, shared=False):
         def get(dtype,*shape):
             return np.fromfile(f,dtype,np.prod(shape)).reshape(shape)
         def bind():
-            x=get('<f4',2,J,4,4).astype(float).swapaxes(-1,-2)
+            x=get('<f4',2,joints,4,4).astype(float).swapaxes(-1,-2)
             return BASIS@x@BASIS
         count,k,faces=get('i4',3)
         assert faces==137100 and count==70989
@@ -34,7 +33,10 @@ def read_mesh(path, shared=False):
         x=weld(get('f4',count,3))[:,AXES]
         inf=weld(get('u2',count,k,2))
         np.testing.assert_array_equal(inf[:,:,1].sum(1),np.full(N,65535))
-        assert inf[:,:,0].max()<J
+        # The file ends with one pair of bind matrices per bone and per shape.
+        remainder=path.stat().st_size-f.tell()-(2*count*12 if shared else 0)
+        joints, extra=divmod(remainder, (3 if shared else 1)*2*16*4)
+        assert extra==0 and joints in (104,163) and inf[:,:,0].max()<joints
         poses=[bind()]
         coords=[x]
         if shared:
@@ -61,12 +63,12 @@ def drive(motion,parents,binding):
     rest,inverse=binding
     r=motion[:,:,:3,:3]
     h=rest[:,:3,3]
-    pos=np.empty((len(r),J,3))
+    pos=np.empty((len(r),len(parents),3))
     # Rest-world to posed-world affine transform. SF7 yaw also rotates the root pivot.
     pos[:,0]=r[:,0]@h[0]+motion[:,0,:,3]
     for i,parent in enumerate(parents[1:],1):
         pos[:,i]=pos[:,parent]+r[:,parent]@(h[i]-h[parent])
-    pose=np.empty((len(r),J,3,4))
+    pose=np.empty((len(r),len(parents),3,4))
     pose[:,:,:,:3]=r@rest[None,:,:3,:3]
     pose[:,:,:,3]=pos
     return pose@inverse,pos

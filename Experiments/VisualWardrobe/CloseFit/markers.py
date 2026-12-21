@@ -27,7 +27,7 @@ def trace(job):
         y0=cloth-obs['used']*(k['travel']-k['held'])*m.fade[:,None]*(m.follow@(k['up']*m.w[:,None]))*k['gain']
         corrected=m.geo.correct(body,cloth,m.warp)
         fixed=m.geo.correct(body,y0,m.warp)
-        rot=(m.cloth@pose.matrix_cm[:,:,:3].astype(float).reshape(104,9)).reshape(-1,3,3)
+        rot=(m.cloth@pose.matrix_cm[:,:,:3].astype(float).reshape(-1,9)).reshape(-1,3,3)
         z=unit(rot[:,:,2])
         gap=m.geo.closest(body,corrected)[0]
         near=meridian*(np.abs(gap)<=5)

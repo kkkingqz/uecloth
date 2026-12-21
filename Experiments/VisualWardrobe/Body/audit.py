@@ -25,7 +25,7 @@ def same_file(a,b):
         raise ValueError((a,b))
 
 
-def geometry(name,level,mesh,ref):
+def geometry(name,level,mesh,ref,joints):
     v,f = mesh['vertices_cm'],mesh['faces']
     uv,tu = mesh['uv'],mesh['uv_faces']
     ids,w = mesh['indices'],mesh['weights'].astype(float)
@@ -34,7 +34,7 @@ def geometry(name,level,mesh,ref):
     assert np.isfinite(v).all() and np.isfinite(uv).all() and np.isfinite(w).all()
     assert np.array_equal(np.unique(f),np.arange(len(v)))
     assert tu.shape==f.shape and tu.min()>=0 and tu.max()<len(uv)
-    assert ids.shape==w.shape and len(w)==len(v) and ids.min()>=0 and ids.max()<104 and w.min()>=0
+    assert ids.shape==w.shape and len(w)==len(v) and ids.min()>=0 and ids.max()<joints and w.min()>=0
     np.testing.assert_allclose(w.sum(1),1,atol=1.e-6,rtol=0)
     # edges() checks two opposite directed sides on every undirected edge.
     edge,_,_ = edges(f)
@@ -58,7 +58,7 @@ def rig(body,top,neutral,ends,folder):
     head=neutral['bone_heads_cm']
     matrices=neutral['rest_bone_poses_m'].astype(float)
     matrices[:,:3,3]*=100
-    assert len(set(names))==104 and parents[0]==-1 and np.all(parents[1:]>=0)
+    assert len(set(names))==len(names) in (104,163) and parents[0]==-1 and np.all(parents[1:]>=0)
     assert np.all(parents<np.arange(len(names)))
     np.testing.assert_array_equal(head,matrices[:,:3,3])
     rot=matrices[:,:3,:3]
@@ -112,8 +112,8 @@ def audit(out,reference):
         dense=dict(np.load(src/'dense.npz'))
         for key in ('labels','parents'):
             np.testing.assert_array_equal(top[key],np.load(out/'S/topology.npz')[key])
-        meshes.append(geometry(body,'P0',{**neutral,**top},np.load(out/'S/topology.npz')))
-        meshes.append(geometry(body,'SF7',dense,np.load(out/'S/dense.npz')))
+        meshes.append(geometry(body,'P0',{**neutral,**top},np.load(out/'S/topology.npz'),len(top["labels"])))
+        meshes.append(geometry(body,'SF7',dense,np.load(out/'S/dense.npz'),len(top["labels"])))
         rows,skel=rig(body,top,neutral,np.load(src/'bone_ends_cm.npz'),src)
         bones.extend(rows)
         skeletons.append({**skel,**subdiv[body]})

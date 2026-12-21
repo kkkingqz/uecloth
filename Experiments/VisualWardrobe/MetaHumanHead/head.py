@@ -125,6 +125,30 @@ def rig():
     ue.log("TRP_FULL_RIG_SAVED")
 
 
+def textures():
+    character = ue.load_asset(CHARACTER)
+    if not character or not full_rig(character):
+        raise RuntimeError("Нужна Мира с Full Rig")
+    if not character.has_high_resolution_textures:
+        with editing(character):
+            skin = character.skin_settings.copy()
+            resolutions = skin.desired_texture_sources_resolutions
+            size = next(x for x in ue.RequestTextureResolution if x.value == 4096)
+            resolutions.face_albedo = size
+            resolutions.face_normal = size
+            skin.desired_texture_sources_resolutions = resolutions
+            creator.commit_skin_settings(character, skin)
+            request = ue.MetaHumanCharacterTextureRequestParams()
+            request.blocking = True
+            request.report_progress = False
+            ue.log("TRP_TEXTURE_REQUEST")
+            creator.request_texture_sources(character, request)
+            if not character.has_high_resolution_textures or not full_rig(character):
+                raise RuntimeError("Не получены текстуры. Персонаж не сохранён.")
+            save(character)
+    ue.log("TRP_TEXTURES_READY")
+
+
 def check():
     character = ue.load_asset(CHARACTER)
     head = ue.load_asset(HEAD)
@@ -160,6 +184,8 @@ if os.environ["TRP_HEAD_MODE"] == "create":
     create()
 elif os.environ["TRP_HEAD_MODE"] == "rig":
     rig()
+elif os.environ["TRP_HEAD_MODE"] == "textures":
+    textures()
 elif os.environ["TRP_HEAD_MODE"] == "bind":
     bind()
 elif os.environ["TRP_HEAD_MODE"] == "export":

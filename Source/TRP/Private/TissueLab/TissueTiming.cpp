@@ -215,7 +215,7 @@ bool Response(FModel& L,const FString& Dir,FString& Rows)
         {
             if (!L.Seek(F)) return false;
             *Out << Clip << F;
-            Out->Serialize(L.Body.Clips[Clip].Data.GetData()+F*NBone,sizeof(FMatrix34)*NBone);
+            Out->Serialize(L.Matrices(),sizeof(FMatrix34)*L.Body.NBone);
             Out->Serialize(L.Base.GetData(),sizeof(FVector3f)*NV);
             for (int Mode=Spring;Mode<=Morph;++Mode) for (int Level:{2,3})
             {
