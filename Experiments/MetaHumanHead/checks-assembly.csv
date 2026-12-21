@@ -1,0 +1,6 @@
+figure,alignment_error_mm,posed_border_moved_mm,posed_border_gap_mm,posed_flipped_triangles,max_influences,fbx_joint_position_max_mm,fbx_joint_rotation_max_deg,fbx_head_border_to_body_max_mm
+A,0.0,19.68,0.0,0,8,0.0004,0.028,0.0001
+B,0.0,18.95,0.0,0,8,0.0004,0.0,0.0001
+C,0.0,20.62,0.0,0,8,0.0004,0.0,0.0002
+D,0.0,19.6,0.0,0,8,0.0003,0.0396,0.0001
+E,0.0,23.16,0.0,0,8,0.0002,0.0,0.0001
