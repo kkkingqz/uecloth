@@ -1,0 +1,37 @@
+order,stage,scope,operation,status,details,path
+1,3,BST New1 New2,freeze,ok,612b0e3 входы и конфигурация до чтения клипа,control.sha256
+2,3,UE,build,ok,четыре задания,build.log
+3,3,UE,smoke,ok,редактор,smoke.log
+4,3,B,control,ok,два комплекта по 90 шагов,control/
+5,3,B,compare,error,коллизия двух модулей package при импорте исправлена до чтения клипа,paired.log
+6,3,B,compare,ok,источник кожа и направляющие совпали,paired.log
+7,3,clip1,verify,ok,проверены хеши раскрыт первый клип,verified
+8,3,B,compile,error,SciPy требует последнюю ось длины 1 для одного угла,angles/live.log
+9,3,B,watch,error,resource из PatternExpansion подменял системный модуль ограничена область импорта,resource-name/live.log
+10,3,B,editor,ok,пять полных прогонов и пять повторных стоек,motion/B/live/
+11,3,B,reference,error,квинтическая функция старого помощника не подходит для кубической спецификации,quintic.log
+12,3,all,reference,ok,кубическая интерполяция Эрмита и вращения P0 проверены независимо от реализации клипа,skeleton.csv
+13,3,B,audit,error,дочерний процесс Python не мог открыть stdin заменено на отдельный файл,motion/B/stdin.log
+14,3,S,editor,ok,пять полных прогонов и пять повторных стоек,motion/S/live/
+15,4,New1,static,ok,обе посадки с первой попытки,New1.static.log
+16,3,B,audit,ok,повторная проверка исходной записи без перезапуска UE,motion/B/audit.log
+17,4,New2,static,ok,обе посадки с первой попытки,New2.static.log
+18,3,B,summary,error,в предварительном просмотре разрешился одноимённый модуль route переименован в reserve_clip,motion/B/live/
+19,3,B,summary,ok,сводка по исходным данным B,motion/B/audit.log
+20,3,S,audit,ok,проверены 10 записей,motion/S/audit.log
+21,3,T,editor,ok,пять полных прогонов и пять повторных стоек,motion/T/live/
+22,4,New1,known,ok,старые матрицы с новой парой 390 и 36 шагов,known/New1/live/
+23,4,New1,combined,ok,новый клип с новой парой 247 и 36 шагов,combined/New1/live/
+24,4,New1,audit_known,ok,обе записи старого маршрута,known/New1/audit.log
+25,3,T,audit,ok,проверены 10 записей,motion/T/audit.log
+26,4,New2,known,ok,старые матрицы с новой парой 390 и 36 шагов,known/New2/live/
+27,3,BST,summary,ok,пять состояний на трёх телах все шаги,motion/quality.csv
+28,4,New1,audit_combined,ok,обе записи нового клипа,combined/New1/audit.log
+29,4,New2,combined,ok,новый клип с новой парой 247 и 36 шагов,combined/New2/live/
+30,4,New2,audit_known,ok,обе записи старого маршрута,known/New2/audit.log
+31,4,New2,audit_combined,ok,обе записи нового клипа,combined/New2/audit.log
+32,3,B,timing,ok,два комплекта по 247 без сохранения геометрии,motion/B/timing/
+33,4,New1,timing,ok,шорты 247 без сохранения геометрии,combined/New1/timing/
+34,4,New2,timing,ok,шорты 247 без сохранения геометрии,combined/New2/timing/
+35,5,V11,registry,error,ссылка на отчёт в modules.csv задана от каталога задач исправлена на путь от корня,V11.1
+36,5,V11 V12,registry,ok,два одинаковых вывода session.py на каждый этап,V12.1

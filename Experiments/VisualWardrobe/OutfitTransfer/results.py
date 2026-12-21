@@ -9,9 +9,13 @@ from FrameCost.quality import zones
 from DressedMotion.audit import peak
 
 
-def stage_stats(profile,uid,stage,trace):
+ROUTE=[('lift',36,90),('bend',90,144),('back',144,198),('down',198,252),('rise',252,270),
+            ('turn',270,300),('stop',300,390)]
+
+
+def stage_stats(profile,uid,stage,trace,intervals=ROUTE):
     rows=[r for r in trace if r['stage']==stage and int(r['tick'])>=36]
-    assert len(rows)==354
+    assert [int(r['tick']) for r in rows]==list(range(36,intervals[-1][2]))
     def col(k):
         return values(rows,k)
     body=col('body_outer')+col('body_top')
@@ -34,9 +38,7 @@ def stage_stats(profile,uid,stage,trace):
         pin_mm=col('display_pin_mm').max() if stage=='display' else '',
         display_mm=col('solver_display_mm').max() if stage=='display' else '',
         display_tick=at('solver_display_mm') if stage=='display' else '',
-        **{r:count(problems&(times>=i)&(times<j)) for r,i,j in
-           [('lift',36,90),('bend',90,144),('back',144,198),('down',198,252),('rise',252,270),
-            ('turn',270,300),('stop',300,390)]})
+        **{r:count(problems&(times>=i)&(times<j)) for r,i,j in intervals})
 
 
 def edges(package,out,uid,groups=None):

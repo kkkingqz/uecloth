@@ -7,14 +7,14 @@ from placement import control, known
 from inputs import strain
 
 
-def prepare(root,trial,b):
+def prepare(root,trial,b,*,expanded=None):
     folder=root/trial/b
     source=folder/'static'
     for case in ('none','press'):
         rows=list(csv.DictReader((source/f'W13_{b}_{case}.csv').open()))
         if [(r['step'],r['ok']) for r in rows]!=[('open','1'),('return','1')]:
             raise ValueError('incomplete static fit '+case)
-    p=Package(control/b/'fit/package')
+    p=Package((control if expanded is None else expanded)/b/'fit/package')
     rig=p.get('body')
     guard={k[6:]:v for k,v in rig.items() if k.startswith('guard_')}
     m=Static(source,'W13',rig,guard,b,root/'primary')
@@ -23,7 +23,7 @@ def prepare(root,trial,b):
     writer=Writer(cache)
     writer.add('body',rig)
     assert writer.files['body']==p.files['body']
-    export(writer,m,'W13',rig,known/'body')
+    export(writer,m,'W13',rig,(known if expanded is None else expanded)/'body')
     x,parts,data=outfit({'W13':m},'W13',rig)
     for skin,cloth in [(x,parts['W13']),(m.n['skin_mm'],m.guide)]:
         assert not m.geo.pairs(skin,[cloth])[0,:2].any()

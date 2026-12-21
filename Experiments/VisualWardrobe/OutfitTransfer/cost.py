@@ -5,7 +5,7 @@ import numpy as np
 from costs import read,save,values
 
 
-def run(root,bodies='BST',outfits=('W09_W21','W09_W44')):
+def run(root,bodies='BST',outfits=('W09_W21','W09_W44'),*,steps=390,phase=slice(36,300)):
     rows=[]
     for body in bodies:
         d=root/body
@@ -28,14 +28,13 @@ def run(root,bodies='BST',outfits=('W09_W21','W09_W44')):
             wr=read(folder/name/'timing.csv')
             ue=read(folder/'main'/(name+'.csv'))
             hist=read(d/'live'/name/'timing.csv')
-            assert len(ue)==len(wr)==len(hist)==390
+            assert len(ue)==len(wr)==len(hist)==steps
             for field in ('press','carry_mm','bytes','active','cached','step'):
                 np.testing.assert_allclose(values(wr,field),values(hist,field),atol=1.e-6,rtol=0.)
             for i,r in enumerate(ue):
                 assert int(r['step'])==i and int(r['restart'])==int(i==0)
                 assert int(r['sub'])==int(r['it'])==(4 if i else 0)
                 assert float(r['pin_mm'])==float(r['proxy_mm'])==0 and float(r['gpu_ms'])>0
-            phase=slice(36,300)
             times=values(ue,'interval_ms')[phase]
             row=dict(body=body,uid=uid,n=len(times),fps=1000./times.mean(),within33=int((times<=1000/30).sum()),
                      first_ms=float(ue[0]['interval_ms']),bytes=int(wr[0]['bytes']))

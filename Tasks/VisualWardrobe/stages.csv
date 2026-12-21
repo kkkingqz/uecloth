@@ -10,5 +10,5 @@ V07,Свободная ткань и стоимость кадра,V00,recorded,
 V08,Облегающая одежда в движении,V02 V03 V04 V06,recorded,Docs/Reports/VisualWardrobe/V08/README.md
 V09,Связь с Chaos и комплекты,V05 V07 V08,recorded,Docs/Reports/VisualWardrobe/V09/README.md
 V10,ML Deformer по нерешённым дефектам,V09,skipped,Docs/Reports/VisualWardrobe/V10/README.md
-V11,Проверка на новых ресурсах,V09 V10,active,Docs/Reports/VisualWardrobe/V11/README.md
+V11,Проверка на новых ресурсах,V09 V10,recorded,Docs/Reports/VisualWardrobe/V11/README.md
 V12,Итоговая демосцена,V11,planned,

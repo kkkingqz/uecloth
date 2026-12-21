@@ -8,12 +8,16 @@ from package_io import Package
 from costs import read,save,values
 
 
-def jobs(folder,body,selected):
-    p=Package(folder/'fit/package')
+def jobs(folder,body,selected,external=None):
+    p=Package(folder/'fit/package' if external is None else external)
     assert p.body==body
     out=folder/'live'
     routes=(out/'main/plan.txt').read_text().splitlines()
-    assert len(routes)==11
+    if external is None:
+        assert len(routes)==11
+    else:
+        assert [(a.split()[0],a.split()[1]) for a in routes]==[
+            (uid+'_fast'+suffix,uid) for suffix in ('0','1') for uid in p.sets]
     for ix,line in enumerate(routes):
         name,uid,key,level,proxy,method,count,*_=line.split()
         if selected and name not in selected:
@@ -36,11 +40,12 @@ def jobs(folder,body,selected):
         yield from ((out,name,uid,key,count,j,min(j+10,count)) for j in range(0,count,10))
 
 
-def check(folder,body,selected):
-    work=list(jobs(folder,body,selected))
+def check(folder,body,selected,external=None):
+    work=list(jobs(folder,body,selected,external))
+    cache=folder/'fit/package' if external is None else external
     assert work
     with ProcessPoolExecutor(max_workers=int(os.getenv('TRP_JOBS','4')),initializer=audit.init,
-                             initargs=(folder/'fit/package',)) as pool:
+                             initargs=(cache,)) as pool:
         rows=[]
         for task,result in zip(work,pool.map(audit.part,work)):
             rows.extend(result)

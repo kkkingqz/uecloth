@@ -83,11 +83,13 @@ def place(g,info,x,z):
     return sewn/np.bincount(labels)[:,None]
 
 
-def run(root,trial,b):
+def run(root,trial,b,*,expanded=None):
     dest=root/trial/b/'static'
     dest.mkdir(parents=True)
-    model=body_inputs(b,profiles.parent/'inspect.so',known/'rigs',known/'reserve',known/'rigs')
-    rig=Package(control/b/'fit/package').get('body')
+    banks=(known/'rigs',known/'reserve',known/'rigs') if expanded is None else (expanded/'body',)*3
+    model=body_inputs(b,profiles.parent/'inspect.so',*banks)
+    source=control if expanded is None else expanded
+    rig=Package(source/b/'fit/package').get('body')
     x=model[0]
     np.testing.assert_array_equal(x,rig['stand_mm'])
     g,info=item(root/'primary','W13')
