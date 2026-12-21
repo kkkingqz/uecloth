@@ -30,6 +30,14 @@ until [[ -S $TRP_FRAME_SOCKET ]]; do kill -0 "$worker"; sleep .2; done
 extra=()
 api=-vulkan
 mira="$PWD/Content/TRPGenerated/MetaHuman/Anny"
+bst=${TRP_ANNY_BST-Artifacts/VisualWardrobe/Anny_BST_035}
+if [[ -n $bst && ( -e $bst || -L $bst || -v TRP_ANNY_BST ) ]]; then
+    mira=$(realpath -e "$bst")
+    test -s "$mira/bst-report.json"
+    for profile in B S T; do
+        test -s "$mira/Anny_$profile.bin" && test -s "$mira/Idle_$profile.bin" || exit 1
+    done
+fi
 if [[ $mode == mira || ( $mode == play && -f $mira/Anny_B.bin ) ]]; then
     extra+=("-TRPMiraData=$mira")
 fi

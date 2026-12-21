@@ -79,7 +79,33 @@ def place(dense, rig, mira):
     return scale, midpoint(neck) - scale * midpoint(border)
 
 
-def fit(out, body, key, head, placement=None):
+def replay_offsets(before, after, faces, source, blend, follow):
+    """Записать смещения в ортонормированном базисе самой большой смежной грани."""
+    delta = (after - before) * .01
+    changed = np.flatnonzero(delta.any(axis=1))
+    points = np.flatnonzero(np.isin(source, changed))
+    ids = source[points]
+    np.testing.assert_array_equal(np.sort(ids), changed)
+    if not len(ids) or blend[points].any() or follow[points].any():
+        raise ValueError('Нужны изменённые вершины тела вне стыка с Мирой')
+    incident = faces[np.isin(faces, changed).any(axis=1)]
+    ordered = np.concatenate([np.roll(incident, i, axis=1) for i in range(3)])
+    a, b, c = before[ordered].transpose(1, 0, 2)
+    area = np.linalg.norm(np.cross(b-a, c-a), axis=1)
+    # Для каждой вершины выбрать грань с наибольшей площадью.
+    order = np.lexsort((-area, ordered[:, 0]))
+    edges = ordered[order[np.searchsorted(ordered[order, 0], ids)], 1:]
+    x, y = (before[edges] - before[ids, None]).transpose(1, 0, 2)
+    z = np.cross(x, y)
+    x /= np.linalg.norm(x, axis=1, keepdims=True)
+    z /= np.linalg.norm(z, axis=1, keepdims=True)
+    basis = np.stack([x, np.cross(z, x), z], axis=1)
+    local = np.einsum('nij,nj->ni', basis, delta[ids])
+    np.testing.assert_allclose(np.einsum('ni,nij->nj', local, basis), delta[ids], atol=1.e-12)
+    return points, edges, local
+
+
+def fit(out, body, key, head, placement=None, replay_cm=None):
     data = np.load(body / key / 'dense.npz')
     v, f = data['vertices_cm'], data['faces']
     uv = data['uv'][data['uv_faces']].copy()
@@ -142,7 +168,7 @@ def fit(out, body, key, head, placement=None):
     with (out / f'Anny_{key}.bin').open('wb') as stream:
         def write(arr, dtype='<i4'):
             np.asarray(arr, dtype=dtype).tofile(stream)
-        write([0x3241524d, len(v), nb, len(ring), len(xyz), len(render), indices.size])
+        write([0x3241524d if replay_cm is None else 0x3341524d, len(v), nb, len(ring), len(xyz), len(render), indices.size])
         write(render[:, 0])
         write(indices)
         write(render[:, 1:3], '<f4')
@@ -158,6 +184,14 @@ def fit(out, body, key, head, placement=None):
         write(np.c_[a, b])
         write(t, '<f4')
         write(render[:, 5:7], '<f4')
+        if replay_cm is not None:
+            points, edges, local = replay_offsets(replay_cm, v, f, result['src_idx'][:nb, 0],
+                                                   result['src_w'][:nb, 1], follow)
+            write([len(points)])
+            write(points)
+            write(edges)
+            write(local, '<f4')
+            result['report']['replay_points'] = len(points)
     return dict(result['report'], scale=scale, shift_cm=shift.tolist(), points=len(xyz),
                 triangles=len(faces), anchors=[int(i) for i in anchors])
 

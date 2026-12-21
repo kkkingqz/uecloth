@@ -1,4 +1,4 @@
-"""Повторное чтение готовой поверхности MRA2 и проверка файлов по манифесту."""
+"""Повторное чтение готовой поверхности MRA2/MRA3 и проверка файлов по манифесту."""
 import hashlib
 import json
 from pathlib import Path
@@ -21,14 +21,15 @@ def surface(out, key):
         def read(count, dtype='<i4', limit=None):
             a = np.fromfile(stream, dtype, count)
             if len(a) != count or not np.isfinite(a).all():
-                raise ValueError('Повреждённый блок MRA2')
+                raise ValueError('Повреждённый блок MRA2/MRA3')
             if limit is not None and (a.min() < 0 or a.max() >= limit):
-                raise ValueError('Индекс MRA2 вне диапазона')
+                raise ValueError('Индекс MRA2/MRA3 вне диапазона')
             return a
 
         code, points, n, ring, size, render, corners = map(int, read(7))
-        if (code, points, ring) != (0x3241524D, 68558, 180) or not 0 < n < size - ring:
-            raise ValueError('Неверный заголовок MRA2')
+        if (code not in (0x3241524D, 0x3341524D) or (points, ring) != (68558, 180)
+                or not 0 < n < size - ring):
+            raise ValueError('Неверный заголовок MRA2/MRA3')
         weld = read(render, limit=size)
         faces = weld[read(corners, limit=render)].reshape(-1, 3)
         read(4 * render, '<f4')
@@ -43,8 +44,14 @@ def surface(out, key):
         pairs = read(2 * (size - n), limit=source_count).reshape(-1, 2)
         frac = read(size - n, '<f4')[:, None]
         read(2 * render, '<f4')
+        if code == 0x3341524D:
+            count = int(read(1)[0])
+            if not 0 < count <= n or not np.all(np.diff(read(count, limit=n)) > 0):
+                raise ValueError('Неверные индексы изменений B/S/T')
+            read(count*2, limit=points)
+            read(count*3, '<f4')
         if stream.read(1):
-            raise ValueError('Лишние данные в MRA2')
+            raise ValueError('Лишние данные в MRA2/MRA3')
     # Лицо, глаза и зубы восстанавливаются из исходного LOD0, включая точки среза.
     a, b = source[pairs].astype(float).transpose(1, 0, 2)
     restored = (a + frac * (b - a)) * [scale, -scale, scale] + shift

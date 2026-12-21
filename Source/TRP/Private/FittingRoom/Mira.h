@@ -33,6 +33,10 @@ private:
         TArray<int32> Nearest;
         TArray<float> Blend, Follow, Fraction;
         TArray<FVector3f> Neutral;
+        // Только для кадров каталога, записанных до смены B/S/T.
+        TArray<int32> ShapePoints;
+        TArray<FIntPoint> ShapeEdges;
+        TArray<FVector3f> ShapeOffsets;
         bool Load(const FString& Path, int32 FaceCount);
     };
     TMap<FString, FBody> Bodies;
