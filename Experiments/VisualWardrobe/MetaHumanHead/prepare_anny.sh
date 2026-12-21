@@ -11,6 +11,7 @@ py=${TRP_SKIN_PYTHON:-Artifacts/skin-env/bin/python}
 root=Artifacts/VisualWardrobe
 default_body=$root/2026-12-20_09-03-23Z_V01_1_Anny_B_S_T_Rest_Skeleton
 if [[ -f Artifacts/makehuman/body/bodies.csv ]]; then default_body=Artifacts/makehuman/body; fi
+if [[ -f Artifacts/makehuman104/body/bodies.csv ]]; then default_body=Artifacts/makehuman104/body; fi
 body=${TRP_ANNY_BODY:-$default_body}
 export KIT=${KIT:-$root/2026-12-20_14-34-25Z_Anny_S_B_T_Body_and_Garment_Texture_Transfer_v1/Body}
 export OPENBLAS_NUM_THREADS=1 NUMBA_NUM_THREADS=${NUMBA_NUM_THREADS:-4}

@@ -6,6 +6,7 @@ from package_io import Package,sha
 from model import save,stream,root
 from motion import knee_weights,elbow_weights
 from SecondaryMotion.prepare import anchors
+from TissueLab.layout import LAYOUTS, layout
 
 ZONES='chest abdomen flank back glute thigh upperarm forearm calf'.split()
 WARM=36
@@ -16,7 +17,7 @@ def matrices(src,keys,reads):
     data={}
     with path.open('rb',buffering=0) as f:
         v,n,a,j,k=np.frombuffer(f.read(20),'<i4')
-        joints,slots={2401:(104,8),2402:(163,12)}[v]
+        joints,slots=LAYOUTS[v]
         assert (n,a,k)==(68558,26767,len(labels))
         f.seek(12*n+137100*12+n*slots*5+j*20+a*4+16*8+16*joints*4*8+a*(16+9)*4,1)
         for name in labels:
@@ -45,7 +46,9 @@ def prepare(package,out,pilot=False,resources=None):
     ids=cache['ids']
     p=rig['vertices_cm'].astype('f')
     joints=len(rig['labels'])
-    version,slots={104:(2401,8),163:(2402,12)}[joints]
+    version,slots=layout(rig['labels'])
+    for src in (pack, stream_root/'parts'):
+        assert np.fromfile(src/'B.bin','<i4',1)[0] == version
     assert squat.shape[1]==a['bend'].shape[1]==joints
     wt=rig['weights'][:,:slots].astype(float)
     assert np.all(np.diff(rig['weights'],axis=1)<=0)

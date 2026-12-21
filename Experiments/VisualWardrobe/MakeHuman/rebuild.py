@@ -1,5 +1,6 @@
 """Однократное воспроизведение исходных B/S/T на стандартном риге MakeHuman."""
 from pathlib import Path
+import argparse
 import json
 import shutil
 import sys
@@ -23,13 +24,16 @@ def check_weights(mesh, names):
     return {n: int(np.sum((indices == names.index(n)) & (w > 0))) for n in ('breast.L','breast.R')}
 
 
-def rebuild(src, dst):
+def rebuild(src, dst, rig_name):
     torch.set_num_threads(3)
     torch.set_grad_enabled(False)
-    model = anny.Anny(rig='makehuman', topology='anny', skinning_method='lbs',
+    model = anny.Anny(rig=rig_name, topology='anny', skinning_method='lbs',
                       phenotypes='all', local_changes='default').float()
     names = list(model.bone_labels)
-    assert len(names) == 163 and names[0] == 'root'
+    assert names[0] == 'root' and names[100:104] == ['neck01', 'neck02', 'neck03', 'head']
+    assert len(names) == (104 if rig_name == 'makehuman-noexpression' else 163)
+    assert {'breast.L','breast.R'} <= set(names)
+    print(rig_name, len(names), flush=True)
     print(anny.__version__, torch.__version__, model.bone_orientation, flush=True)
     top = dict(labels=np.array(names), parents=np.array(model.bone_parents),
                indices=model.vertex_bone_indices.numpy(), weights=model.vertex_bone_weights.numpy(),
@@ -64,7 +68,9 @@ def rebuild(src, dst):
         heads = result['rest_bone_heads'][0].numpy().astype(float)*100
         ends = dict(heads=heads, tails=result['rest_bone_tails'][0].numpy().astype(float)*100)
         old_heads = neutral['bone_heads_cm']
-        delta = np.linalg.norm(heads[[names.index(n) for n in original['labels']]]-old_heads,axis=1)*10
+        shared = [(names.index(n), j) for j,n in enumerate(original['labels']) if n in names]
+        now, before = np.array(shared).T
+        delta = np.linalg.norm(heads[now]-old_heads[before],axis=1)*10
         neutral.update(bone_heads_cm=heads,rest_bone_poses_m=result['rest_bone_poses'][0].numpy())
         np.savez_compressed(folder/'neutral.npz', **neutral)
         shutil.copyfile(folder/'neutral.npz', dst/'export'/f'{key}.npz')
@@ -91,4 +97,9 @@ def rebuild(src, dst):
 
 
 if __name__ == '__main__':
-    rebuild(*map(Path,sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('src', type=Path)
+    parser.add_argument('dst', type=Path)
+    parser.add_argument('--rig', choices=['makehuman','makehuman-noexpression'], default='makehuman-noexpression')
+    args = parser.parse_args()
+    rebuild(args.src, args.dst, args.rig)

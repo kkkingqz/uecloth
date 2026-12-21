@@ -45,10 +45,11 @@ def rebind(origin, root):
     current=Package(stage)
     for uid in SETS:
         rig,layers,_=current.open(uid)
-        assert len(rig['labels'])==163 and current.index['keys'][uid]!=src.index['keys'][uid]
+        np.testing.assert_array_equal(rig['labels'],body['labels'])
+        assert current.index['keys'][uid]!=src.index['keys'][uid]
         for _,fit in layers:
             for name in ('skin','cloth'):
-                assert mapping(fit,name).shape[1]==163
+                assert mapping(fit,name).shape[1]==len(body['labels'])
         print(uid,current.index['keys'][uid])
 
 

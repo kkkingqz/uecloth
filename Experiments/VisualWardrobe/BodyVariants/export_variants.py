@@ -33,9 +33,10 @@ def prepare(src, out):
                 (BASIS@m@BASIS).transpose(0,2,1).astype('<f4').tofile(stream)
         rigs.append(rig)
         shapes.append(mesh['vertices_cm'][:,AXES].astype('<f4'))
-    assert (len(rigs[0]['labels']), origin['weights'].shape) in ((104,(68558,11)), (163,(68558,14)))
-    assert origin['faces'].shape==(137100,3)
     labels = rigs[0]['labels'].tolist()
+    slots = {(104,False):11, (163,True):14, (104,True):13}[len(labels),'breast.L' in labels]
+    assert origin['weights'].shape == (68558,slots)
+    assert origin['faces'].shape==(137100,3)
     (out/'bones.txt').write_text(''.join(name+'\n' for name in labels))
     with (out/'input.bin').open('wb') as stream:
         rigs[0]['parents'].astype('<i4').tofile(stream)

@@ -24,9 +24,10 @@ bool FBody::Read(const FString& File,const TArray<FString>& Keys)
     };
     TArray<int32> H;
     TArray<float> W;
-    if (!Get(H,5) || (H[0]!=2401 && H[0]!=2402)) return false;
+    if (!Get(H,5) || (H[0]!=2401 && H[0]!=2402 && H[0]!=2403)) return false;
+    // 2401 Anny, 2402 full MakeHuman, 2403 MakeHuman without facial bones.
     NBone=H[0]==2402 ? 163 : 104;
-    const int32 Slots=NBone==163 ? 12 : 8;
+    Slots=H[0]==2401 ? 8 : 12;
     if (H[1]!=NV || H[2]!=NActive || H[3]<0 || H[3]>NV || H[4]!=Keys.Num() ||
         !Get(Rest,NV) || !Get(Faces,137100*3) || !Get(Index,NV*Slots) || !Get(Skin,NV*Slots) ||
         !Get(Joints,H[3]) || !Get(Active,NActive) || !Get(Group,NAnchor) || !Get(Bone,NAnchor) ||
@@ -69,7 +70,6 @@ bool FBody::Read(const FString& File,const TArray<FString>& Keys)
 FVector3f FBody::SkinPoint(int32 I,const FMatrix34* M,FVector3f P,float W) const
 {
     FVector3f V=FVector3f::ZeroVector;
-    const int32 Slots=NBone==163 ? 12 : 8;
     for (int32 J=Slots*I;J<Slots*(I+1);++J)
         if (Skin[J]>0) V+=M[Index[J]].Apply(P,W)*Skin[J];
     return V;

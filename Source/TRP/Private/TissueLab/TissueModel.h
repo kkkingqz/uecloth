@@ -40,7 +40,7 @@ struct FClip { FString Key; TArray<FMatrix34> Data; int32 NBone=0; int32 Num() c
 struct FLink { int32 K; float Weight; };
 struct FBody
 {
-    int32 NBone=0;
+    int32 NBone=0, Slots=0;
     TArray<FVector3f> Rest, Fields;
     TArray<int32> Faces, Active, Group, Bone, Starts, Dominant;
     TArray<uint8> Index;

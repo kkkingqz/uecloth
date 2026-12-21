@@ -7,6 +7,7 @@ lab=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(lab))
 sys.path.insert(0,str(lab/'Reserve'))
 from SecondaryMotion.prepare import anchors
+from TissueLab.layout import layout
 from motion import read_body_mesh, compose, drive, knee_weights, elbow_weights
 
 ZONES='chest abdomen flank back glute thigh upperarm forearm calf'.split()
@@ -21,7 +22,7 @@ def export(dst,pose,editor,motion,roll,basis,body):
     p,bind,skin,_=read_body_mesh(editor,body)
     np.testing.assert_allclose(p,rig['vertices_cm'],atol=.00001)
     joints=len(rig['labels'])
-    version, slots={104:(2401,8),163:(2402,12)}[joints]
+    version, slots=layout(rig['labels'])
     assert skin['weights'].shape==(68558,slots) and len(ids)==26767
     np.testing.assert_array_equal(rig['labels'][cache['reps']],cache['bones'])
     assert np.max(np.count_nonzero(cache['weights'],axis=1))<=16

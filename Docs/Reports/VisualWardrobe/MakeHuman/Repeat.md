@@ -1,6 +1,6 @@
 # Повторение перехода B/S/T
 
-[Что подготовлено](README.md) · [Параметры](profiles.json). Это порядок одного опыта на исходной геометрии. Универсальный генератор для произвольной фигуры остаётся отдельной задачей. На данном хосте использовать локальные входы основного архива только на чтение. Не направлять вывод в них. Ниже блоки одной сессии Bash в worktree Миры.
+[Что подготовлено](README.md) · [Параметры](profiles.json). Для активной примерочной см. [вариант на 104 костях](Body104/README.md). Ниже явно выбран полный MakeHuman на 163 костях. Это порядок одного опыта на исходной геометрии. Универсальный генератор для произвольной фигуры остаётся отдельной задачей. На данном хосте использовать локальные входы основного архива только на чтение. Не направлять вывод в них. Ниже блоки одной сессии Bash в worktree Миры.
 
 ## Исходные модели
 
@@ -28,7 +28,7 @@ ap=$PWD/.venv-anny/bin/python
 export PYTHONPATH=$base/BakedWardrobe/2026-12-19_16-11-55Z_UE1_3_Anny_B_S_T_Five_Garments/S/libs
 export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 TRP_ARM_ROWS=49
 export P0=$out/body SF70=$out/coarse AC=$out/reserve
-"$ap" "$g/rebuild.py" "$old" "$P0"
+"$ap" "$g/rebuild.py" "$old" "$P0" --rig makehuman
 (cd "$P0" && sha256sum --quiet -c "$OLDPWD/Docs/Reports/VisualWardrobe/MakeHuman/body.sha256")
 ```
 

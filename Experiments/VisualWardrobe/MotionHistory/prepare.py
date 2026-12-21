@@ -4,6 +4,8 @@ from pathlib import Path
 import sys
 
 import numpy as np
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from TissueLab.layout import LAYOUTS
 
 
 def unpack(root, body):
@@ -11,7 +13,7 @@ def unpack(root, body):
     path=root/(body+'.bin')
     with path.open('rb') as f:
         ver,n,a,j,k=np.fromfile(f,'<i4',5)
-        joints,slots={2401:(104,8),2402:(163,12)}[ver]
+        joints,slots=LAYOUTS[ver]
         assert (n,a,k)==(68558,26767,len(keys))
         f.seek(12*n+137100*12+n*slots*5+j*20,1)
         ids=np.fromfile(f,'<i4',a)

@@ -63,7 +63,9 @@ struct FInput
         if (!File || !FFileHelper::LoadFileToStringArray(Names,*(Path/TEXT("bones.txt")))) return false;
         const int32 Bones=Names.Num();
         if (Bones!=104 && Bones!=163) return false;
-        Slots=Bones==163 ? 14 : 11;
+        // Both Anny and MakeHuman without facial bones have 104 joints.
+        const bool HasBreasts=Names.Contains(TEXT("breast.L")) && Names.Contains(TEXT("breast.R"));
+        Slots=Bones==163 ? 14 : (HasBreasts ? 13 : 11);
         if (!Read(*File,Parent,Bones) || !Read(*File,Faces,3*Triangles) ||
             !Read(*File,UV,3*Triangles) || !Read(*File,Indices,Vertices*Slots) ||
             !Read(*File,Weights,Vertices*Slots)) return false;
