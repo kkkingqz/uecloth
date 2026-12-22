@@ -46,3 +46,28 @@ mkdir -p "$preview"
 ```
 
 Только редактор обрабатывает `-TRPRoomPreview` и закрывается после записи `full.png` и `detail.png`. [Техническое покрытие](../../../Source/TRP/Private/FittingRoom/TechnicalCover.cpp) использует индексы исходной поверхности Anny и веса рук рига 2403. При смене топологии или порядка костей эти ориентиры требуют обновления. Границы строятся один раз при экипировке. Движение, UV и нормали на границах берутся с исходных рёбер.
+
+### Патч Linux для исправления технического покрытия
+
+Базовая поставка — Linux x86-64 `16c9c23`. Обновление `57d45d0` меняет исполняемый файл, `build-info.txt` и `SHA256SUMS`. Содержимое Room, пакеты UE и Saved остаются на месте. Применять при закрытой игре из папки с Anny.sh. Нужны Bash, GNU coreutils, sed, flock и zstd с поддержкой `--patch-from`.
+
+```bash
+bash ~/Downloads/TRP_V12_patch_57d45d0.sh
+./Anny.sh
+```
+
+Установщик сверяет три файла с исходными SHA-256, сохраняет их в `.trp-16c9c23-before-57d45d0`, восстанавливает новый бинарный файл из разницы и проверяет контрольные суммы перед заменой. Сохранить скрытую папку для отката. Повторный запуск завершает прерванную замену. Для возврата использовать `bash ~/Downloads/TRP_V12_patch_57d45d0.sh --rollback`. Последним аргументом можно указать путь к Linux.
+
+Для повторной упаковки взять код игры ревизии 57d45d0, скрипты [создания патча](make-patch.py) и [установки](patch-template.sh) из этой документации и неизменённую распакованную поставку. В каталоге проекта выполнить следующие команды. Генератору нужен Python 3.11 или новее. Игровой ПК обходится без Python.
+
+```bash
+source Automation/ue-env.sh
+base="$PWD/Artifacts/VisualWardrobe/2026-12-21_15-13-35Z_V12_Anny_Wardrobe_Linux/Linux"
+out="$PWD/Artifacts/VisualWardrobe/$(date -u +%Y-%m-%d_%H-%M-%SZ)_V12_Cover_Patch_Linux"
+mkdir -p "$out"
+"$UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh" TRP Linux Development \
+  -Project="$PWD/TRP.uproject" -NoUBA -MaxParallelActions=6 >"$out/runtime.log" 2>&1
+python3 Experiments/VisualWardrobe/Studio/make-patch.py "$base" Binaries/Linux/TRP 57d45d0 "$out"
+```
+
+Метод подходит для изменений исполняемого файла при прежних ресурсах и совместимых библиотеках. Изменения материалов, шейдеров и формата файлов требуют отдельного обновления содержимого. Перед передачей применять патч к копии базовой сборки, сверять `./Anny.sh --check` и восстановление трёх исходных файлов.

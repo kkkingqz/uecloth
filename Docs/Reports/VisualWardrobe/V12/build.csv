@@ -5,3 +5,8 @@ TRPEditor,1,compile_error,editor.log,nonconstant format string for UE slider
 TRPEditor,2,compiled,editor-2.log,static format strings
 BuildCookRun,1,success,package.log,UE 5.9 Linux Development 639 packages 0 errors 1 local cache warning
 archive,1,success,archive.log,tar.zst and sha256 in Downloads
+TRP-Linux,1,interrupted,runtime.log,linked before interruption during dump_syms
+TRP-Linux,2,success,finish-binary.log,post-link steps from generated Link-TRP.sh
+symbols,1,success,finish-symbols.log,local Breakpad symbols from the same executable
+patch,1,success,patch.log,16c9c23 to 57d45d0
+installer,1,success,install.log,refusal and install and manifest and repeated install and rollback
