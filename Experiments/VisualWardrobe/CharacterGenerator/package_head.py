@@ -9,6 +9,7 @@ from zipfile import ZipFile
 
 from PIL import Image
 
+import ue_lock
 from verify import digest
 from Natasha.inputs import extract_face
 
@@ -49,7 +50,8 @@ def describe(package):
 def stage(folder, env, step, *args):
     print('UE', step, flush=True)
     cmd = [EDITOR, folder, step, *args]
-    process = subprocess.run(cmd, env={**os.environ, **env})
+    with ue_lock.unreal():
+        process = subprocess.run(cmd, env={**os.environ, **env})
     if process.returncode:
         raise RuntimeError(f'Ошибка UE на шаге {step}, см. {folder}/*_{step}/editor.log')
 

@@ -12,6 +12,7 @@ from PIL import Image
 import numpy as np
 
 from profile_input import validate, with_defaults
+import ue_lock
 from verify import digest, surface
 
 HERE = Path(__file__).resolve().parent
@@ -58,8 +59,9 @@ def skin(out, seed):
 
 
 def editor(out, key, face='Mira', extended_uv=False):
-    run(out / 'editor.log', LAB / 'BodyVariants/editor.sh', out / 'Editor',
-        marker='TRP_BODY_VARIANTS_COMPLETE', TRP_PROFILE_WEIGHT_BITS='16', TRP_RETARGET='0')
+    with ue_lock.unreal():
+        run(out / 'editor.log', LAB / 'BodyVariants/editor.sh', out / 'Editor',
+            marker='TRP_BODY_VARIANTS_COMPLETE', TRP_PROFILE_WEIGHT_BITS='16', TRP_RETARGET='0')
     folder = out / 'body' / key
     (v,), (pose,), inf, _ = read_mesh(out / 'Editor' / key / 'mesh.bin')
     rig = np.load(folder / 'bind_cm.npz')
@@ -73,6 +75,24 @@ def editor(out, key, face='Mira', extended_uv=False):
     tag = ('' if face == 'Mira' else face + '_') + key + '_' + stamp.replace('-', '') + '_' + digest(out / 'request.json')[:8] + counter
     target = ASSETS / 'Anny/Generated' / tag
     target.mkdir(parents=True, exist_ok=False)
+    try:
+        with ue_lock.unreal():
+            material_step(out, target, tag, face, extended_uv)
+    except BaseException:
+        # Пустой каталог от неудачного шага не нужен, сохранённые ресурсы остаются для разбора.
+        if target.is_dir() and not any(target.iterdir()):
+            target.rmdir()
+        raise
+    material = 'M_Anny' + face
+    for file in [*out.glob('*.png'), Path(material)]:
+        if not (target / (file.stem + '.uasset')).is_file():
+            raise ValueError(f'Не сохранён ресурс {file.stem}')
+    shutil.copyfile(out / f'Anny_{key}.bin', target / f'Anny_{key}.bin')
+    return dict(material=f'/Game/TRPGenerated/MetaHuman/Anny/Generated/{tag}/{material}',
+                influences=inf['weights'].shape[1], vertices=len(v), bones=len(world))
+
+
+def material_step(out, target, tag, face, extended_uv):
     run(out / 'material.log', Path(os.environ['UE_ROOT']) / 'Engine/Binaries/Linux/UnrealEditor',
         Path('TRP.uproject').resolve(), '-run=pythonscript', f'-script={LAB}/MetaHumanHead/skin_material.py',
         '-nullrhi', '-nosound', '-unattended', '-nosplash', '-nop4', '-NoCrashDialog', '-stdout',
@@ -81,13 +101,6 @@ def editor(out, key, face='Mira', extended_uv=False):
         '-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False',
         marker='TRP_MIRA_MATERIAL_SAVED', TRP_MIRA_DATA=str(out), TRP_MIRA_VARIANT=tag, TRP_FACE_NAME=face,
         TRP_EXTEND_UV='1' if extended_uv else '0')
-    material = 'M_Anny' + face
-    for file in [*out.glob('*.png'), Path(material)]:
-        if not (target / (file.stem + '.uasset')).is_file():
-            raise ValueError(f'Не сохранён ресурс {file.stem}')
-    shutil.copyfile(out / f'Anny_{key}.bin', target / f'Anny_{key}.bin')
-    return dict(material=f'/Game/TRPGenerated/MetaHuman/Anny/Generated/{tag}/{material}',
-                influences=inf['weights'].shape[1], vertices=len(v), bones=len(world))
 
 
 def main():
