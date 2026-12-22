@@ -16,7 +16,7 @@ import generate
 import editor_input
 import audit
 import fit_mira
-from profile_input import DEFAULT_MODEL, WAIST
+from profile_input import DEFAULT_MODEL, HEAD_SCALE_FACTOR, WAIST
 
 
 def inputs(template, config=None):
@@ -46,6 +46,8 @@ def build(out, template, cut_cm=fit_mira.CUT_CM):
     profile.pop('skin_seed')
     profile.pop('skin_resolution', None)
     head_scale = profile.pop('head_scale', 'volume')
+    head_factor = profile.pop('head_scale_factor', HEAD_SCALE_FACTOR)
+    neck_offset = profile.pop('neck_offset_cm', 0.)
     model, top, ref, refine = inputs(template, profile.get('model'))
     local = profile.get('local_changes_kwargs', profile.get('local_changes', {}))
     needed = set(local) | ({WAIST} if 'waist_mm' in profile else set())
@@ -76,7 +78,8 @@ def build(out, template, cut_cm=fit_mira.CUT_CM):
     head = fit_mira.read_head(out / 'head.bin', cut_cm)
     scaling = {}
     placement = fit_mira.place(dense, np.load(folder / 'bind_cm.npz'), head[0], cut_cm,
-                               mode=head_scale, head=head, report=scaling)
+                               mode=head_scale, head=head, report=scaling, factor=head_factor,
+                               seat='crown', neck_offset_cm=neck_offset)
     neck_mapping = None
     if os.getenv('TRP_EXTEND_UV') == '1':
         import neck as neck_mapping

@@ -71,12 +71,16 @@ def head_mesh(head):
     return np.vstack(parts), np.vstack(tris), v[loops[0]]
 
 
-def place(dense, rig, mira, cut_cm=CUT_CM, mode='height', head=None, report=None):
-    """Совместить сечение шеи и масштаб головы в координатах Anny (см).
+def place(dense, rig, mira, cut_cm=CUT_CM, mode='height', head=None, report=None,
+          factor=1., seat='neck', neck_offset_cm=0.):
+    """Масштаб и положение головы MetaHuman в координатах Anny (см).
 
-    mode='volume': масштаб головы MetaHuman равен кубическому корню из отношения объёмов
-    головы Anny и головы MetaHuman выше их плоскостей среза (нужен head из read_head).
-    mode='height': прежнее отношение высот от среза до макушки.
+    mode='volume': масштаб равен кубическому корню из отношения объёмов головы Anny
+    и головы MetaHuman выше их плоскостей среза (нужен head из read_head).
+    mode='height': отношение высот от среза до макушки. factor умножает итоговый масштаб.
+    seat='crown': шов на такой высоте шеи Anny, чтобы макушка MetaHuman совпала с макушкой
+    Anny, рост фигуры сохраняется. seat='neck': шов на пятой части пути от neck02 к neck01.
+    neck_offset_cm сдвигает шов по высоте: отрицательное значение укорачивает шею.
     """
     from sections import chain
 
@@ -84,12 +88,18 @@ def place(dense, rig, mira, cut_cm=CUT_CM, mode='height', head=None, report=None
     # На B/S/T срез проходит примерно на пятой части пути от neck02 к neck01.
     center = .8 * joints['neck02'] + .2 * joints['neck01']
     v = dense['vertices_cm']
-    section = chain(v * 10, dense['faces'], center * 10, np.array([0., 0., 1.]))
-    if section is None:
-        raise ValueError('У шеи нет замкнутого контура вокруг оси скелета')
-    neck = section[0]['xyz'] / 10
+    top = v[:, 2].max()
+
+    def contour(z):
+        origin = np.array([center[0], center[1], z])
+        section = chain(v * 10, dense['faces'], origin * 10, np.array([0., 0., 1.]))
+        if section is None:
+            raise ValueError(f'У шеи нет замкнутого контура на высоте {z:.2f} см')
+        return section[0]['xyz'] / 10
+
+    neck = contour(center[2])
     border = mira[np.isclose(mira[:, 2], cut_cm, rtol=0, atol=1.e-7)]
-    height = (v[:, 2].max() - center[2]) / (mira[:, 2].max() - cut_cm)
+    height = (top - center[2]) / (mira[:, 2].max() - cut_cm)
     info = dict(mode=mode, height_scale=float(height))
     if mode == 'volume':
         import head_volume
@@ -98,16 +108,38 @@ def place(dense, rig, mira, cut_cm=CUT_CM, mode='height', head=None, report=None
         anny_cm3 = head_volume.volume_above(v, dense['faces'], center[2], neck)
         mh_v, mh_f, mh_ring = head_mesh(head)
         mh_cm3 = head_volume.volume_above(mh_v, mh_f, cut_cm, mh_ring)
-        scale = head_volume.scale(anny_cm3, mh_cm3)
-        info.update(anny_head_cm3=round(anny_cm3, 1), metahuman_head_cm3=round(mh_cm3, 1), volume_scale=scale)
+        base = head_volume.scale(anny_cm3, mh_cm3)
+        info.update(anny_head_cm3=round(anny_cm3, 1), metahuman_head_cm3=round(mh_cm3, 1), volume_scale=base)
     elif mode == 'height':
-        scale = height
+        base = height
     else:
         raise ValueError(f'Неизвестный способ масштаба головы {mode}')
-    info['scale'] = float(scale)
+    if not 0 < factor:
+        raise ValueError('Множитель масштаба головы должен быть положительным')
+    scale = float(base * factor)
+    info.update(factor=float(factor), scale=scale)
+
+    # Высота шва на шее Anny.
+    if seat == 'crown':
+        seam = top - scale * (mira[:, 2].max() - cut_cm) + neck_offset_cm
+    elif seat == 'neck':
+        seam = center[2] + neck_offset_cm
+    else:
+        raise ValueError(f'Неизвестная посадка головы {seat}')
+    low = joints['neck01'][2]
+    high = max(joints[name][2] for name in ('neck02', 'neck03', 'head') if name in joints)
+    # Прежняя посадка без сдвига не проверяется, чтобы старые профили собирались как раньше.
+    if (seat != 'neck' or neck_offset_cm) and not low < seam < high:
+        raise ValueError(f'Шов на {seam:.2f} см вне шеи Anny ({low:.2f}…{high:.2f} см): '
+                         'проверьте head_scale_factor и neck_offset_cm')
+    if seat != 'neck' or neck_offset_cm:
+        neck = contour(seam)
+    info.update(seat=seat, neck_offset_cm=float(neck_offset_cm), seam_cm=float(seam),
+                seam_shift_cm=float(seam - center[2]), neck_cm=float(seam - low),
+                crown_cm=float(seam + scale * (mira[:, 2].max() - cut_cm)), anny_crown_cm=float(top))
     if report is not None:
         report.update(info)
-    print('Масштаб головы', info, flush=True)
+    print('Масштаб и посадка головы', info, flush=True)
 
     def midpoint(points):
         return .5 * (points.max(0) + points.min(0))

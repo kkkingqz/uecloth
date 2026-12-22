@@ -95,5 +95,68 @@ class HeadVolumeTests(unittest.TestCase):
             fit_mira.place(dense, rig, clipped[0], cut, mode='mass', head=mira)
 
 
+def cylinder(radius, z0, z1, n=48, rings=26):
+    """Закрытый цилиндр вдоль Z."""
+    a = 2*np.pi*np.arange(n)/n
+    zs = np.linspace(z0, z1, rings)
+    v = np.vstack([np.c_[radius*np.cos(a), radius*np.sin(a), np.full(n, z)] for z in zs]
+                  + [[[0, 0, z0]], [[0, 0, z1]]])
+    f = []
+    for r in range(rings - 1):
+        for i in range(n):
+            a0, a1, b0, b1 = r*n+i, r*n+(i+1) % n, (r+1)*n+i, (r+1)*n+(i+1) % n
+            f += [[a0, a1, b1], [a0, b1, b0]]
+    bottom, top = len(v) - 2, len(v) - 1
+    f += [[bottom, (i+1) % n, i] for i in range(n)]
+    f += [[top, (rings-1)*n+i, (rings-1)*n+(i+1) % n] for i in range(n)]
+    return v, np.array(f)
+
+
+class HeadSeatTests(unittest.TestCase):
+    """Шея-цилиндр r = 5 см от 0 до 25 см и голова-сфера r = 10 см с центром на 32 см."""
+
+    def setUp(self):
+        neck, neck_f = cylinder(5., 0., 25.)
+        head, head_f = icosphere(10., (0, 0, 32.))
+        self.dense = dict(vertices_cm=np.r_[neck, head], faces=np.r_[neck_f, head_f + len(neck)])
+        self.rig = dict(labels=['neck01', 'neck02', 'head'],
+                        heads=np.array([[0, 0, 2.], [0, 0, 20.], [0, 0, 27.]]))
+        mh, mh_f = icosphere(8., (0, 0, 100.))
+        self.cut = 94.
+        clipped = neck_seam._clip(mh, mh_f, self.cut - mh[:, 2], np.zeros((len(mh_f), 3, 2)))
+        self.mira = clipped[0]
+        self.head = (clipped[0], clipped[1], None, None, None, None, None, {})
+
+    def place(self, **args):
+        info = {}
+        scale, shift = fit_mira.place(self.dense, self.rig, self.mira, self.cut, mode='volume',
+                                      head=self.head, report=info, **args)
+        return scale, shift, info
+
+    def test_factor_multiplies_scale(self):
+        base, _, info = self.place()
+        bigger, _, more = self.place(factor=1.1)
+        self.assertAlmostEqual(bigger, base*1.1)
+        self.assertEqual(more['factor'], 1.1)
+        self.assertAlmostEqual(more['volume_scale'], info['volume_scale'])
+
+    def test_crown_seat_keeps_anny_height(self):
+        scale, shift, info = self.place(factor=1.1, seat='crown')
+        self.assertAlmostEqual(scale*self.mira[:, 2].max() + shift[2], 42., places=4)
+        self.assertAlmostEqual(info['crown_cm'], info['anny_crown_cm'])
+        self.assertTrue(2. < info['seam_cm'] < 27.)
+        self.assertAlmostEqual(info['seam_shift_cm'], info['seam_cm'] - (.8*20 + .2*2))
+        self.assertAlmostEqual(info['neck_cm'], info['seam_cm'] - 2.)
+        _, lower, short = self.place(factor=1.1, seat='crown', neck_offset_cm=-1.)
+        self.assertAlmostEqual(lower[2] - shift[2], -1.)
+        self.assertAlmostEqual(short['seam_cm'], info['seam_cm'] - 1.)
+
+    def test_seam_outside_neck_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.place(factor=1.1, seat='crown', neck_offset_cm=-30.)
+        with self.assertRaises(ValueError):
+            self.place(seat='hips')
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -19,7 +19,8 @@ class ProfileTests(unittest.TestCase):
                        dict(height_cm=float('nan')), dict(skin_seed=-1), dict(waist_mm=720),
                        dict(local_changes={'x': -2}), dict(head='New'), dict(heigth_cm=175),
                        dict(skin_resolution=2048), dict(skin_resolution=True), dict(skin_resolution='8192'),
-                       dict(head_scale='mass')]:
+                       dict(head_scale='mass'), dict(head_scale_factor=0.2), dict(head_scale_factor=True),
+                       dict(neck_offset_cm=-15), dict(neck_offset_cm='1')]:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate({**LEGACY, **change}, 'D')
 
@@ -27,6 +28,8 @@ class ProfileTests(unittest.TestCase):
         p = validate({**LEGACY, 'skin_resolution': 4096, 'head_scale': 'height'}, 'D')
         self.assertEqual((p['skin_resolution'], p['head_scale']), (4096, 'height'))
         self.assertNotIn('skin_resolution', validate(LEGACY, 'D'))
+        p = validate({**LEGACY, 'head_scale_factor': 1.2, 'neck_offset_cm': -1.5}, 'D')
+        self.assertEqual((p['head_scale_factor'], p['neck_offset_cm']), (1.2, -1.5))
 
     def test_anny_profile(self):
         p = validate(DIRECT, 'Other')

@@ -13,6 +13,8 @@ WAIST = 'measure-waist-circ-incr'
 SKIN_RESOLUTION = 8192
 # Масштаб головы MetaHuman: по объёму головы выше среза или по высоте от среза до макушки.
 HEAD_SCALE = 'volume'
+# Множитель масштаба головы MetaHuman. По объёму голова получалась мельче на глаз, по умолчанию +10%.
+HEAD_SCALE_FACTOR = 1.1
 
 
 def number(key, value):
@@ -56,7 +58,8 @@ def validate(data, default_id):
     if not isinstance(data, dict):
         raise ValueError('Ожидается один объект JSON')
     allowed = {*CHANNELS, 'height_cm', 'waist_mm', 'local_changes', 'description', 'id',
-               'morphological_age', 'skin_seed', 'skin_resolution', 'head_scale', 'model', 'phenotype_kwargs',
+               'morphological_age', 'skin_seed', 'skin_resolution', 'head_scale', 'head_scale_factor',
+               'neck_offset_cm', 'model', 'phenotype_kwargs',
                'local_changes_kwargs'}
     unknown = set(data) - allowed
     if unknown:
@@ -82,6 +85,10 @@ def validate(data, default_id):
         raise ValueError('skin_resolution должен быть 4096 или 8192')
     if p.get('head_scale', HEAD_SCALE) not in ('volume', 'height'):
         raise ValueError('head_scale должен быть volume или height')
+    if not .5 <= number('head_scale_factor', p.get('head_scale_factor', HEAD_SCALE_FACTOR)) <= 2:
+        raise ValueError('head_scale_factor должен быть от 0.5 до 2')
+    if not -10 <= number('neck_offset_cm', p.get('neck_offset_cm', 0.)) <= 10:
+        raise ValueError('neck_offset_cm должен быть от −10 до 10')
 
     # В прямом вызове пропущенные коэффициенты заполняет Anny (0.5).
     # Старый формат с физическими величинами сохраняет прежние обязательные поля.
