@@ -59,8 +59,25 @@ def strip_uv(xyz, strip, faces, uv, edge):
     return lo[:, None] + np.clip(t, 0, 1)[:, :, None] * (hi - lo)[:, None]
 
 
-def place(dense, rig, mira, cut_cm=CUT_CM):
-    """Совместить сечение шеи и высоту макушки в координатах Anny (см)."""
+def head_mesh(head):
+    """Кожа LOD0 выше среза, глаза и зубы MetaHuman в координатах Anny (см) и контур среза."""
+    v, faces, *_, source, extra = head
+    parts, tris = [v], [faces]
+    for ids in extra.values():
+        used, inv = np.unique(ids, return_inverse=True)
+        tris.append(sum(map(len, parts)) + inv.reshape(-1, 3))
+        parts.append(source[used, :3] * [1, -1, 1])
+    loops = mt.boundary_loops(faces)
+    return np.vstack(parts), np.vstack(tris), v[loops[0]]
+
+
+def place(dense, rig, mira, cut_cm=CUT_CM, mode='height', head=None, report=None):
+    """Совместить сечение шеи и масштаб головы в координатах Anny (см).
+
+    mode='volume': масштаб головы MetaHuman равен кубическому корню из отношения объёмов
+    головы Anny и головы MetaHuman выше их плоскостей среза (нужен head из read_head).
+    mode='height': прежнее отношение высот от среза до макушки.
+    """
     from sections import chain
 
     joints = dict(zip(rig['labels'], rig['heads']))
@@ -72,7 +89,25 @@ def place(dense, rig, mira, cut_cm=CUT_CM):
         raise ValueError('У шеи нет замкнутого контура вокруг оси скелета')
     neck = section[0]['xyz'] / 10
     border = mira[np.isclose(mira[:, 2], cut_cm, rtol=0, atol=1.e-7)]
-    scale = (v[:, 2].max() - center[2]) / (mira[:, 2].max() - cut_cm)
+    height = (v[:, 2].max() - center[2]) / (mira[:, 2].max() - cut_cm)
+    info = dict(mode=mode, height_scale=float(height))
+    if mode == 'volume':
+        import head_volume
+        if head is None:
+            raise ValueError('Для масштаба по объёму нужна сетка головы MetaHuman')
+        anny_cm3 = head_volume.volume_above(v, dense['faces'], center[2], neck)
+        mh_v, mh_f, mh_ring = head_mesh(head)
+        mh_cm3 = head_volume.volume_above(mh_v, mh_f, cut_cm, mh_ring)
+        scale = head_volume.scale(anny_cm3, mh_cm3)
+        info.update(anny_head_cm3=round(anny_cm3, 1), metahuman_head_cm3=round(mh_cm3, 1), volume_scale=scale)
+    elif mode == 'height':
+        scale = height
+    else:
+        raise ValueError(f'Неизвестный способ масштаба головы {mode}')
+    info['scale'] = float(scale)
+    if report is not None:
+        report.update(info)
+    print('Масштаб головы', info, flush=True)
 
     def midpoint(points):
         return .5 * (points.max(0) + points.min(0))
