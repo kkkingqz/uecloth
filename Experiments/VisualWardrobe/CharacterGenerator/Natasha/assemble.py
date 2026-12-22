@@ -63,7 +63,8 @@ def make_surface(path, material, file):
 
 
 def groom_color(folder, name, component, parameters):
-    values = dict(re.findall(r'(\w+)=([0-9.]+|False|True)', parameters))
+    values = dict(re.findall(r'(\w+)=(-?[0-9.]+(?:[eE][-+]?[0-9]+)?|False|True)\b', parameters))
+    # Отрицательные и экспоненциальные значения раньше молча пропускались, теперь передаются как есть.
     fields = {'Melanin': 'hairMelanin', 'Redness': 'hairRedness', 'Lightness': 'LightAmount',
               'Roughness': 'HairRoughness', 'Whiteness': 'WhiteAmount', 'bUseOmbre': 'Ombre',
               'bUseHighlights': 'Highlights'}
@@ -114,6 +115,10 @@ def assemble():
     assert head and mesh.get_material(0) == material
     factory = ue.BlueprintFactory()
     factory.set_editor_property('parent_class', ue.Actor)
+    # Повтор шага после сбоя: Blueprint этого запуска собирается заново.
+    if ue.EditorAssetLibrary.does_asset_exist(folder + '/BP_' + suffix):
+        ue.log('TRP_REBUILD_BLUEPRINT ' + folder + '/BP_' + suffix)
+        assert ue.EditorAssetLibrary.delete_asset(folder + '/BP_' + suffix)
     bp = ue.AssetToolsHelpers.get_asset_tools().create_asset('BP_' + suffix, folder, ue.Blueprint, factory)
     assert bp
     subs = ue.get_engine_subsystem(ue.SubobjectDataSubsystem)

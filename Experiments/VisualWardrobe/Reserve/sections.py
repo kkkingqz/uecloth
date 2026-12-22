@@ -29,7 +29,8 @@ def chain(v,f,origin,normal):
     for i,j in links.reshape(-1,2):
         graph[i].append(j)
         graph[j].append(i)
-    assert all(len(g)==2 for g in graph)
+    if not all(len(g)==2 for g in graph):
+        raise ValueError('Сечение не распадается на замкнутые контуры')
     a,b=unique.T
     t=d[a]/(d[a]-d[b])
     points=v[a]+t[:,None]*(v[b]-v[a])
@@ -50,7 +51,8 @@ def chain(v,f,origin,normal):
             seen.add(k)
             left,right=graph[k]
             k=right if left in seen else left
-        assert seed in graph[indices[-1]]
+        if seed not in graph[indices[-1]]:
+            raise ValueError('Контур сечения не замкнулся')
         p=uv[indices]
         a,b=p.T
         c,e=np.roll(p,-1,axis=0).T
@@ -63,7 +65,8 @@ def chain(v,f,origin,normal):
         return None
     area,idx=max(loops)
     p=points[idx]
-    assert np.max(abs((p-origin)@normal))<1.e-6
+    if np.max(abs((p-origin)@normal))>=1.e-6:
+        raise ValueError('Точки сечения не лежат в плоскости')
     length=np.linalg.norm(p-np.roll(p,1,axis=0),axis=1).sum()
     return dict(edges=unique[idx],fraction=t[idx],xyz=p),dict(points=len(idx),area_mm2=area,
         length_mm=length,hull_mm=ConvexHull(uv[idx]).area,loops=len(loops))
