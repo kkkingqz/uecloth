@@ -7,6 +7,7 @@
 #include "Modules/ModuleManager.h"
 
 #if WITH_EDITOR
+namespace TRPHeadCheck { bool Run(UWorld* World, const FString& Argument); }
 namespace TRPPoseStudy { bool Run(UWorld* World, const FString& Path); }
 namespace TRPWaist { bool Check(const FString& Path); }
 namespace TRPSecondaryMotion { bool Run(UWorld* World, const FString& Path); }
@@ -18,13 +19,14 @@ namespace TRPFabric { bool Run(const FString& Path); }
 class FTRPModule final : public FDefaultGameModuleImpl
 {
     FString RoomPath, FitPath, SleevePath;
-    FString FabricPath, BakedTeePath, BodyVariantsPath, SecondaryMotionPath, TissuePath, WaistPath, PoseStudyPath;
+    FString FabricPath, BakedTeePath, BodyVariantsPath, SecondaryMotionPath, TissuePath, WaistPath, PoseStudyPath, HeadCheckArgument;
     bool bActive = false;
 public:
     virtual void StartupModule() override
     {
         if (FParse::Value(FCommandLine::Get(), TEXT("TRPFittingRoom="), RoomPath) ||
 #if WITH_EDITOR
+            FParse::Value(FCommandLine::Get(), TEXT("TRPHeadCheck="), HeadCheckArgument, false) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPPoseStudy="), PoseStudyPath) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPWaistState="), WaistPath) ||
             FParse::Value(FCommandLine::Get(), TEXT("TRPTissueLab="), TissuePath) ||
@@ -108,6 +110,14 @@ private:
                 const bool Success=TRPFabric::Run(FabricPath);
                 if (Success) { UE_LOG(LogTemp, Display, TEXT("TRP_FABRIC_COMPLETE")); }
                 else { UE_LOG(LogTemp, Error, TEXT("TRP_FABRIC_FAILED")); }
+                FPlatformMisc::RequestExitWithStatus(false, Success ? 0 : 1);
+                return;
+            }
+            if (!HeadCheckArgument.IsEmpty())
+            {
+                const bool Success = TRPHeadCheck::Run(World, HeadCheckArgument);
+                if (Success) { UE_LOG(LogTemp, Display, TEXT("TRP_HEAD_CHECK_COMPLETE")); }
+                else { UE_LOG(LogTemp, Error, TEXT("TRP_HEAD_CHECK_FAILED")); }
                 FPlatformMisc::RequestExitWithStatus(false, Success ? 0 : 1);
                 return;
             }
