@@ -11,7 +11,7 @@ import tempfile
 from PIL import Image
 import numpy as np
 
-from profile_input import validate
+from profile_input import SKIN_RESOLUTION, validate
 from verify import digest, surface
 
 HERE = Path(__file__).resolve().parent
@@ -132,7 +132,8 @@ def main():
     surface(out, key)
     if args.mhpkg or args.natasha:
         from head_skin import generate
-        tone = generate(run, KIT, out, key, p['skin_seed'], face, sources['color'], sources['normal'])
+        tone = generate(run, KIT, out, key, p['skin_seed'], face, sources['color'], sources['normal'],
+                        p.get('skin_resolution', SKIN_RESOLUTION))
     else:
         tone = skin(out, p['skin_seed'])
     ue = editor(out, key, face, bool(args.mhpkg)) if args.editor or args.mhpkg else None

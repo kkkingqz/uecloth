@@ -17,9 +17,16 @@ class ProfileTests(unittest.TestCase):
     def test_invalid(self):
         for change in [dict(id='../S'), dict(muscle=1.2), dict(weight=True), dict(height_cm=0),
                        dict(height_cm=float('nan')), dict(skin_seed=-1), dict(waist_mm=720),
-                       dict(local_changes={'x': -2}), dict(head='New'), dict(heigth_cm=175)]:
+                       dict(local_changes={'x': -2}), dict(head='New'), dict(heigth_cm=175),
+                       dict(skin_resolution=2048), dict(skin_resolution=True), dict(skin_resolution='8192'),
+                       dict(head_scale='mass')]:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate({**LEGACY, **change}, 'D')
+
+    def test_skin_and_head_options(self):
+        p = validate({**LEGACY, 'skin_resolution': 4096, 'head_scale': 'height'}, 'D')
+        self.assertEqual((p['skin_resolution'], p['head_scale']), (4096, 'height'))
+        self.assertNotIn('skin_resolution', validate(LEGACY, 'D'))
 
     def test_anny_profile(self):
         p = validate(DIRECT, 'Other')

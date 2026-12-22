@@ -9,6 +9,10 @@ BODY_2403 = dict(rig='makehuman-noexpression', topology='anny', skinning_method=
 DEFAULT_MODEL = dict(**BODY_2403, phenotypes='all', local_changes='all')
 POSES = ('world', 'local-bone-world', 'local-bone', 'local-ref', 'world-orient')
 WAIST = 'measure-waist-circ-incr'
+# Разрешение сборки кожи под голову MetaHuman. Карты для UE всегда 4096: 8192 собирается и уменьшается.
+SKIN_RESOLUTION = 8192
+# Масштаб головы MetaHuman: по объёму головы выше среза или по высоте от среза до макушки.
+HEAD_SCALE = 'volume'
 
 
 def number(key, value):
@@ -52,7 +56,8 @@ def validate(data, default_id):
     if not isinstance(data, dict):
         raise ValueError('Ожидается один объект JSON')
     allowed = {*CHANNELS, 'height_cm', 'waist_mm', 'local_changes', 'description', 'id',
-               'morphological_age', 'skin_seed', 'model', 'phenotype_kwargs', 'local_changes_kwargs'}
+               'morphological_age', 'skin_seed', 'skin_resolution', 'head_scale', 'model', 'phenotype_kwargs',
+               'local_changes_kwargs'}
     unknown = set(data) - allowed
     if unknown:
         raise ValueError(f'Неизвестные параметры {sorted(unknown)}')
@@ -72,6 +77,11 @@ def validate(data, default_id):
         raise ValueError('description должна быть строкой')
     if type(p['skin_seed']) is not int or not 0 <= p['skin_seed'] < 2**32:
         raise ValueError('skin_seed должен быть целым от 0 до 4294967295')
+    resolution = p.get('skin_resolution', SKIN_RESOLUTION)
+    if type(resolution) is not int or resolution not in (4096, 8192):
+        raise ValueError('skin_resolution должен быть 4096 или 8192')
+    if p.get('head_scale', HEAD_SCALE) not in ('volume', 'height'):
+        raise ValueError('head_scale должен быть volume или height')
 
     # В прямом вызове пропущенные коэффициенты заполняет Anny (0.5).
     # Старый формат с физическими величинами сохраняет прежние обязательные поля.

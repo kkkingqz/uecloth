@@ -44,6 +44,8 @@ def build(out, template, cut_cm=fit_mira.CUT_CM):
     profile = json.loads((out / 'request.json').read_text())
     key = profile.pop('id')
     profile.pop('skin_seed')
+    profile.pop('skin_resolution', None)
+    head_scale = profile.pop('head_scale', 'volume')
     model, top, ref, refine = inputs(template, profile.get('model'))
     local = profile.get('local_changes_kwargs', profile.get('local_changes', {}))
     needed = set(local) | ({WAIST} if 'waist_mm' in profile else set())
@@ -72,12 +74,15 @@ def build(out, template, cut_cm=fit_mira.CUT_CM):
     mesh = audit.geometry(key, 'dense', dense, ref, 104)
     editor_input.write(out / 'body', out / 'Editor', [key], poses=False)
     head = fit_mira.read_head(out / 'head.bin', cut_cm)
-    placement = fit_mira.place(dense, np.load(folder / 'bind_cm.npz'), head[0], cut_cm)
+    scaling = {}
+    placement = fit_mira.place(dense, np.load(folder / 'bind_cm.npz'), head[0], cut_cm,
+                               mode=head_scale, head=head, report=scaling)
     neck_mapping = None
     if os.getenv('TRP_EXTEND_UV') == '1':
         import neck as neck_mapping
     seam = fit_mira.fit(out, out / 'body', key, head, placement, neck_mapping=neck_mapping)
     seam['cut_cm'] = cut_cm
+    seam['head_scale'] = scaling
     (out / 'fit.json').write_text(json.dumps({key: seam}, indent=2) + '\n')
     report = dict(anny=anny.__version__, rig='makehuman-noexpression', bones=104, version=2403,
                   measures=stats,
