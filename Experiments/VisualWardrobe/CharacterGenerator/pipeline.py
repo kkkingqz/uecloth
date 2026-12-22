@@ -57,7 +57,7 @@ def skin(out, seed):
     return tone
 
 
-def editor(out, key, face='Mira'):
+def editor(out, key, face='Mira', extended_uv=False):
     run(out / 'editor.log', LAB / 'BodyVariants/editor.sh', out / 'Editor',
         marker='TRP_BODY_VARIANTS_COMPLETE', TRP_PROFILE_WEIGHT_BITS='16', TRP_RETARGET='0')
     folder = out / 'body' / key
@@ -79,7 +79,8 @@ def editor(out, key, face='Mira'):
         '-FullStdOutLogOutput', '-NoLogTimes', '-NoZenAutoLaunch', '-ddc=(Local)',
         f'-LocalDataCachePath={Path.cwd()}/DerivedDataCache',
         '-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False',
-        marker='TRP_MIRA_MATERIAL_SAVED', TRP_MIRA_DATA=str(out), TRP_MIRA_VARIANT=tag, TRP_FACE_NAME=face)
+        marker='TRP_MIRA_MATERIAL_SAVED', TRP_MIRA_DATA=str(out), TRP_MIRA_VARIANT=tag, TRP_FACE_NAME=face,
+        TRP_EXTEND_UV='1' if extended_uv else '0')
     material = 'M_Anny' + face
     for file in [*out.glob('*.png'), Path(material)]:
         if not (target / (file.stem + '.uasset')).is_file():
@@ -94,16 +95,24 @@ def main():
     parser.add_argument('profile', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--editor', action='store_true')
-    parser.add_argument('--natasha', type=Path, help='Каталог с head.bin и двумя картами лица Наташи')
+    heads = parser.add_mutually_exclusive_group()
+    heads.add_argument('--mhpkg', type=Path, help='Редактируемый персонаж MetaHuman, сборка Blueprint в UE')
+    heads.add_argument('--natasha', type=Path, help='Каталог с head.bin и двумя картами лица Наташи')
     args = parser.parse_args()
     out = args.out
     p = validate(json.loads(args.profile.read_text()), args.profile.stem)
     key = p['id']
     (out / 'request.json').write_text(json.dumps(p, indent=2, ensure_ascii=False) + '\n')
     face, sources = 'Mira', MIRA
-    if args.natasha:
-        if key not in ('B', 'S', 'T'):
-            raise ValueError('Таблицы шеи PR №8 поддерживают идентификаторы B, S и T')
+    cut = CUT_CM
+    if args.mhpkg:
+        import package_head
+        from neck import cut_height
+        face, sources, package = package_head.prepare(args.mhpkg.resolve(), out)
+        cut = cut_height(MIRA['geometry'], sources['geometry'], CUT_CM)
+        print('Срез шеи, см', cut)
+    elif args.natasha:
+        cut = 140.356
         face = 'Natasha'
         root = ASSETS / face
         sources = dict(character=root / 'MHC_Natasha.uasset', rig=root / 'FullRig/MHC_Natasha_Head.uasset',
@@ -112,25 +121,33 @@ def main():
     hashes = {k: digest(path) for k, path in sources.items()}
     if args.natasha and hashes['geometry'] != '3a4fa7657b362fb4b9e1a2b704d4672f1dd67c7624c02985e2de78fea67143df':
         raise ValueError('Нужен проверенный LOD0 Наташи для среза 140.356 см')
-    if not args.natasha and hashes['geometry'] != '5cfedc36e7d2d1bba830757230fde74571b64298e0f8fdc5647c5b4eed1b1351':
+    if not args.mhpkg and not args.natasha and hashes['geometry'] != '5cfedc36e7d2d1bba830757230fde74571b64298e0f8fdc5647c5b4eed1b1351':
         raise ValueError('Нужен исходный LOD0 Миры из Body104')
     uv = {f: digest(KIT / f) for f in ('Meshes/Anny_S.glb', 'UV/Parts.png', 'UV/Parts.json')}
     shutil.copyfile(sources['geometry'], out / 'head.bin')
     run(out / 'body.log', os.getenv('TRP_ANNY_PYTHON', '.venv-anny/bin/python'), HERE / 'body.py',
-        out, TEMPLATE, str(140.356 if args.natasha else CUT_CM), PYTHONPATH=str(SCIPY))
+        out, TEMPLATE, str(cut), PYTHONPATH=str(SCIPY),
+        TRP_EXTEND_UV='1' if args.mhpkg else '0')
     info = json.loads((out / 'body.json').read_text())
     surface(out, key)
-    if args.natasha:
+    if args.mhpkg or args.natasha:
         from head_skin import generate
         tone = generate(run, KIT, out, key, p['skin_seed'], face, sources['color'], sources['normal'])
     else:
         tone = skin(out, p['skin_seed'])
-    ue = editor(out, key, face) if args.editor else None
+    ue = editor(out, key, face, bool(args.mhpkg)) if args.editor or args.mhpkg else None
     files = {str(f.relative_to(out)): digest(f) for f in sorted(out.rglob('*'))
              if f.is_file() and f.suffix != '.log'}
     manifest = dict(profile=p, body=info, head=dict(name=sources['character'].stem, sha256=hashes),
                     surface=f'Anny_{key}.bin', neck_srgb=tone, uv_sha256=uv, editor=ue, sha256=files)
-    (out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False) + '\n')
+    if args.mhpkg:
+        manifest['package'] = package
+        package_head.assemble(out, manifest)
+    pending = out / 'manifest.tmp'
+    pending.write_text(json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False) + '\n')
+    pending.replace(out / 'manifest.json')
+    if args.mhpkg:
+        print('Blueprint', ue['blueprint'])
     print('Готово', out / 'manifest.json')
 
 

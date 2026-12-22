@@ -2,7 +2,7 @@
 
 21 декабря 2026 UTC · [PR №6](https://github.com/kkkingqz/uecloth/pull/6) · слияние b153131692410e28ee28da8ff44c77ee03a6b151 · [проверки исходной ветки](README.md) · [план](../../../../../Tasks/VisualWardrobe/README.md)
 
-[Генерация нового тела и проверка на Demo168](Generator.md)
+[Генерация нового тела, выбор головы MetaHuman и экспорт в Blender](Generator.md)
 
 ## Выбор для следующих работ
 

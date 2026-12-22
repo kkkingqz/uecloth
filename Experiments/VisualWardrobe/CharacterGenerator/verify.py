@@ -63,6 +63,38 @@ def surface(out, key):
     return ring
 
 
+def editor_assets(manifest):
+    """Для пакетного запуска проверяем также постоянные файлы локального проекта UE."""
+    info = manifest['editor']
+    if not info.get('verified'):
+        raise ValueError('Нет отметки о повторном открытии Blueprint')
+    character = manifest['head']['name']
+    package = manifest['package']
+    source = package['root'] + '/' + character
+    assets = {key: info[key] for key in ('blueprint', 'mesh', 'material', 'head')}
+    assets['character'] = source
+    assets['dna'] = package['root'] + '/FullRig/DNA/' + character + '_Head'
+    folder = info['material'].rsplit('/', 1)[0]
+    face = character.removeprefix('MHC_')
+    for texture in ('Anny_Body_BaseColor', 'Anny_Body_Normal_DX', 'Anny_Body_Roughness',
+                    face + '_Color', face + '_Normal'):
+        assets[texture] = folder + '/' + texture
+    for slot, groom in package['grooms'].items():
+        assets['binding_' + slot] = groom['binding'].split('.')[0]
+    content = Path(__file__).resolve().parents[3] / 'Content'
+    hashes = manifest['head']['sha256']
+    for key, asset in assets.items():
+        if not asset.startswith('/Game/TRPGenerated/MetaHuman/') or '..' in asset:
+            raise ValueError(f'Недопустимый путь UE {asset}')
+        file = content / (asset.removeprefix('/Game/') + '.uasset')
+        if not file.is_file() or not file.stat().st_size:
+            raise ValueError(f'Не найден ресурс {asset}')
+        expected = hashes.get('rig' if key == 'head' else key)
+        if expected and digest(file) != expected:
+            raise ValueError(f'Изменён исходный ресурс {asset}')
+    print('Blueprint', assets['blueprint'])
+
+
 if __name__ == '__main__':
     root = Path(sys.argv[1])
     manifest = json.loads((root / 'manifest.json').read_text())
@@ -70,3 +102,5 @@ if __name__ == '__main__':
         if digest(root / file) != expected:
             raise ValueError(f'Изменён файл {file}')
     print('Общих точек шеи', surface(root, manifest['profile']['id']))
+    if 'package' in manifest:
+        editor_assets(manifest)

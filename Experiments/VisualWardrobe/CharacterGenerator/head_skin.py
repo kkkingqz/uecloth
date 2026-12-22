@@ -11,7 +11,7 @@ from PIL import Image
 
 def neck_table(path, dest):
     with path.open('rb') as f:
-        code, _, _, _, _, count, corners = np.fromfile(f, '<i4', 7).tolist()
+        code, _, body, _, _, count, corners = np.fromfile(f, '<i4', 7).tolist()
         if code != 0x3241524D:
             raise ValueError('Нужна нейтральная поверхность MRA2')
         weld = np.fromfile(f, '<i4', count)
@@ -20,14 +20,16 @@ def neck_table(path, dest):
         f.seek(-8 * count, 2)
         head = np.fromfile(f, '<f4', 2 * count).reshape(-1, 2)
     strip = triangles[flags[triangles, 1].all(axis=1)]
-    if not len(strip) or not np.all(np.ptp(flags[strip, 0], axis=1) == 1):
+    # Для калибровки нужны две границы сетки. Вес материала на обеих может быть 1.
+    upper = weld[strip] >= body
+    if not len(strip) or not upper.any(1).all() or upper.all(1).any():
         raise ValueError('Некорректная полоса перехода')
     with dest.open('w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow('triangle corner point anny_u anny_v_down head_u head_v_down head_weight'.split())
         for i, tri in enumerate(strip):
             for j, k in enumerate(tri):
-                writer.writerow([i, j, weld[k], *uv[k], *head[k], int(flags[k, 0])])
+                writer.writerow([i, j, weld[k], *uv[k], *head[k], int(weld[k] >= body)])
 
 
 def generate(run, kit, out, key, seed, name, color, normal):
@@ -40,7 +42,7 @@ def generate(run, kit, out, key, seed, name, color, normal):
     neck_table(out / f'Anny_{key}.bin', table)
     tools = Path(__file__).resolve().parents[1] / 'SkinTexture/MetaHumanHeads'
     log = out / 'skin.log'
-    with tempfile.TemporaryDirectory(dir=out) as bake:
+    with tempfile.TemporaryDirectory(prefix='trp-skin-') as bake:
         run(log, sys.executable, tools / 'run_head.py', '--face-basecolor', color,
             '--face-normal', normal, '--neck-csv', table, '--out', out,
             '--res', '4096', '--bake-cache', bake, marker='done 4096 body_only',

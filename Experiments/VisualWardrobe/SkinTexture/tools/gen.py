@@ -8,6 +8,7 @@ from scipy.spatial import cKDTree
 from PIL import Image
 from noise import perlin, fbm, worley, PERM, GRAD
 import glb
+import underwear
 if 'TRP_SKIN_SEED' in os.environ:
     rng = np.random.RandomState(int(os.environ['TRP_SKIN_SEED']))
     PERM = np.tile(rng.permutation(256), 2).astype(np.int64)
@@ -324,6 +325,7 @@ def process(r0, r1):
     ndx = np.stack([ntn[...,0], -ntn[...,1], ntn[...,2]],-1)
     bad = ~np.isfinite(ndx).all(-1); ndx[bad] = (0,0,1)
     base = np.nan_to_num(base, nan=0.5)
+    underwear.paint(pos, body, base, ndx, rough, R)
     s0 = r0-a; s1 = s0+(r1-r0)
     out_base[r0:r1] = (lin2srgb(base[s0:s1])*255+0.5).astype(np.uint8)
     out_n[r0:r1] = ((ndx[s0:s1]*0.5+0.5)*255+0.5).clip(0,255).astype(np.uint8)

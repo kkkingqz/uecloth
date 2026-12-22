@@ -106,24 +106,9 @@ def replay_offsets(before, after, faces, source, blend, follow):
     return points, edges, local
 
 
-def fit(out, body, key, head, placement=None, replay_cm=None):
-    data = np.load(body / key / 'dense.npz')
-    v, f = data['vertices_cm'], data['faces']
-    uv = data['uv'][data['uv_faces']].copy()
-    uv[:, :, 1] = 1 - uv[:, :, 1]
-    mh, tri, a, b, t, face_uv, source, extra = head
-    if placement is None:
-        # Сохраняем прежнее размещение трёх контрольных фигур демосцены.
-        scale = dict(B=.97, S=.94, T=1.08)[key]
-        z = v[:, 2].max() - dict(S=21.3, B=21.7, T=23.55)[key]
-        shift = np.array([0., dict(S=-3.7, B=-4.05, T=-4.2)[key], z - CUT_CM * scale])
-    else:
-        scale, shift = placement
-    hv = (mh * scale + shift) * .01
-    result = neck_seam.fit(v * .01, f, hv, tri, uv, min_edge_m=.001, falloff_m=.046)
-    print(key, shift, result['report'], flush=True)
-    if result['report']['flipped_triangles'] or result['report']['open_borders_after'] != 1:
-        raise ValueError('Неверный стык')
+def _surface(out, v, head, hv, scale, shift, result, neck_mapping):
+    """Сварить контуры и проверить обе развёртки до записи поверхности."""
+    _, tri, a, b, t, face_uv, source, extra = head
     # Один индекс положения на границе, по отдельному UV на каждой стороне.
     ring = result['head_border']
     nb = int(result['border_vertices'][0])
@@ -147,8 +132,28 @@ def fit(out, body, key, head, placement=None, replay_cm=None):
     strip = faces[start:end]
     coords[start:end] = strip_uv(xyz, strip, faces[:start], coords[:start], result['ring'])
     face_coords = coords.copy()
-    face_coords[start:end] = strip_uv(xyz, strip, faces[end:end+len(tri)], face_uv, result['border_vertices'])
     side[start*3:end*3] = (strip >= nb).ravel()
+    if neck_mapping is None:
+        face_coords[start:end] = strip_uv(xyz, strip, faces[end:end+len(tri)], face_uv, result['border_vertices'])
+    else:
+        coords[start:end] = neck_mapping.extend(xyz, strip, faces[:start], coords[:start],
+                                                result['ring'], coords[start:end], 0)
+        original = (v[result['src_idx'][:nb, :2]] * result['src_w'][:nb, :2, None]).sum(1)
+        # Берём UV точно на исходном верхнем контуре, включая шов на затылке.
+        upper = faces[end:end+len(tri)] - nb
+        mask = upper < len(ring)
+        boundary = np.empty((len(ring), 2))
+        boundary[upper[mask]] = face_uv[mask]
+        side = side.astype(float)
+        result['report']['neck_blend'] = neck_mapping.continue_neck(
+            out / 'head.bin', xyz, faces[:end], face_coords[:end], side[:3*end],
+            original[:, 0], result['border_vertices'], boundary, scale, shift)
+        # Два допустимых по отдельности поворота могут вместе перевернуть грань.
+        # Сверяем окончательную полосу с исходной Anny до обеих деформаций.
+        patch = faces[:start][side[:3*start].reshape(-1, 3).any(1)]
+        dots = (mt.face_normals(original, patch) * mt.face_normals(xyz, patch)).sum(1)
+        if not np.all(dots > 0):
+            raise ValueError('После продолжения шеи изменилась ориентация граней Anny')
     band = np.zeros(faces.size)
     band[start*3:end*3] = 1
     result['report']['strip_max_uv_span'] = float(max(np.ptp(uv[start:end], axis=1).max()
@@ -156,6 +161,55 @@ def fit(out, body, key, head, placement=None, replay_cm=None):
     render, indices = np.unique(np.c_[faces.ravel(), coords.reshape(-1, 2), side, band, face_coords.reshape(-1, 2)],
                                 axis=0, return_inverse=True)
     assert np.array_equal(np.unique(faces), np.arange(len(xyz)))
+    return xyz, faces, render, indices, a, b, t
+
+
+def fit(out, body, key, head, placement=None, replay_cm=None, neck_mapping=None):
+    data = np.load(body / key / 'dense.npz')
+    v, f = data['vertices_cm'], data['faces']
+    uv = data['uv'][data['uv_faces']].copy()
+    uv[:, :, 1] = 1 - uv[:, :, 1]
+    mh, tri = head[:2]
+    if placement is None:
+        # Сохраняем прежнее размещение трёх контрольных фигур демосцены.
+        scale = dict(B=.97, S=.94, T=1.08)[key]
+        z = v[:, 2].max() - dict(S=21.3, B=21.7, T=23.55)[key]
+        shift = np.array([0., dict(S=-3.7, B=-4.05, T=-4.2)[key], z - CUT_CM * scale])
+    else:
+        scale, shift = placement
+    hv = (mh * scale + shift) * .01
+    # Для генератора сначала сопоставляем точки по углу вокруг оси шеи.
+    # Только старые контрольные ресурсы с фиксированным размещением головы
+    # воспроизводим по прежнему способу.
+    attempts = [(False, 4)] if placement is None else [
+        (radial, mm) for radial in (True, False) for mm in (4, 5, 3, 6)]
+    errors = []
+    for radial, offset in attempts:
+        method = 'radial' if radial else 'closest'
+        try:
+            result = neck_seam.fit(v * .01, f, hv, tri, uv, min_edge_m=.001, falloff_m=.046,
+                                   cut_below_m=offset * .001, radial=radial)
+            report = result['report']
+            if placement is not None:
+                report['fit_method'] = method
+            print(key, shift, report, flush=True)
+            if report['flipped_triangles'] or report['open_borders_after'] != 1:
+                raise ValueError(f"перевёрнутых граней {report['flipped_triangles']}, "
+                                 f"открытых контуров {report['open_borders_after']}")
+            # Удачный срез должен пройти и продолжение UV, и проверку нормалей.
+            xyz, faces, render, indices, a, b, t = _surface(
+                out, v, head, hv, scale, shift, result, neck_mapping)
+        except ValueError as exc:
+            if placement is None:
+                raise
+            errors.append(f'{method} {offset} мм — {exc}')
+            print(errors[-1], flush=True)
+            continue
+        break
+    else:
+        raise ValueError(f'Не удалось состыковать шею {key}\n' + '\n'.join(errors))
+    ring = result['head_border']
+    nb = int(result['border_vertices'][0])
     # Точки жёсткой части черепа исходной Anny задают положение головы в каждой записи.
     top = v[:, 2].max()
     goals = [[-6, -5, top-6], [6, -5, top-6], [0, -5, top]]

@@ -96,22 +96,25 @@ def groom_color(folder, name, component, parameters):
 
 
 def assemble():
-    out = Path(os.environ['TRP_NATASHA'])
+    out = Path(os.environ['TRP_HEAD_INPUTS'])
     run = Path(os.environ['TRP_CHARACTER'])
-    info = json.loads((run / 'manifest.json').read_text())
+    info = json.loads((run / os.environ.get('TRP_MANIFEST', 'manifest.json')).read_text())
     fit = info['body']['fit']
     material = ue.load_asset(info['editor']['material'])
-    assert material and info['profile']['id'] == 'B' and info['head']['name'] == 'MHC_Natasha'
+    assert material and info['head']['name'] == os.environ['TRP_MHC_NAME']
+    key = info['profile']['id']
+    face_name = info['head']['name'].removeprefix('MHC_')
+    suffix = f'Anny_{key}_{face_name}'
     folder = info['editor']['material'].rsplit('/', 1)[0]
-    surface = folder + '/SM_Anny_B_Natasha'
+    surface = folder + '/SM_' + suffix
     mesh = (ue.load_asset(surface) if ue.EditorAssetLibrary.does_asset_exist(surface)
             else make_surface(surface, material, run / info['surface']))
     ue.log('TRP_STATIC_SAVED '+str(mesh))
-    head = ue.load_asset('/Game/TRPGenerated/MetaHuman/Natasha/FullRig/MHC_Natasha_Head')
+    head = ue.load_asset(os.environ['TRP_MHC_ROOT'] + '/FullRig/' + os.environ['TRP_MHC_NAME'] + '_Head')
     assert head and mesh.get_material(0) == material
     factory = ue.BlueprintFactory()
     factory.set_editor_property('parent_class', ue.Actor)
-    bp = ue.AssetToolsHelpers.get_asset_tools().create_asset('BP_Anny_B_Natasha', folder, ue.Blueprint, factory)
+    bp = ue.AssetToolsHelpers.get_asset_tools().create_asset('BP_' + suffix, folder, ue.Blueprint, factory)
     assert bp
     subs = ue.get_engine_subsystem(ue.SubobjectDataSubsystem)
     lib = ue.SubobjectDataBlueprintFunctionLibrary
@@ -126,9 +129,9 @@ def assemble():
         assert obj
         return handle, obj
 
-    skin, comp = add(root, ue.StaticMeshComponent, 'AnnyB')
+    skin, comp = add(root, ue.StaticMeshComponent, 'Anny' + key)
     comp.set_static_mesh(mesh)
-    anchor, face = add(skin, ue.SkeletalMeshComponent, 'NatashaRig')
+    anchor, face = add(skin, ue.SkeletalMeshComponent, face_name + 'Rig')
     face.set_skeletal_mesh_asset(head)
     face.set_editor_property('render_in_main_pass', False)
     face.set_editor_property('render_in_depth_pass', False)

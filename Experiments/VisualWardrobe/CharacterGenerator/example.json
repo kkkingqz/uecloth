@@ -1,14 +1,24 @@
 {
   "id": "Demo168",
-  "description": "Проверочный профиль роста 168 см",
-  "height_cm": 168,
-  "morphological_age": 25,
-  "weight": 0.48,
-  "muscle": 0.52,
-  "proportions": 0.5,
-  "cupsize": 0.45,
-  "firmness": 0.55,
-  "local_changes": {
+  "description": "Demo168 с прямыми коэффициентами Anny 0.6.2",
+  "model": {
+    "rig": "makehuman-noexpression",
+    "topology": "anny",
+    "skinning_method": "lbs",
+    "phenotypes": "all",
+    "local_changes": "all"
+  },
+  "phenotype_kwargs": {
+    "age": 0.7791303992271423,
+    "gender": 1.0,
+    "weight": 0.48,
+    "muscle": 0.52,
+    "proportions": 0.5,
+    "cupsize": 0.45,
+    "firmness": 0.55,
+    "height": 0.4226453521385023
+  },
+  "local_changes_kwargs": {
     "measure-shoulder-dist-incr": 0.1,
     "measure-waist-circ-incr": -0.12
   },

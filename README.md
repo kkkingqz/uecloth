@@ -4,6 +4,8 @@
 
 [Текущая модель Anny B/S/T · MakeHuman 104 и Мира](Docs/Reports/VisualWardrobe/MakeHuman/Body104/Main.md) · [Мира · тестовая голова MetaHuman в редакторе UE](Docs/Reports/VisualWardrobe/MetaHumanHead/README.md)
 
+[Новый персонаж из JSON Anny и пакета MetaHuman](Docs/Reports/VisualWardrobe/MakeHuman/Body104/Generator.md) · [Экспорт готовой модели в Blender](Experiments/VisualWardrobe/CharacterGenerator/README.md#экспорт-в-blender)
+
 [Модели для текстурирования](Experiments/VisualWardrobe/TextureTransfer/README.md) · [Скачать тело Anny S/B/T](https://github.com/kkkingqz/uecloth/releases/download/texture-kit-v1/TRP-Body-UV-v1.zip) · [Скачать одежду L](https://github.com/kkkingqz/uecloth/releases/download/texture-kit-v1/TRP-Garments-L-UV-v1.zip)
 
 **Действующий план 3.0 · [Visual Character & Garment System](Tasks/VisualWardrobe/README.md)** · [Старт сессии](Tasks/VisualWardrobe/Handoff.md) · [Состояние этапов](Tasks/VisualWardrobe/stages.csv) · [Контроль V00](Docs/Reports/VisualWardrobe/V00/README.md)

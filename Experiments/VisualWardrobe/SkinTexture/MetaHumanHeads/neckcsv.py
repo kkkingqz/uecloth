@@ -9,13 +9,13 @@ def files(arg):
     if os.path.isdir(arg): return sorted(glob.glob(os.path.join(arg, 'Anny_[SBT]_*.csv')))
     return [f for f in arg.split(',') if f]
 
-def load(arg, pos, figs='SBT'):
+def load(arg, pos, figs=None):
     """pos: baked Anny position image (R,R,3). Returns dict of arrays over all corners of the chosen figures."""
     R = pos.shape[0]; out = {k: [] for k in ('fig','anny','head','w','P')}
     for fn in files(arg):
         fig = os.path.basename(fn).split('_')[1]
-        if fig not in figs: continue
-        rows = list(csv.DictReader(open(fn)))
+        if figs is not None and fig not in figs: continue
+        with open(fn, newline='') as stream: rows = list(csv.DictReader(stream))
         if not rows: continue
         keys = rows[0].keys()
         pre = [k[:-7] for k in keys if k.endswith('_weight') and not k.startswith('anny')][0]
@@ -24,6 +24,8 @@ def load(arg, pos, figs='SBT'):
             out['fig'].append(fig); out['anny'].append((au, av))
             out['head'].append((float(r[pre+'_u']), float(r[pre+'_v_down']))); out['w'].append(float(r[pre+'_weight']))
             out['P'].append(np.asarray(pos[min(int(av*R),R-1), min(int(au*R),R-1)], np.float64))
+    if not out['w']:
+        raise ValueError(f'Нет точек стыка в {arg}')
     return {k: np.array(v) for k, v in out.items()}
 
 def mm_per_uv(T):

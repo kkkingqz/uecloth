@@ -1,5 +1,6 @@
 """Новая фигура Anny в системе координат расчётной поверхности 2403."""
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -15,11 +16,11 @@ import generate
 import editor_input
 import audit
 import fit_mira
+from profile_input import DEFAULT_MODEL, WAIST
 
 
-def inputs(template):
-    model = anny.Anny(rig='makehuman-noexpression', topology='anny', skinning_method='lbs',
-                      phenotypes='all', local_changes='all').float()
+def inputs(template, config=None):
+    model = anny.Anny(**(config or DEFAULT_MODEL)).float()
     # Шаблон даёт только общие связи, UV, веса и оператор сглаживания.
     top = dict(np.load(template / 'S/topology.npz'))
     if len(model.bone_labels) != 104 or not {'breast.L', 'breast.R'} <= set(model.bone_labels):
@@ -43,18 +44,24 @@ def build(out, template, cut_cm=fit_mira.CUT_CM):
     profile = json.loads((out / 'request.json').read_text())
     key = profile.pop('id')
     profile.pop('skin_seed')
-    model, top, ref, refine = inputs(template)
-    unknown = set(profile['local_changes']) - set(model.local_change_labels)
+    model, top, ref, refine = inputs(template, profile.get('model'))
+    local = profile.get('local_changes_kwargs', profile.get('local_changes', {}))
+    needed = set(local) | ({WAIST} if 'waist_mm' in profile else set())
+    unknown = needed - set(model.local_change_labels)
     if unknown:
         raise ValueError(f'Неизвестные каналы Anny {sorted(unknown)}')
-    age_map = SimpleShapeDistribution(model).morphological_age_mapping
-    age = float(age_map.morphological_to_anny_age(torch.tensor([float(profile['morphological_age'])])))
-    if not 0 <= age <= 1:
-        raise ValueError('Морфологический возраст вне диапазона Anny')
+    age = None
+    if 'morphological_age' in profile:
+        age_map = SimpleShapeDistribution(model).morphological_age_mapping
+        age = float(age_map.morphological_to_anny_age(torch.tensor([float(profile['morphological_age'])])))
+        if not 0 <= age <= 1:
+            raise ValueError('Морфологический возраст вне диапазона Anny')
     folder = out / 'body' / key
     folder.mkdir(parents=True)
     neutral, tails, resolved, params, stats = generate.resolve_shape(
         model, anny.Anthropometry(model), age, profile, top, ref, refine)
+    if 'model' in profile:
+        params = dict(model=profile['model'], **params)
     for name, values in [('profile', resolved), ('parameters', params)]:
         (folder / f'{name}.json').write_text(json.dumps(values, ensure_ascii=False, indent=2) + '\n')
     ends = dict(heads=neutral['bone_heads_cm'], tails=tails)
@@ -66,7 +73,10 @@ def build(out, template, cut_cm=fit_mira.CUT_CM):
     editor_input.write(out / 'body', out / 'Editor', [key], poses=False)
     head = fit_mira.read_head(out / 'head.bin', cut_cm)
     placement = fit_mira.place(dense, np.load(folder / 'bind_cm.npz'), head[0], cut_cm)
-    seam = fit_mira.fit(out, out / 'body', key, head, placement)
+    neck_mapping = None
+    if os.getenv('TRP_EXTEND_UV') == '1':
+        import neck as neck_mapping
+    seam = fit_mira.fit(out, out / 'body', key, head, placement, neck_mapping=neck_mapping)
     seam['cut_cm'] = cut_cm
     (out / 'fit.json').write_text(json.dumps({key: seam}, indent=2) + '\n')
     report = dict(anny=anny.__version__, rig='makehuman-noexpression', bones=104, version=2403,

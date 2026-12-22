@@ -5,7 +5,7 @@ moves. Steps:
 1. Find the open neck border of the head mesh (the lowest boundary loop).
 2. Build a neck axis from that border: centre, plane normal pointing to the head.
 3. Cut Anny cut_below_m under the border, splitting triangles exactly.
-4. Move the cut border right under the head border (matched by arc length) and
+4. Move the cut border right under the head border (by angle or proximity) and
    spread that shift into the band below with a smooth falloff.
 5. Copy the head border vertices into the body and stitch a thin strip from
    the cut up to them. Both meshes then share exact border positions.
@@ -237,10 +237,11 @@ def _arc(points):
 
 
 def fit(body_v, body_f, head_v, head_f, body_uv_corners=None, cut_below_m=.004, falloff_m=.03,
-        snap_m=.0015, min_edge_m=0., ring_edge_m=.001):
+        snap_m=.0015, min_edge_m=0., ring_edge_m=.001, radial=False):
     """Return the headless, fitted Anny body and a report. Head arrays are read only.
 
     body_uv_corners: optional (F, 3, 2) UVs per triangle corner; carried through the cut.
+    radial: preserve the angle and height of each vertex when fitting a wide neck.
     """
     head_v.setflags(write=False)
     loop, frame = neck_border(head_v, head_f)
@@ -294,22 +295,12 @@ def fit(body_v, body_f, head_v, head_f, body_uv_corners=None, cut_below_m=.004, 
     down -= (down * head_n).sum(1, keepdims=True) * head_n
     down /= np.linalg.norm(down, axis=1, keepdims=True)
     under = border + cut_below_m * down
-    # Shift of each cut vertex to its closest point on the curve under the head
-    # border, smoothed along the cut so neighbours move alike (no folds).
-    wanted, _, _ = closest_on_loop(v[ring], under)
-    raw = wanted - v[ring]
-    kernel = np.exp(-.5 * (np.arange(-4, 5) / 1.5) ** 2)
-    kernel /= kernel.sum()
-    shift = sum(w * np.roll(raw, k, 0) for k, w in zip(range(-4, 5), kernel))
-    # Band: body vertices within falloff_m of the cut take the shift of the
-    # nearest cut vertices, fading out with distance.
+    # Fade the displacement out with distance from the cut.
     ring_xyz = v[ring]
     near_body = np.flatnonzero(np.linalg.norm(v - c, axis=1) < falloff_m + 2.5 * rb.max())
     d = np.linalg.norm(v[near_body, None] - ring_xyz[None], axis=2)
     nearest4 = np.argsort(d, axis=1)[:, :4]
     dist4 = np.take_along_axis(d, nearest4, 1)
-    inv = 1 / np.maximum(dist4, 1e-6)
-    inv /= inv.sum(1, keepdims=True)
     band = np.zeros(len(v), bool)
     reach = dist4[:, 0] < falloff_m
     band[near_body[reach]] = True
@@ -319,16 +310,32 @@ def fit(body_v, body_f, head_v, head_f, body_uv_corners=None, cut_below_m=.004, 
     band_w[near_body[reach]] = x * x * (3 - 2 * x)
     band_w[ring] = 1.
     weight = band_w[band]
-    band_shift = np.zeros((len(v), 3))
-    band_shift[near_body] = (shift[nearest4] * inv[:, :, None]).sum(1)
-    band_shift[ring] = shift
+    band_shift = np.zeros_like(v)
+    if radial:
+        # Closest points can reverse the order of neighbouring cut vertices.
+        # Intersect the target curve at each vertex's own azimuth instead.
+        target, _, _ = ray_hits(under, frame, tv[band])
+        delta = target - v[band]
+        band_shift[band] = delta - np.outer(delta @ a, a)
+        shift = band_shift[ring]
+        residual = 0.
+    else:
+        wanted, _, _ = closest_on_loop(ring_xyz, under)
+        raw = wanted - ring_xyz
+        kernel = np.exp(-.5 * (np.arange(-4, 5) / 1.5) ** 2)
+        kernel /= kernel.sum()
+        shift = sum(w * np.roll(raw, k, 0) for k, w in zip(range(-4, 5), kernel))
+        residual = float(np.linalg.norm(raw - shift, axis=1).max())
+        inv = 1 / np.maximum(dist4, 1e-6)
+        inv /= inv.sum(1, keepdims=True)
+        band_shift[near_body] = (shift[nearest4] * inv[:, :, None]).sum(1)
+        band_shift[ring] = shift
     nearest_ring = np.zeros(len(v), int)
     nearest_ring[near_body] = nearest4[:, 0]
     nearest_ring[ring] = np.arange(len(ring))
     before = mt.face_normals(v, f)
     v = v.copy()
     v[band] += weight[:, None] * band_shift[band]
-    residual = float(np.linalg.norm(raw - shift, axis=1).max())
     moved = band
     after = mt.face_normals(v, f)
     touched = moved[f].any(1)

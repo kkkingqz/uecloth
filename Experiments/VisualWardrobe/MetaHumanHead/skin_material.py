@@ -14,7 +14,7 @@ if variant:
     folder += '/Generated/' + variant
 root = Path(os.environ['TRP_MIRA_DATA'])
 face = os.getenv('TRP_FACE_NAME', 'Mira') if variant else 'Mira'
-if face not in ('Mira', 'Natasha'):
+if not face.isascii() or not face.replace('_', '').isalnum():
     raise ValueError(face)
 name = 'M_Anny' + face
 if assets.does_asset_exist(folder + '/' + name):
@@ -66,12 +66,30 @@ float3 n = normalize(N);
 float3 a = cross(ddy(Pos), n), b = cross(n, ddx(Pos));
 float3 u = a*ddx(UV.x) + b*ddy(UV.x), v = a*ddx(UV.y) + b*ddy(UV.y);
 float s = rsqrt(max(1e-15, max(dot(u,u),dot(v,v))));
-float3 base = lerp(Skin.rgb, Face.rgb, saturate(Part.x));
+"""
+# У новых поверхностей обе развёртки продолжаются на всю полосу шеи.
+if os.getenv('TRP_EXTEND_UV') == '1':
+    inputs['FaceUV'] = face_uv
+    code += """
+float w = smoothstep(0.,1.,Part.x);
+float3 base = lerp(Skin.rgb, Face.rgb, w);
+float rough = lerp(Rough.r, .51, w);
+float3 hu = a*ddx(FaceUV.x) + b*ddy(FaceUV.x), hv = a*ddx(FaceUV.y) + b*ddy(FaceUV.y);
+float hs = rsqrt(max(1e-15, max(dot(hu,hu),dot(hv,hv))));
+if (Part.x < 1.5) {
+    float3 bodyN = 2.*Detail.rgb-1., headN = 2.*Micro.rgb-1.;
+    float3 bodyWorld = n*bodyN.z + s*(u*bodyN.x+v*bodyN.y);
+    float3 headWorld = n*headN.z + hs*(hu*headN.x+hv*headN.y);
+    n = normalize(lerp(bodyWorld,headWorld,w));
+"""
+else:
+    code += """float3 base = lerp(Skin.rgb, Face.rgb, saturate(Part.x));
 float rough = lerp(Rough.r, .51, saturate(Part.x));
 if (Part.x < 1.5) {
     float3 nm = 2.*(Part.x < .5 ? Detail.rgb : Micro.rgb)-1.;
     n = normalize(n*nm.z+(1.-Part.y)*s*(u*nm.x+v*nm.y));
-} else if (Part.x < 2.5) {
+"""
+code += """} else if (Part.x < 2.5) {
     base = float3(.54,.48,.39);
 } else {
     float2 q = UV - .5;
