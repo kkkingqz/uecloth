@@ -13,14 +13,17 @@ if variant:
         raise ValueError('Некорректное имя варианта')
     folder += '/Generated/' + variant
 root = Path(os.environ['TRP_MIRA_DATA'])
-name = 'M_AnnyMira'
+face = os.getenv('TRP_FACE_NAME', 'Mira') if variant else 'Mira'
+if face not in ('Mira', 'Natasha'):
+    raise ValueError(face)
+name = 'M_Anny' + face
 if assets.does_asset_exist(folder + '/' + name):
     mat = assets.load_asset(folder + '/' + name)
-    assert assets.get_metadata_tag(mat, 'TRPGenerator') == 'AnnyMira'
+    assert assets.get_metadata_tag(mat, 'TRPGenerator') == 'Anny' + face
     lib.delete_all_material_expressions(mat)
 else:
     mat = tools.create_asset(name, folder, ue.Material, ue.MaterialFactoryNew())
-assets.set_metadata_tag(mat, 'TRPGenerator', 'AnnyMira')
+assets.set_metadata_tag(mat, 'TRPGenerator', 'Anny' + face)
 mat.set_editor_property('shading_model', ue.MaterialShadingModel.MSM_UNLIT)
 
 
@@ -34,7 +37,7 @@ def node(cls, x, y, **args):
 inputs = {}
 for i, (key, basename) in enumerate([
         ('Skin', 'Anny_Body_BaseColor'), ('Detail', 'Anny_Body_Normal_DX'),
-        ('Rough', 'Anny_Body_Roughness'), ('Face', 'Mira_Color'), ('Micro', 'Mira_Normal')]):
+        ('Rough', 'Anny_Body_Roughness'), ('Face', face + '_Color'), ('Micro', face + '_Normal')]):
     task = ue.AssetImportTask()
     for k, v in dict(filename=str(root / (basename + '.png')), destination_path=folder,
                      automated=True, replace_existing=True, save=False).items():

@@ -13,7 +13,7 @@ import neck_seam
 CUT_CM = 146.5
 
 
-def read_head(path):
+def read_head(path, cut_cm=CUT_CM):
     with path.open('rb') as f:
         n = np.fromfile(f, '<i4', 1)[0]
         head = np.fromfile(f, '<f4', n * 5).reshape(n, 5).astype(float)
@@ -26,14 +26,15 @@ def read_head(path):
             if section in (1, 3, 4):
                 extra[section] = ids
     if slot != 0 or count != 48004:
-        raise ValueError('Нужен LOD0 Full Rig Миры')
+        raise ValueError('Нужен LOD0 Full Rig MetaHuman')
     # Координаты Anny. Схлопываем только дубли на швах UV.
     xyz, first, inv = np.unique(head[:, :3], axis=0, return_index=True, return_inverse=True)
     xyz *= [1, -1, 1]
     tri = inv[indices]
-    v, faces, a, b, t, uv = neck_seam._clip(xyz, tri, CUT_CM - xyz[:, 2], head[indices, 3:])
+    v, faces, a, b, t, uv = neck_seam._clip(xyz, tri, cut_cm - xyz[:, 2], head[indices, 3:])
     loops = mt.boundary_loops(faces)
-    assert len(loops) == 1 and np.allclose(v[loops[0], 2], CUT_CM)
+    if len(loops) != 1 or not np.allclose(v[loops[0], 2], cut_cm):
+        raise ValueError(f'Срез LOD0 на {cut_cm} см не даёт одного контура шеи')
     return v, faces, first[a], first[b], t, uv, head, extra
 
 
@@ -58,7 +59,7 @@ def strip_uv(xyz, strip, faces, uv, edge):
     return lo[:, None] + np.clip(t, 0, 1)[:, :, None] * (hi - lo)[:, None]
 
 
-def place(dense, rig, mira):
+def place(dense, rig, mira, cut_cm=CUT_CM):
     """Совместить сечение шеи и высоту макушки в координатах Anny (см)."""
     from sections import chain
 
@@ -70,8 +71,8 @@ def place(dense, rig, mira):
     if section is None:
         raise ValueError('У шеи нет замкнутого контура вокруг оси скелета')
     neck = section[0]['xyz'] / 10
-    border = mira[np.isclose(mira[:, 2], CUT_CM, rtol=0, atol=1.e-7)]
-    scale = (v[:, 2].max() - center[2]) / (mira[:, 2].max() - CUT_CM)
+    border = mira[np.isclose(mira[:, 2], cut_cm, rtol=0, atol=1.e-7)]
+    scale = (v[:, 2].max() - center[2]) / (mira[:, 2].max() - cut_cm)
 
     def midpoint(points):
         return .5 * (points.max(0) + points.min(0))

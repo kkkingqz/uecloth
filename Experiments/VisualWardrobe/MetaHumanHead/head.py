@@ -4,8 +4,8 @@ from contextlib import contextmanager
 
 import unreal as ue
 
-ROOT = "/Game/TRPGenerated/MetaHuman"
-NAME = "MHC_Mira25"
+ROOT = os.environ.get("TRP_MHC_ROOT", "/Game/TRPGenerated/MetaHuman")
+NAME = os.environ.get("TRP_MHC_NAME", "MHC_Mira25")
 CHARACTER = f"{ROOT}/{NAME}"
 HEAD = CHARACTER + "_Head"
 RIG_ROOT = ROOT + "/FullRig"
@@ -188,12 +188,14 @@ elif os.environ["TRP_HEAD_MODE"] == "textures":
     textures()
 elif os.environ["TRP_HEAD_MODE"] == "bind":
     bind()
-elif os.environ["TRP_HEAD_MODE"] == "export":
+elif os.environ["TRP_HEAD_MODE"] in ("export", "export_bound"):
     character = ue.load_asset(CHARACTER)
     if not full_rig(character):
         raise RuntimeError("Сначала нужен Full Rig")
     with editing(character):
         export_head(character, RIG_ROOT)
     ue.log("TRP_RIG_HEAD_SAVED")
+    if os.environ["TRP_HEAD_MODE"] == "export_bound":
+        bind()
 else:
     check()

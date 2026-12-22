@@ -1,4 +1,6 @@
-# Генератор Anny с головой Миры
+# Генератор Anny с головой MetaHuman
+
+[Anny B с Наташей, PR №8 и подготовка волос](Natasha.md)
 
 [Текущая основа 2403](../../../Docs/Reports/VisualWardrobe/MakeHuman/Body104/Main.md) · [Пример профиля](example.json)
 
@@ -40,7 +42,7 @@ g=Experiments/VisualWardrobe/CharacterGenerator
 - `.venv-anny/bin/python` с Anny и Torch, SciPy из `S/libs` опыта UE1.3. Поддерживаются `TRP_ANNY_PYTHON` и `SF7_INPUTS`.
 - `Artifacts/skin-env/bin/python` с NumPy, SciPy, Pillow, Numba и pygltflib. Другой путь можно задать через `TRP_SKIN_PYTHON`.
 - `Artifacts/makehuman104/body` с `S/topology.npz`, `S/dense.npz` и `stencil.npz`. Путь задаёт `TRP_ANNY_BODY`. Для текстур нужен [комплект UV v1](../TextureTransfer/Body.md), переменная `KIT` указывает на каталог Body.
-- Единственный комплект головы описан в `pipeline.py` в `MIRA`. Нужны `Artifacts/makehuman104/head/head.bin`, персонаж, Full Rig и DNA из `Content/TRPGenerated/MetaHuman`. Используется известная сериализация двух PNG в uasset Миры. Нет запросов к Creator и создания персонажей. При добавлении готовых голов потребуется сверить их LOD0, срез, секции и формат карт.
+- Комплект по умолчанию описан в `pipeline.py` в `MIRA`. Нужны `Artifacts/makehuman104/head/head.bin`, персонаж, Full Rig и DNA из `Content/TRPGenerated/MetaHuman`. Используется известная сериализация двух PNG в uasset Миры. Нет запросов к Creator и создания персонажей. При добавлении готовых голов потребуется сверить их LOD0, срез, секции и формат карт.
 - Для `--editor` нужны локальная UE 5.9 и собранный модуль TRPEditor. Сборка через `./Automation/build.sh`.
 
 ## Повторная проверка

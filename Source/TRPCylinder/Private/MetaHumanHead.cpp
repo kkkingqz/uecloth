@@ -10,10 +10,16 @@
 
 namespace TRPMetaHuman
 {
+static USkeletalMesh* LoadHead()
+{
+    FString Asset = TEXT("/Game/TRPGenerated/MetaHuman/FullRig/MHC_Mira25_Head.MHC_Mira25_Head");
+    FParse::Value(FCommandLine::Get(), TEXT("TRPHeadAsset="), Asset);
+    return LoadObject<USkeletalMesh>(nullptr, *Asset);
+}
+
 bool Capture(const FString& Path)
 {
-    USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr,
-        TEXT("/Game/TRPGenerated/MetaHuman/FullRig/MHC_Mira25_Head.MHC_Mira25_Head"));
+    USkeletalMesh* Mesh = TRPMetaHuman::LoadHead();
     if (!Mesh || !Mesh->GetPostProcessAnimBlueprint() || !GWorld) return false;
 
     USkeletalMeshComponent* Face = NewObject<USkeletalMeshComponent>();
@@ -98,8 +104,7 @@ bool Capture(const FString& Path)
 // Геометрия именно того LOD, который воспроизводится в примерочной. Координаты UE, см.
 bool TRPExportMira(const FString& Path)
 {
-    auto* Mesh = LoadObject<USkeletalMesh>(nullptr,
-        TEXT("/Game/TRPGenerated/MetaHuman/FullRig/MHC_Mira25_Head.MHC_Mira25_Head"));
+    auto* Mesh = TRPMetaHuman::LoadHead();
     if (!Mesh || !Mesh->GetResourceForRendering()) return false;
     const auto& LOD = Mesh->GetResourceForRendering()->LODRenderData[0];
     const auto& Buffers = LOD.StaticVertexBuffers;

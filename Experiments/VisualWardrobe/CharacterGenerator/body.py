@@ -38,7 +38,7 @@ def inputs(template):
 
 
 @torch.no_grad()
-def build(out, template):
+def build(out, template, cut_cm=fit_mira.CUT_CM):
     torch.set_num_threads(2)
     profile = json.loads((out / 'request.json').read_text())
     key = profile.pop('id')
@@ -64,9 +64,10 @@ def build(out, template):
     _, bind = audit.rig(key, top, neutral, ends, folder)
     mesh = audit.geometry(key, 'dense', dense, ref, 104)
     editor_input.write(out / 'body', out / 'Editor', [key], poses=False)
-    head = fit_mira.read_head(out / 'head.bin')
-    placement = fit_mira.place(dense, np.load(folder / 'bind_cm.npz'), head[0])
+    head = fit_mira.read_head(out / 'head.bin', cut_cm)
+    placement = fit_mira.place(dense, np.load(folder / 'bind_cm.npz'), head[0], cut_cm)
     seam = fit_mira.fit(out, out / 'body', key, head, placement)
+    seam['cut_cm'] = cut_cm
     (out / 'fit.json').write_text(json.dumps({key: seam}, indent=2) + '\n')
     report = dict(anny=anny.__version__, rig='makehuman-noexpression', bones=104, version=2403,
                   measures=stats,
@@ -75,4 +76,4 @@ def build(out, template):
 
 
 if __name__ == '__main__':
-    build(*map(Path, sys.argv[1:]))
+    build(Path(sys.argv[1]), Path(sys.argv[2]), float(sys.argv[3]) if len(sys.argv) > 3 else fit_mira.CUT_CM)

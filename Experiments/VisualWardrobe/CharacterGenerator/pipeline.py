@@ -1,4 +1,4 @@
-"""Локальная сборка одного тела с готовой головой Миры."""
+"""Локальная сборка одного тела с подготовленным MetaHuman."""
 import argparse
 import json
 import os
@@ -57,7 +57,7 @@ def skin(out, seed):
     return tone
 
 
-def editor(out, key):
+def editor(out, key, face='Mira'):
     run(out / 'editor.log', LAB / 'BodyVariants/editor.sh', out / 'Editor',
         marker='TRP_BODY_VARIANTS_COMPLETE', TRP_PROFILE_WEIGHT_BITS='16', TRP_RETARGET='0')
     folder = out / 'body' / key
@@ -70,7 +70,7 @@ def editor(out, key):
     if inf['weights'].shape[1] != 12:
         raise ValueError('Ожидаются 12 входов весов UE для тела 2403')
     stamp, _, counter = out.name.partition('Z_Anny_CharacterGenerator')
-    tag = key + '_' + stamp.replace('-', '') + '_' + digest(out / 'request.json')[:8] + counter
+    tag = ('' if face == 'Mira' else face + '_') + key + '_' + stamp.replace('-', '') + '_' + digest(out / 'request.json')[:8] + counter
     target = ASSETS / 'Anny/Generated' / tag
     target.mkdir(parents=True, exist_ok=False)
     run(out / 'material.log', Path(os.environ['UE_ROOT']) / 'Engine/Binaries/Linux/UnrealEditor',
@@ -79,12 +79,13 @@ def editor(out, key):
         '-FullStdOutLogOutput', '-NoLogTimes', '-NoZenAutoLaunch', '-ddc=(Local)',
         f'-LocalDataCachePath={Path.cwd()}/DerivedDataCache',
         '-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False',
-        marker='TRP_MIRA_MATERIAL_SAVED', TRP_MIRA_DATA=str(out), TRP_MIRA_VARIANT=tag)
-    for file in [*out.glob('*.png'), Path('M_AnnyMira')]:
+        marker='TRP_MIRA_MATERIAL_SAVED', TRP_MIRA_DATA=str(out), TRP_MIRA_VARIANT=tag, TRP_FACE_NAME=face)
+    material = 'M_Anny' + face
+    for file in [*out.glob('*.png'), Path(material)]:
         if not (target / (file.stem + '.uasset')).is_file():
             raise ValueError(f'Не сохранён ресурс {file.stem}')
     shutil.copyfile(out / f'Anny_{key}.bin', target / f'Anny_{key}.bin')
-    return dict(material=f'/Game/TRPGenerated/MetaHuman/Anny/Generated/{tag}/M_AnnyMira',
+    return dict(material=f'/Game/TRPGenerated/MetaHuman/Anny/Generated/{tag}/{material}',
                 influences=inf['weights'].shape[1], vertices=len(v), bones=len(world))
 
 
@@ -93,25 +94,41 @@ def main():
     parser.add_argument('profile', type=Path)
     parser.add_argument('out', type=Path)
     parser.add_argument('--editor', action='store_true')
+    parser.add_argument('--natasha', type=Path, help='Каталог с head.bin и двумя картами лица Наташи')
     args = parser.parse_args()
     out = args.out
     p = validate(json.loads(args.profile.read_text()), args.profile.stem)
     key = p['id']
     (out / 'request.json').write_text(json.dumps(p, indent=2, ensure_ascii=False) + '\n')
-    hashes = {k: digest(path) for k, path in MIRA.items()}
-    if hashes['geometry'] != '5cfedc36e7d2d1bba830757230fde74571b64298e0f8fdc5647c5b4eed1b1351':
+    face, sources = 'Mira', MIRA
+    if args.natasha:
+        if key not in ('B', 'S', 'T'):
+            raise ValueError('Таблицы шеи PR №8 поддерживают идентификаторы B, S и T')
+        face = 'Natasha'
+        root = ASSETS / face
+        sources = dict(character=root / 'MHC_Natasha.uasset', rig=root / 'FullRig/MHC_Natasha_Head.uasset',
+                       dna=root / 'FullRig/DNA/MHC_Natasha_Head.uasset', geometry=args.natasha / 'head.bin',
+                       color=args.natasha / 'Natasha_Face_BaseColor.png', normal=args.natasha / 'Natasha_Face_Normal.png')
+    hashes = {k: digest(path) for k, path in sources.items()}
+    if args.natasha and hashes['geometry'] != '3a4fa7657b362fb4b9e1a2b704d4672f1dd67c7624c02985e2de78fea67143df':
+        raise ValueError('Нужен проверенный LOD0 Наташи для среза 140.356 см')
+    if not args.natasha and hashes['geometry'] != '5cfedc36e7d2d1bba830757230fde74571b64298e0f8fdc5647c5b4eed1b1351':
         raise ValueError('Нужен исходный LOD0 Миры из Body104')
     uv = {f: digest(KIT / f) for f in ('Meshes/Anny_S.glb', 'UV/Parts.png', 'UV/Parts.json')}
-    shutil.copyfile(MIRA['geometry'], out / 'head.bin')
+    shutil.copyfile(sources['geometry'], out / 'head.bin')
     run(out / 'body.log', os.getenv('TRP_ANNY_PYTHON', '.venv-anny/bin/python'), HERE / 'body.py',
-        out, TEMPLATE, PYTHONPATH=str(SCIPY))
+        out, TEMPLATE, str(140.356 if args.natasha else CUT_CM), PYTHONPATH=str(SCIPY))
     info = json.loads((out / 'body.json').read_text())
     surface(out, key)
-    tone = skin(out, p['skin_seed'])
-    ue = editor(out, key) if args.editor else None
+    if args.natasha:
+        from head_skin import generate
+        tone = generate(run, KIT, out, key, p['skin_seed'], face, sources['color'], sources['normal'])
+    else:
+        tone = skin(out, p['skin_seed'])
+    ue = editor(out, key, face) if args.editor else None
     files = {str(f.relative_to(out)): digest(f) for f in sorted(out.rglob('*'))
              if f.is_file() and f.suffix != '.log'}
-    manifest = dict(profile=p, body=info, head=dict(name='MHC_Mira25', sha256=hashes),
+    manifest = dict(profile=p, body=info, head=dict(name=sources['character'].stem, sha256=hashes),
                     surface=f'Anny_{key}.bin', neck_srgb=tone, uv_sha256=uv, editor=ue, sha256=files)
     (out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False) + '\n')
     print('Готово', out / 'manifest.json')

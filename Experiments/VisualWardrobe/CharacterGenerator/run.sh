@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ $# -lt 1 || $1 == --help ]]; then
-    echo "Запуск: $0 профиль.json [--editor]"
+    echo "Запуск: $0 профиль.json [--editor] [--natasha каталог]"
     if [[ $# -lt 1 ]]; then exit 2; fi
     exit 0
 fi
