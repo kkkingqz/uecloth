@@ -1,4 +1,5 @@
 """Новая фигура Anny в системе координат расчётной поверхности 2403."""
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -12,11 +13,14 @@ from scipy.sparse import csr_matrix
 
 lab = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(lab / name) for name in ('ProfileTransfer', 'Body', 'MetaHumanHead')]
-import generate
+# generate.py есть и в Body, и в ProfileTransfer. Подбор формы берём явно из ProfileTransfer.
+_spec = importlib.util.spec_from_file_location('profile_generate', lab / 'ProfileTransfer/generate.py')
+generate = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(generate)
 import editor_input
 import audit
 import fit_mira
-from profile_input import DEFAULT_MODEL, HEAD_SCALE_FACTOR, WAIST
+from profile_input import DEFAULT_MODEL, WAIST, head_options
 
 
 def inputs(template, config=None):
@@ -44,10 +48,7 @@ def build(out, template, cut_cm=fit_mira.CUT_CM):
     profile = json.loads((out / 'request.json').read_text())
     key = profile.pop('id')
     profile.pop('skin_seed')
-    profile.pop('skin_resolution', None)
-    head_scale = profile.pop('head_scale', 'volume')
-    head_factor = profile.pop('head_scale_factor', HEAD_SCALE_FACTOR)
-    neck_offset = profile.pop('neck_offset_cm', 0.)
+    head_args = head_options(profile)
     model, top, ref, refine = inputs(template, profile.get('model'))
     local = profile.get('local_changes_kwargs', profile.get('local_changes', {}))
     needed = set(local) | ({WAIST} if 'waist_mm' in profile else set())
@@ -59,7 +60,12 @@ def build(out, template, cut_cm=fit_mira.CUT_CM):
         age_map = SimpleShapeDistribution(model).morphological_age_mapping
         age = float(age_map.morphological_to_anny_age(torch.tensor([float(profile['morphological_age'])])))
         if not 0 <= age <= 1:
-            raise ValueError('Морфологический возраст вне диапазона Anny')
+            grid = np.linspace(0, 120, 241)
+            mapped = age_map.morphological_to_anny_age(torch.tensor(grid, dtype=torch.float32)).numpy()
+            inside = grid[(mapped >= 0) & (mapped <= 1)]
+            span = f'{inside.min():g}…{inside.max():g}' if len(inside) else 'нет'
+            raise ValueError(f"Морфологический возраст {profile['morphological_age']} вне диапазона Anny: "
+                             f'доступно {span} лет')
     folder = out / 'body' / key
     folder.mkdir(parents=True)
     neutral, tails, resolved, params, stats = generate.resolve_shape(
@@ -78,8 +84,7 @@ def build(out, template, cut_cm=fit_mira.CUT_CM):
     head = fit_mira.read_head(out / 'head.bin', cut_cm)
     scaling = {}
     placement = fit_mira.place(dense, np.load(folder / 'bind_cm.npz'), head[0], cut_cm,
-                               mode=head_scale, head=head, report=scaling, factor=head_factor,
-                               seat='crown', neck_offset_cm=neck_offset)
+                               head=head, report=scaling, **head_args)
     neck_mapping = None
     if os.getenv('TRP_EXTEND_UV') == '1':
         import neck as neck_mapping

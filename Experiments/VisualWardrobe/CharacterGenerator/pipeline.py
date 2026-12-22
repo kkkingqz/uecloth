@@ -11,7 +11,7 @@ import tempfile
 from PIL import Image
 import numpy as np
 
-from profile_input import SKIN_RESOLUTION, validate
+from profile_input import validate, with_defaults
 from verify import digest, surface
 
 HERE = Path(__file__).resolve().parent
@@ -100,8 +100,12 @@ def main():
     heads.add_argument('--natasha', type=Path, help='Каталог с head.bin и двумя картами лица Наташи')
     args = parser.parse_args()
     out = args.out
-    p = validate(json.loads(args.profile.read_text()), args.profile.stem)
+    # В request.json и manifest.json попадают и значения по умолчанию, чтобы повтор давал тот же результат.
+    p = with_defaults(validate(json.loads(args.profile.read_text()), args.profile.stem))
     key = p['id']
+    if not args.mhpkg and not args.natasha:
+        # Прежний путь с Мирой собирает кожу прямо в 4096, это и записываем.
+        p['skin_resolution'] = 4096
     (out / 'request.json').write_text(json.dumps(p, indent=2, ensure_ascii=False) + '\n')
     face, sources = 'Mira', MIRA
     cut = CUT_CM
@@ -133,7 +137,7 @@ def main():
     if args.mhpkg or args.natasha:
         from head_skin import generate
         tone = generate(run, KIT, out, key, p['skin_seed'], face, sources['color'], sources['normal'],
-                        p.get('skin_resolution', SKIN_RESOLUTION))
+                        p['skin_resolution'])
     else:
         tone = skin(out, p['skin_seed'])
     ue = editor(out, key, face, bool(args.mhpkg)) if args.editor or args.mhpkg else None

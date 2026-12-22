@@ -15,6 +15,13 @@ SKIN_RESOLUTION = 8192
 HEAD_SCALE = 'volume'
 # Множитель масштаба головы MetaHuman. По объёму голова получалась мельче на глаз, по умолчанию +10%.
 HEAD_SCALE_FACTOR = 1.1
+# Посадка головы: crown — макушка MetaHuman на макушке Anny, neck — прежний шов между neck02 и neck01.
+HEAD_SEAT = 'crown'
+# Значения по умолчанию, которые записываются в request.json и manifest.json для повторного запуска.
+DEFAULTS = dict(skin_resolution=SKIN_RESOLUTION, head_scale=HEAD_SCALE, head_scale_factor=HEAD_SCALE_FACTOR,
+                head_seat=HEAD_SEAT, neck_offset_cm=0.)
+# Грубые пределы ловят опечатки и единицы измерения. Точный диапазон Anny проверяется при подборе.
+LIMITS = dict(height_cm=(50, 250), morphological_age=(0, 120), waist_mm=(200, 2500))
 
 
 def number(key, value):
@@ -59,7 +66,7 @@ def validate(data, default_id):
         raise ValueError('Ожидается один объект JSON')
     allowed = {*CHANNELS, 'height_cm', 'waist_mm', 'local_changes', 'description', 'id',
                'morphological_age', 'skin_seed', 'skin_resolution', 'head_scale', 'head_scale_factor',
-               'neck_offset_cm', 'model', 'phenotype_kwargs',
+               'head_seat', 'neck_offset_cm', 'model', 'phenotype_kwargs',
                'local_changes_kwargs'}
     unknown = set(data) - allowed
     if unknown:
@@ -87,6 +94,8 @@ def validate(data, default_id):
         raise ValueError('head_scale должен быть volume или height')
     if not .5 <= number('head_scale_factor', p.get('head_scale_factor', HEAD_SCALE_FACTOR)) <= 2:
         raise ValueError('head_scale_factor должен быть от 0.5 до 2')
+    if p.get('head_seat', HEAD_SEAT) not in ('crown', 'neck'):
+        raise ValueError('head_seat должен быть crown или neck')
     if not -10 <= number('neck_offset_cm', p.get('neck_offset_cm', 0.)) <= 10:
         raise ValueError('neck_offset_cm должен быть от −10 до 10')
 
@@ -110,8 +119,9 @@ def validate(data, default_id):
             continue
         if alias in params:
             raise ValueError(f'Задайте только одно поле из {key} и phenotype_kwargs.{alias}')
-        if number(key, p.get(key)) <= 0:
-            raise ValueError(f'{key} должен быть положительным')
+        lo, hi = LIMITS[key]
+        if not lo < number(key, p.get(key)) <= hi:
+            raise ValueError(f'{key} должен быть больше {lo} и не больше {hi}')
     allowed_params = ALL_PHENOTYPES if config['phenotypes'] == 'all' else BASE_PHENOTYPES
     unknown = params.keys() - allowed_params
     if unknown:
@@ -150,3 +160,17 @@ def validate(data, default_id):
     else:
         p['local_changes'] = local
     return p
+
+
+def with_defaults(p):
+    """Профиль с фактическими значениями настроек сборки, включая значения по умолчанию."""
+    return {**p, **{k: p.get(k, v) for k, v in DEFAULTS.items()}}
+
+
+def head_options(profile):
+    """Убрать из профиля настройки головы и вернуть аргументы fit_mira.place."""
+    profile.pop('skin_resolution', None)
+    return dict(mode=profile.pop('head_scale', HEAD_SCALE),
+                factor=profile.pop('head_scale_factor', HEAD_SCALE_FACTOR),
+                seat=profile.pop('head_seat', HEAD_SEAT),
+                neck_offset_cm=profile.pop('neck_offset_cm', 0.))

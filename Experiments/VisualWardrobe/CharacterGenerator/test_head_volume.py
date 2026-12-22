@@ -119,17 +119,17 @@ class HeadSeatTests(unittest.TestCase):
         neck, neck_f = cylinder(5., 0., 25.)
         head, head_f = icosphere(10., (0, 0, 32.))
         self.dense = dict(vertices_cm=np.r_[neck, head], faces=np.r_[neck_f, head_f + len(neck)])
-        self.rig = dict(labels=['neck01', 'neck02', 'head'],
-                        heads=np.array([[0, 0, 2.], [0, 0, 20.], [0, 0, 27.]]))
+        self.rig = dict(labels=['neck01', 'neck02', 'neck03', 'head'],
+                        heads=np.array([[0, 0, 2.], [0, 0, 20.], [0, 0, 26.], [0, 0, 27.]]))
         mh, mh_f = icosphere(8., (0, 0, 100.))
         self.cut = 94.
         clipped = neck_seam._clip(mh, mh_f, self.cut - mh[:, 2], np.zeros((len(mh_f), 3, 2)))
         self.mira = clipped[0]
         self.head = (clipped[0], clipped[1], None, None, None, None, None, {})
 
-    def place(self, **args):
+    def place(self, rig=None, **args):
         info = {}
-        scale, shift = fit_mira.place(self.dense, self.rig, self.mira, self.cut, mode='volume',
+        scale, shift = fit_mira.place(self.dense, rig or self.rig, self.mira, self.cut, mode='volume',
                                       head=self.head, report=info, **args)
         return scale, shift, info
 
@@ -144,7 +144,8 @@ class HeadSeatTests(unittest.TestCase):
         scale, shift, info = self.place(factor=1.1, seat='crown')
         self.assertAlmostEqual(scale*self.mira[:, 2].max() + shift[2], 42., places=4)
         self.assertAlmostEqual(info['crown_cm'], info['anny_crown_cm'])
-        self.assertTrue(2. < info['seam_cm'] < 27.)
+        self.assertTrue(2. < info['seam_cm'] < 26.)
+        self.assertAlmostEqual(info['section_ratio'], 1., delta=.01)
         self.assertAlmostEqual(info['seam_shift_cm'], info['seam_cm'] - (.8*20 + .2*2))
         self.assertAlmostEqual(info['neck_cm'], info['seam_cm'] - 2.)
         _, lower, short = self.place(factor=1.1, seat='crown', neck_offset_cm=-1.)
@@ -156,6 +157,34 @@ class HeadSeatTests(unittest.TestCase):
             self.place(factor=1.1, seat='crown', neck_offset_cm=-30.)
         with self.assertRaises(ValueError):
             self.place(seat='hips')
+        # Граница сверху — neck03, а не кость head.
+        with self.assertRaisesRegex(ValueError, 'вне шеи'):
+            self.place(factor=1.1, seat='crown', neck_offset_cm=4.6)
+
+    def test_wide_section_above_old_cut_is_rejected(self):
+        # На 25,5 см сечение проходит по сфере-голове r ≈ 7,6 см, а не по шее r = 5 см.
+        _, _, info = self.place(factor=1.1, seat='crown')
+        with self.assertRaisesRegex(ValueError, 'челюсть'):
+            self.place(factor=1.1, seat='crown', neck_offset_cm=25.5 - info['seam_cm'])
+
+    def test_legacy_neck_seat_is_unchanged(self):
+        scale, shift, info = self.place()
+        self.assertEqual(info['seat'], 'neck')
+        self.assertAlmostEqual(info['seam_cm'], .8*20 + .2*2)
+        self.assertAlmostEqual(info['seam_shift_cm'], 0.)
+
+    def test_chin_must_clear_clavicles(self):
+        _, _, info = self.place(factor=1.1, seat='crown')
+        self.assertNotIn('chin_cm', info)
+        rig = dict(labels=self.rig['labels'] + ['clavicle.L', 'clavicle.R'],
+                   heads=np.r_[self.rig['heads'], [[3, 0, 0.], [-3, 0, 0.]]])
+        _, _, info = self.place(rig, factor=1.1, seat='crown')
+        # Нижняя точка сферы MetaHuman за контуром шеи лежит чуть выше шва.
+        self.assertTrue(info['seam_cm'] < info['chin_cm'] < info['seam_cm'] + 3)
+        self.assertAlmostEqual(info['chin_clearance_cm'], info['chin_cm'])
+        rig['heads'][-2:, 2] = info['chin_cm'] - 1.
+        with self.assertRaisesRegex(ValueError, 'ключиц'):
+            self.place(rig, factor=1.1, seat='crown')
 
 
 if __name__ == '__main__':

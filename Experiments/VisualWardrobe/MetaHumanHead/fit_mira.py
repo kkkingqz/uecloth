@@ -11,6 +11,9 @@ import meshtools as mt
 import neck_seam
 
 CUT_CM = 146.5
+# Подбородок не ближе 2 см к ключицам по высоте и сечение шва не шире 1,5 прежнего.
+CHIN_CLEARANCE_CM = 2.
+SECTION_JUMP = 1.5
 
 
 def read_head(path, cut_cm=CUT_CM):
@@ -81,6 +84,8 @@ def place(dense, rig, mira, cut_cm=CUT_CM, mode='height', head=None, report=None
     seat='crown': шов на такой высоте шеи Anny, чтобы макушка MetaHuman совпала с макушкой
     Anny, рост фигуры сохраняется. seat='neck': шов на пятой части пути от neck02 к neck01.
     neck_offset_cm сдвигает шов по высоте: отрицательное значение укорачивает шею.
+    Новый шов должен лежать между neck01 и neck03, сечение на нём не больше чем в полтора раза
+    шире прежнего, а подбородок MetaHuman выше ключиц Anny хотя бы на CHIN_CLEARANCE_CM.
     """
     from sections import chain
 
@@ -95,9 +100,9 @@ def place(dense, rig, mira, cut_cm=CUT_CM, mode='height', head=None, report=None
         section = chain(v * 10, dense['faces'], origin * 10, np.array([0., 0., 1.]))
         if section is None:
             raise ValueError(f'У шеи нет замкнутого контура на высоте {z:.2f} см')
-        return section[0]['xyz'] / 10
+        return section[0]['xyz'] / 10, section[1]['area_mm2'] / 100
 
-    neck = contour(center[2])
+    neck, neck_area = contour(center[2])
     border = mira[np.isclose(mira[:, 2], cut_cm, rtol=0, atol=1.e-7)]
     height = (top - center[2]) / (mira[:, 2].max() - cut_cm)
     info = dict(mode=mode, height_scale=float(height))
@@ -127,24 +132,57 @@ def place(dense, rig, mira, cut_cm=CUT_CM, mode='height', head=None, report=None
     else:
         raise ValueError(f'Неизвестная посадка головы {seat}')
     low = joints['neck01'][2]
-    high = max(joints[name][2] for name in ('neck02', 'neck03', 'head') if name in joints)
+    # Выше neck03 спереди начинается челюсть, поэтому кость head границей не служит.
+    high = joints['neck03' if 'neck03' in joints else 'neck02'][2]
+    hint = 'проверьте head_scale_factor, head_seat и neck_offset_cm'
     # Прежняя посадка без сдвига не проверяется, чтобы старые профили собирались как раньше.
-    if (seat != 'neck' or neck_offset_cm) and not low < seam < high:
-        raise ValueError(f'Шов на {seam:.2f} см вне шеи Anny ({low:.2f}…{high:.2f} см): '
-                         'проверьте head_scale_factor и neck_offset_cm')
-    if seat != 'neck' or neck_offset_cm:
-        neck = contour(seam)
+    moved = seat != 'neck' or neck_offset_cm
+    if moved and not low < seam < high:
+        raise ValueError(f'Шов на {seam:.2f} см вне шеи Anny ({low:.2f}…{high:.2f} см): {hint}')
+    area = neck_area
+    if moved:
+        neck, area = contour(seam)
+        # Скачок площади выше прежнего среза означает, что сечение задело челюсть.
+        if seam > center[2] and area > SECTION_JUMP * neck_area:
+            raise ValueError(f'Сечение шеи на {seam:.2f} см в {area/neck_area:.2f} раза шире прежнего '
+                             f'среза, шов задевает челюсть: {hint}')
     info.update(seat=seat, neck_offset_cm=float(neck_offset_cm), seam_cm=float(seam),
                 seam_shift_cm=float(seam - center[2]), neck_cm=float(seam - low),
-                crown_cm=float(seam + scale * (mira[:, 2].max() - cut_cm)), anny_crown_cm=float(top))
-    if report is not None:
-        report.update(info)
-    print('Масштаб и посадка головы', info, flush=True)
+                crown_cm=float(seam + scale * (mira[:, 2].max() - cut_cm)), anny_crown_cm=float(top),
+                section_ratio=float(area / neck_area))
 
     def midpoint(points):
         return .5 * (points.max(0) + points.min(0))
 
-    return scale, midpoint(neck) - scale * midpoint(border)
+    shift = midpoint(neck) - scale * midpoint(border)
+    clavicles = [joints[name][2] for name in ('clavicle.L', 'clavicle.R') if name in joints]
+    if head is not None and clavicles:
+        chin = chin_height(head[0], border, scale, shift)
+        clearance = chin - max(clavicles)
+        info.update(chin_cm=float(chin), chin_clearance_cm=float(clearance))
+        if clearance < CHIN_CLEARANCE_CM:
+            raise ValueError(f'Подбородок MetaHuman на {clearance:.2f} см выше ключиц Anny, '
+                             f'нужно не меньше {CHIN_CLEARANCE_CM} см: {hint}')
+    if report is not None:
+        report.update(info)
+    print('Масштаб и посадка головы', info, flush=True)
+    return scale, shift
+
+
+def chin_height(skin, border, scale, shift, margin_cm=1.):
+    """Нижняя точка кожи MetaHuman, вынесенной за контур шеи больше чем на margin_cm (подбородок)."""
+    points = skin * scale + shift
+    ring = border * scale + shift
+    middle = .5 * (ring.max(0) + ring.min(0))
+    angle = np.arctan2(*(ring[:, :2] - middle[:2]).T[::-1])
+    radius = np.linalg.norm(ring[:, :2] - middle[:2], axis=1)
+    order = np.argsort(angle)
+    d = points[:, :2] - middle[:2]
+    limit = np.interp(np.arctan2(d[:, 1], d[:, 0]), angle[order], radius[order], period=2*np.pi)
+    outside = np.linalg.norm(d, axis=1) > limit + margin_cm
+    if not outside.any():
+        return float(points[:, 2].max())
+    return float(points[outside, 2].min())
 
 
 def replay_offsets(before, after, faces, source, blend, follow):

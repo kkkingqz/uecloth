@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import unittest
 
-from profile_input import validate
+from profile_input import DEFAULTS, head_options, validate, with_defaults
 
 LEGACY = json.loads(Path(__file__).with_name('example_legacy.json').read_text())
 DIRECT = json.loads(Path(__file__).with_name('example.json').read_text())
@@ -20,7 +20,9 @@ class ProfileTests(unittest.TestCase):
                        dict(local_changes={'x': -2}), dict(head='New'), dict(heigth_cm=175),
                        dict(skin_resolution=2048), dict(skin_resolution=True), dict(skin_resolution='8192'),
                        dict(head_scale='mass'), dict(head_scale_factor=0.2), dict(head_scale_factor=True),
-                       dict(neck_offset_cm=-15), dict(neck_offset_cm='1')]:
+                       dict(neck_offset_cm=-15), dict(neck_offset_cm='1'), dict(head_seat='chin'),
+                       dict(height_cm=1680), dict(height_cm=1.68), dict(morphological_age=250),
+                       dict(waist_mm=72)]:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate({**LEGACY, **change}, 'D')
 
@@ -30,6 +32,22 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn('skin_resolution', validate(LEGACY, 'D'))
         p = validate({**LEGACY, 'head_scale_factor': 1.2, 'neck_offset_cm': -1.5}, 'D')
         self.assertEqual((p['head_scale_factor'], p['neck_offset_cm']), (1.2, -1.5))
+
+    def test_defaults_are_recorded(self):
+        p = with_defaults(validate(LEGACY, 'D'))
+        self.assertEqual({k: p[k] for k in DEFAULTS}, DEFAULTS)
+        self.assertEqual(p['head_seat'], 'crown')
+        p = with_defaults(validate({**LEGACY, 'head_seat': 'neck', 'head_scale_factor': 1}, 'D'))
+        self.assertEqual((p['head_seat'], p['head_scale_factor']), ('neck', 1))
+        self.assertEqual(validate(p, 'D'), p)
+
+    def test_head_options_reach_place(self):
+        profile = with_defaults(validate({**LEGACY, 'head_scale': 'height', 'head_scale_factor': 1.3,
+                                          'head_seat': 'neck', 'neck_offset_cm': -2.}, 'D'))
+        args = head_options(profile)
+        self.assertEqual(args, dict(mode='height', factor=1.3, seat='neck', neck_offset_cm=-2.))
+        self.assertFalse(set(DEFAULTS) & set(profile))
+        self.assertEqual(head_options({}), dict(mode='volume', factor=1.1, seat='crown', neck_offset_cm=0.))
 
     def test_anny_profile(self):
         p = validate(DIRECT, 'Other')
