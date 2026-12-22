@@ -11,7 +11,8 @@ import tempfile
 from PIL import Image
 import numpy as np
 
-from profile_input import SKIN_RESOLUTION, validate
+from profile_input import validate, with_defaults
+import ue_lock
 from verify import digest, surface
 
 HERE = Path(__file__).resolve().parent
@@ -58,8 +59,9 @@ def skin(out, seed):
 
 
 def editor(out, key, face='Mira', extended_uv=False):
-    run(out / 'editor.log', LAB / 'BodyVariants/editor.sh', out / 'Editor',
-        marker='TRP_BODY_VARIANTS_COMPLETE', TRP_PROFILE_WEIGHT_BITS='16', TRP_RETARGET='0')
+    with ue_lock.unreal():
+        run(out / 'editor.log', LAB / 'BodyVariants/editor.sh', out / 'Editor',
+            marker='TRP_BODY_VARIANTS_COMPLETE', TRP_PROFILE_WEIGHT_BITS='16', TRP_RETARGET='0')
     folder = out / 'body' / key
     (v,), (pose,), inf, _ = read_mesh(out / 'Editor' / key / 'mesh.bin')
     rig = np.load(folder / 'bind_cm.npz')
@@ -73,6 +75,24 @@ def editor(out, key, face='Mira', extended_uv=False):
     tag = ('' if face == 'Mira' else face + '_') + key + '_' + stamp.replace('-', '') + '_' + digest(out / 'request.json')[:8] + counter
     target = ASSETS / 'Anny/Generated' / tag
     target.mkdir(parents=True, exist_ok=False)
+    try:
+        with ue_lock.unreal():
+            material_step(out, target, tag, face, extended_uv)
+    except BaseException:
+        # Пустой каталог от неудачного шага не нужен, сохранённые ресурсы остаются для разбора.
+        if target.is_dir() and not any(target.iterdir()):
+            target.rmdir()
+        raise
+    material = 'M_Anny' + face
+    for file in [*out.glob('*.png'), Path(material)]:
+        if not (target / (file.stem + '.uasset')).is_file():
+            raise ValueError(f'Не сохранён ресурс {file.stem}')
+    shutil.copyfile(out / f'Anny_{key}.bin', target / f'Anny_{key}.bin')
+    return dict(material=f'/Game/TRPGenerated/MetaHuman/Anny/Generated/{tag}/{material}',
+                influences=inf['weights'].shape[1], vertices=len(v), bones=len(world))
+
+
+def material_step(out, target, tag, face, extended_uv):
     run(out / 'material.log', Path(os.environ['UE_ROOT']) / 'Engine/Binaries/Linux/UnrealEditor',
         Path('TRP.uproject').resolve(), '-run=pythonscript', f'-script={LAB}/MetaHumanHead/skin_material.py',
         '-nullrhi', '-nosound', '-unattended', '-nosplash', '-nop4', '-NoCrashDialog', '-stdout',
@@ -81,13 +101,6 @@ def editor(out, key, face='Mira', extended_uv=False):
         '-ini:EditorPerProjectUserSettings:[/Script/ModelContextProtocol.ModelContextProtocolSettings]:bAutoStartServer=False',
         marker='TRP_MIRA_MATERIAL_SAVED', TRP_MIRA_DATA=str(out), TRP_MIRA_VARIANT=tag, TRP_FACE_NAME=face,
         TRP_EXTEND_UV='1' if extended_uv else '0')
-    material = 'M_Anny' + face
-    for file in [*out.glob('*.png'), Path(material)]:
-        if not (target / (file.stem + '.uasset')).is_file():
-            raise ValueError(f'Не сохранён ресурс {file.stem}')
-    shutil.copyfile(out / f'Anny_{key}.bin', target / f'Anny_{key}.bin')
-    return dict(material=f'/Game/TRPGenerated/MetaHuman/Anny/Generated/{tag}/{material}',
-                influences=inf['weights'].shape[1], vertices=len(v), bones=len(world))
 
 
 def main():
@@ -100,8 +113,12 @@ def main():
     heads.add_argument('--natasha', type=Path, help='Каталог с head.bin и двумя картами лица Наташи')
     args = parser.parse_args()
     out = args.out
-    p = validate(json.loads(args.profile.read_text()), args.profile.stem)
+    # В request.json и manifest.json попадают и значения по умолчанию, чтобы повтор давал тот же результат.
+    p = with_defaults(validate(json.loads(args.profile.read_text()), args.profile.stem))
     key = p['id']
+    if not args.mhpkg and not args.natasha:
+        # Прежний путь с Мирой собирает кожу прямо в 4096, это и записываем.
+        p['skin_resolution'] = 4096
     (out / 'request.json').write_text(json.dumps(p, indent=2, ensure_ascii=False) + '\n')
     face, sources = 'Mira', MIRA
     cut = CUT_CM
@@ -133,7 +150,7 @@ def main():
     if args.mhpkg or args.natasha:
         from head_skin import generate
         tone = generate(run, KIT, out, key, p['skin_seed'], face, sources['color'], sources['normal'],
-                        p.get('skin_resolution', SKIN_RESOLUTION))
+                        p['skin_resolution'])
     else:
         tone = skin(out, p['skin_seed'])
     ue = editor(out, key, face, bool(args.mhpkg)) if args.editor or args.mhpkg else None

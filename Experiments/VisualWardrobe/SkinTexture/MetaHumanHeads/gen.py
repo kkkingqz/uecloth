@@ -497,8 +497,13 @@ def process(r0, r1):
     return int(bad.sum())
 
 STEP = int(sys.argv[3]) if len(sys.argv)>3 else 1024
+bad_normals = 0
 for r0 in range(0, R, STEP):
-    nb = process(r0, min(R, r0+STEP)); print('rows', r0, 'nan', nb, flush=True)
+    nb = process(r0, min(R, r0+STEP)); bad_normals += nb; print('rows', r0, 'nan', nb, flush=True)
 for arr, name, mode in [(out_base,'BaseColor','RGB'),(out_n,'Normal_DX','RGB'),(out_r,'Roughness','L')]:
     Image.fromarray(arr, mode).save(OUT+'_%s.png'%name, compress_level=6)
+# Итог сборки для скриптов: тон шеи и число пикселей нормалей, которые пришлось заменить.
+_tone = [int(c) for c in TONE_RGB.split(',')] if TONE_RGB else None
+json.dump(dict(resolution=R, body_only=bool(BODY_ONLY), tone=_tone, bad_normals=bad_normals),
+          open(OUT+'_report.json', 'w'), indent=1)
 print('done', R, 'body_only' if BODY_ONLY else '')

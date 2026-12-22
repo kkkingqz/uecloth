@@ -13,7 +13,11 @@ def extract(out, asset=Path('Content/TRPGenerated/MetaHuman/MHC_Mira25.uasset'),
     # В локальном сохранении UE две карты лица 4K лежат как цельные PNG.
     # Упакованные блоки и другие варианты сериализации здесь не читаем.
     signature = b'\x89PNG\r\n\x1a\n\0\0\0\rIHDR' + (4096).to_bytes(4, 'big') * 2
-    color, normal = [m.start() for m in re.finditer(re.escape(signature), data)]
+    found = [m.start() for m in re.finditer(re.escape(signature), data)]
+    if len(found) != 2:
+        raise ValueError(f'В {asset} ожидаются две карты лица 4096 в PNG, найдено {len(found)}. '
+                         'Пересохраните персонажа в UE без сжатия карт')
+    color, normal = found
     for pos, name in ((color, 'Color'), (normal, 'Normal')):
         stream = io.BytesIO(data[pos:])
         with Image.open(stream) as image:

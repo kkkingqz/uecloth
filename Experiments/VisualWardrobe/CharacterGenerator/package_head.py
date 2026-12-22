@@ -8,7 +8,9 @@ import subprocess
 from zipfile import ZipFile
 
 from PIL import Image
+import numpy as np
 
+import ue_lock
 from verify import digest
 from Natasha.inputs import extract_face
 
@@ -49,9 +51,28 @@ def describe(package):
 def stage(folder, env, step, *args):
     print('UE', step, flush=True)
     cmd = [EDITOR, folder, step, *args]
-    process = subprocess.run(cmd, env={**os.environ, **env})
+    with ue_lock.unreal():
+        process = subprocess.run(cmd, env={**os.environ, **env})
     if process.returncode:
         raise RuntimeError(f'Ошибка UE на шаге {step}, см. {folder}/*_{step}/editor.log')
+
+
+def to_4096(image, channel, size=4096):
+    """Цвет уменьшается в линейном пространстве, нормали как векторы с перенормировкой."""
+    a = np.asarray(image, np.float32) / 255
+    if channel == 'BaseColor':
+        a = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
+    else:
+        a = a * 2 - 1
+    a = np.stack([np.asarray(Image.fromarray(np.ascontiguousarray(a[..., c]), 'F')
+                             .resize((size, size), Image.Resampling.LANCZOS)) for c in range(3)], -1)
+    if channel == 'BaseColor':
+        a = a.clip(0, 1)
+        a = np.where(a <= .0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - .055)
+    else:
+        a /= np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-6)
+        a = a * .5 + .5
+    return Image.fromarray((a * 255 + .5).clip(0, 255).astype(np.uint8), 'RGB')
 
 
 def prepare(package, out):
@@ -86,7 +107,7 @@ def prepare(package, out):
             meta[channel] = image.width
             image = image.convert('RGB')
             if image.width != 4096:
-                image = image.resize((4096, 4096), Image.Resampling.LANCZOS)
+                image = to_4096(image, channel)
                 dest = folder / (channel + '_4K.png')
                 image.save(dest)
         sources[key] = dest

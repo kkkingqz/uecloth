@@ -32,7 +32,9 @@ if a.tone: env['TONE_RGB'] = a.tone
 pre = os.path.join(a.out, 'Anny_Body') if a.res <= 4096 else os.path.join(a.out, str(a.res), 'Anny_Body')
 os.makedirs(os.path.dirname(pre), exist_ok=True)
 run(PY, os.path.join(HERE,'gen.py'), pre, bake, '512', env=env)
-if a.res > 4096: run(PY, os.path.join(HERE,'downsample.py'), pre, os.path.join(a.out,'Anny_Body'), '4096')
+if a.res > 4096:
+    run(PY, os.path.join(HERE,'downsample.py'), pre, os.path.join(a.out,'Anny_Body'), '4096')
+    shutil.copy(pre+'_report.json', os.path.join(a.out,'Anny_Body_report.json'))
 if a.meshes and a.res >= 4096:
     prev = os.path.join(a.out, 'preview'); os.makedirs(prev, exist_ok=True)
     run(PY, os.path.join(HERE,'neck_preview.py'), os.path.join(a.out,'Anny_Body'), bake4, a.neck_csv,

@@ -12,6 +12,7 @@ import numpy as np
 
 from Blender.geometry import surface
 from head_skin import neck_table
+import neck
 from neck import project
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'MetaHumanHead'))
@@ -34,6 +35,24 @@ def tube(n, rx, ry, offset, levels):
 
 
 class NeckTests(unittest.TestCase):
+    def test_band_stops_at_shoulders(self):
+        # Шея r = 5 см от среза до −1 см, ниже резкий выход на плечи r = 15 см.
+        n = 32
+        xyz, faces = tube(n, .05, .05, 0., [0., -.005, -.01, -.02, -.025])
+        xyz[3*n:5*n, :2] *= 3
+        ring = np.arange(n)
+        shoulder = np.all(np.isin(faces, np.arange(3*n, 5*n)), axis=1)
+        _, _, used = neck.band(xyz, faces, ring, .036)
+        self.assertTrue(used[:4*n].any())
+        self.assertFalse(used[shoulder].any())
+        limit = neck.RADIUS_LIMIT
+        try:
+            neck.RADIUS_LIMIT = 10.
+            _, _, wide = neck.band(xyz, faces, ring, .036)
+        finally:
+            neck.RADIUS_LIMIT = limit
+        self.assertTrue(wide[shoulder].any())
+
     def test_retries_cut_if_uv_projection_fails(self):
         # Синтетические контуры отличаются по длине и числу вершин.
         top, tri = tube(40, .040, .045, 0., [0., .04])

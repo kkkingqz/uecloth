@@ -32,6 +32,14 @@ def bind(top,n):
     return dict(world=w,inverse=inverse,local=local,heads=h,parents=top['parents'],labels=top['labels'])
 
 
+def fit_height(height_of,target,xtol=1e-7):
+    """Коэффициент height Anny для роста target см. Зависимость от коэффициента может быть нелинейной."""
+    lo,hi=height_of(0.),height_of(1.)
+    if not min(lo,hi)<target<max(lo,hi):
+        raise ValueError(f'Рост {target} см недостижим для этой фигуры: доступно {min(lo,hi):.1f}…{max(lo,hi):.1f} см')
+    return float(brentq(lambda h:height_of(h)-target,0.,1.,xtol=xtol))
+
+
 def resolve_shape(model,measure,age,profile,top,dense,refine):
     local_key='local_changes_kwargs' if 'local_changes_kwargs' in profile else 'local_changes'
     local=profile[local_key].copy()
@@ -49,16 +57,14 @@ def resolve_shape(model,measure,age,profile,top,dense,refine):
         # Прямой коэффициент height передаём без подбора и обратного округления.
         values=params.copy()
         if 'height_cm' in profile:
-            lo,hi=[float(measure.height(pose(dict(params,height=h))['rest_vertices']))*100 for h in (0.,1.)]
-            height=(profile['height_cm']-lo)/(hi-lo)
-            if not 0<height<1:
-                raise ValueError(f'height outside attainable range {lo} .. {hi}')
-            values['height']=height
+            values['height']=fit_height(lambda h:float(measure.height(pose(dict(params,height=h))['rest_vertices']))*100,
+                                        profile['height_cm'])
         result=pose(values)
         vertices=result['rest_vertices'][0].numpy().astype(float)*100
         heads=result['rest_bone_heads'][0].numpy().astype(float)*100
-        if 'height_cm' in profile:
-            assert abs(np.ptp(vertices[:,2])-profile['height_cm'])<.05
+        if 'height_cm' in profile and abs(np.ptp(vertices[:,2])-profile['height_cm'])>=.05:
+            raise ValueError(f"Рост {np.ptp(vertices[:,2]):.2f} см вместо {profile['height_cm']} см: "
+                             'рост Anny не совпадает с высотой сетки')
         waist=vertices[measure.waist_vertex_indices,2].mean()
         # У MakeHuman корневая кость расположена позади талии.
         center=np.array([0.,heads[0,1],waist])
@@ -73,6 +79,11 @@ def resolve_shape(model,measure,age,profile,top,dense,refine):
         def difference(k):
             local[key]=float(k)
             return geometry()[-1][1]['length_mm']-profile['waist_mm']
+        ends=[difference(k) for k in (-.95,.95)]
+        if ends[0]*ends[1]>0:
+            lo,hi=sorted(profile['waist_mm']+e for e in ends)
+            raise ValueError(f"Талия {profile['waist_mm']} мм недостижима для этой фигуры: "
+                             f'доступно {lo:.0f}…{hi:.0f} мм')
         local[key]=float(brentq(difference,-.95,.95,xtol=1e-6))
     v,h,result,waist,values,ring=geometry()
     poses=result['rest_bone_poses'][0].numpy()

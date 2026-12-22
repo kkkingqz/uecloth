@@ -91,13 +91,18 @@ def main():
         raise FileNotFoundError('Укажите путь к Blender через переменную BLENDER')
     name = f"Anny_{job['key']}_{job['face']}.blend"
     stamp = datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%SZ')
+    def check(dst):
+        if dst.suffix != '.blend' or dst.exists() or dst.is_symlink():
+            raise ValueError(f'Укажите новый файл .blend, путь занят или неверен {dst}')
+        return dst
+    # Путь проверяется до создания каталога журналов, чтобы ошибка не оставляла пустой каталог.
+    if args.output:
+        check(args.output.absolute())
     artifacts = ROOT / 'Artifacts/VisualWardrobe'
     artifacts.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix=f'{stamp}_Anny_Blender_', dir=artifacts)).resolve()
     print('Журналы', work, flush=True)
-    dst = args.output.absolute() if args.output else work / name
-    if dst.suffix != '.blend' or dst.exists() or dst.is_symlink():
-        raise ValueError(f'Укажите новый файл .blend, путь занят или неверен {dst}')
+    dst = check(args.output.absolute() if args.output else work / name)
     dst.parent.mkdir(parents=True, exist_ok=True)
     plan_path = work / 'plan.json'
     plan_path.write_text(json.dumps(job, indent=2))

@@ -95,5 +95,97 @@ class HeadVolumeTests(unittest.TestCase):
             fit_mira.place(dense, rig, clipped[0], cut, mode='mass', head=mira)
 
 
+def cylinder(radius, z0, z1, n=48, rings=26):
+    """Закрытый цилиндр вдоль Z."""
+    a = 2*np.pi*np.arange(n)/n
+    zs = np.linspace(z0, z1, rings)
+    v = np.vstack([np.c_[radius*np.cos(a), radius*np.sin(a), np.full(n, z)] for z in zs]
+                  + [[[0, 0, z0]], [[0, 0, z1]]])
+    f = []
+    for r in range(rings - 1):
+        for i in range(n):
+            a0, a1, b0, b1 = r*n+i, r*n+(i+1) % n, (r+1)*n+i, (r+1)*n+(i+1) % n
+            f += [[a0, a1, b1], [a0, b1, b0]]
+    bottom, top = len(v) - 2, len(v) - 1
+    f += [[bottom, (i+1) % n, i] for i in range(n)]
+    f += [[top, (rings-1)*n+i, (rings-1)*n+(i+1) % n] for i in range(n)]
+    return v, np.array(f)
+
+
+class HeadSeatTests(unittest.TestCase):
+    """Шея-цилиндр r = 5 см от 0 до 25 см и голова-сфера r = 10 см с центром на 32 см."""
+
+    def setUp(self):
+        neck, neck_f = cylinder(5., 0., 25.)
+        head, head_f = icosphere(10., (0, 0, 32.))
+        self.dense = dict(vertices_cm=np.r_[neck, head], faces=np.r_[neck_f, head_f + len(neck)])
+        self.rig = dict(labels=['neck01', 'neck02', 'neck03', 'head'],
+                        heads=np.array([[0, 0, 2.], [0, 0, 20.], [0, 0, 26.], [0, 0, 27.]]))
+        mh, mh_f = icosphere(8., (0, 0, 100.))
+        self.cut = 94.
+        clipped = neck_seam._clip(mh, mh_f, self.cut - mh[:, 2], np.zeros((len(mh_f), 3, 2)))
+        self.mira = clipped[0]
+        self.head = (clipped[0], clipped[1], None, None, None, None, None, {})
+
+    def place(self, rig=None, **args):
+        info = {}
+        scale, shift = fit_mira.place(self.dense, rig or self.rig, self.mira, self.cut, mode='volume',
+                                      head=self.head, report=info, **args)
+        return scale, shift, info
+
+    def test_factor_multiplies_scale(self):
+        base, _, info = self.place()
+        bigger, _, more = self.place(factor=1.1)
+        self.assertAlmostEqual(bigger, base*1.1)
+        self.assertEqual(more['factor'], 1.1)
+        self.assertAlmostEqual(more['volume_scale'], info['volume_scale'])
+
+    def test_crown_seat_keeps_anny_height(self):
+        scale, shift, info = self.place(factor=1.1, seat='crown')
+        self.assertAlmostEqual(scale*self.mira[:, 2].max() + shift[2], 42., places=4)
+        self.assertAlmostEqual(info['crown_cm'], info['anny_crown_cm'])
+        self.assertTrue(2. < info['seam_cm'] < 26.)
+        self.assertAlmostEqual(info['section_ratio'], 1., delta=.01)
+        self.assertAlmostEqual(info['seam_shift_cm'], info['seam_cm'] - (.8*20 + .2*2))
+        self.assertAlmostEqual(info['neck_cm'], info['seam_cm'] - 2.)
+        _, lower, short = self.place(factor=1.1, seat='crown', neck_offset_cm=-1.)
+        self.assertAlmostEqual(lower[2] - shift[2], -1.)
+        self.assertAlmostEqual(short['seam_cm'], info['seam_cm'] - 1.)
+
+    def test_seam_outside_neck_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.place(factor=1.1, seat='crown', neck_offset_cm=-30.)
+        with self.assertRaises(ValueError):
+            self.place(seat='hips')
+        # Граница сверху — neck03, а не кость head.
+        with self.assertRaisesRegex(ValueError, 'вне шеи'):
+            self.place(factor=1.1, seat='crown', neck_offset_cm=4.6)
+
+    def test_wide_section_above_old_cut_is_rejected(self):
+        # На 25,5 см сечение проходит по сфере-голове r ≈ 7,6 см, а не по шее r = 5 см.
+        _, _, info = self.place(factor=1.1, seat='crown')
+        with self.assertRaisesRegex(ValueError, 'челюсть'):
+            self.place(factor=1.1, seat='crown', neck_offset_cm=25.5 - info['seam_cm'])
+
+    def test_legacy_neck_seat_is_unchanged(self):
+        scale, shift, info = self.place()
+        self.assertEqual(info['seat'], 'neck')
+        self.assertAlmostEqual(info['seam_cm'], .8*20 + .2*2)
+        self.assertAlmostEqual(info['seam_shift_cm'], 0.)
+
+    def test_chin_must_clear_clavicles(self):
+        _, _, info = self.place(factor=1.1, seat='crown')
+        self.assertNotIn('chin_cm', info)
+        rig = dict(labels=self.rig['labels'] + ['clavicle.L', 'clavicle.R'],
+                   heads=np.r_[self.rig['heads'], [[3, 0, 0.], [-3, 0, 0.]]])
+        _, _, info = self.place(rig, factor=1.1, seat='crown')
+        # Нижняя точка сферы MetaHuman за контуром шеи лежит чуть выше шва.
+        self.assertTrue(info['seam_cm'] < info['chin_cm'] < info['seam_cm'] + 3)
+        self.assertAlmostEqual(info['chin_clearance_cm'], info['chin_cm'])
+        rig['heads'][-2:, 2] = info['chin_cm'] - 1.
+        with self.assertRaisesRegex(ValueError, 'ключиц'):
+            self.place(rig, factor=1.1, seat='crown')
+
+
 if __name__ == '__main__':
     unittest.main()
