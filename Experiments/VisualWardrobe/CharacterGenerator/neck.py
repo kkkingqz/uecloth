@@ -145,21 +145,34 @@ def project(vertices, faces, uv, points, axis):
     return points + (np.concatenate(hits) - radii)[:, None]*dirs, np.concatenate(samples)
 
 
-def blend(xyz, faces, ring, border_uv, source_x, full, triangles, uv, width):
-    """Сохранить общий срез и плавно продолжить шею MetaHuman на сетке тела."""
+# Полоса продолжения шеи не дальше этой доли от наибольшего радиуса среза.
+RADIUS_LIMIT = 1.3
+
+
+def band(xyz, faces, ring, width):
+    """Грани тела ниже среза на глубину width и не дальше RADIUS_LIMIT радиуса среза от оси шеи."""
     border = xyz[ring]
     axis = (border.min(0) + border.max(0)) / 2
     depth = axis[2] - xyz[:, 2]
+    # Трапеция и плечи у короткой шеи лежат дальше от оси шеи, чем контур среза.
+    radial = np.linalg.norm(xyz[:, :2] - axis[:2], axis=1)
+    reach = RADIUS_LIMIT * np.linalg.norm(border[:, :2] - axis[:2], axis=1).max()
     # Растём от среза по связным граням тела. Это исключает соседние части тела.
     active = np.zeros(len(xyz), bool)
     active[ring] = True
     while True:
         used = active[faces].any(1)
         nxt = np.unique(faces[used])
-        nxt = nxt[depth[nxt] < width]
+        nxt = nxt[(depth[nxt] < width) & (radial[nxt] < reach)]
         if active[nxt].all():
             break
         active[nxt] = True
+    return axis, depth, used
+
+
+def blend(xyz, faces, ring, border_uv, source_x, full, triangles, uv, width):
+    """Сохранить общий срез и плавно продолжить шею MetaHuman на сетке тела."""
+    axis, depth, used = band(xyz, faces, ring, width)
     ids = np.unique(faces[used])
     ids = ids[ids < len(source_x)]
     fitted, samples = project(full, triangles, uv, xyz[ids], axis)
