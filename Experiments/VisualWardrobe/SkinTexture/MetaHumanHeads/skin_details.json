@@ -1,0 +1,87 @@
+{
+  "_about": "Skin detail layers for gen.py. Sizes are diameters in mm on the Anny S surface; densities are counts per 100 cm2 before the zone multipliers. Texel size: about 0.37 mm at 4096 and 0.19 mm at 8192, so details under ~2 texels blur out.",
+  "seed": 1729,
+  "pores": {
+    "spacing_mm": 1.1,
+    "size_mm": 0.7,
+    "depth": 1.0,
+    "darken": 0.1
+  },
+  "red_dots": {
+    "per_100cm2": 300.0,
+    "size_mm": [
+      0.3,
+      0.8
+    ],
+    "redness": 0.3
+  },
+  "inflammation": {
+    "per_100cm2": 8.0,
+    "size_mm": [
+      1.0,
+      3.0
+    ],
+    "redness": 0.55,
+    "faint_share": 0.65,
+    "halo": 2.8,
+    "height_mm": 0.1,
+    "gloss": 0.06
+  },
+  "dark_specks": {
+    "per_100cm2": 50.0,
+    "size_mm": [
+      0.5,
+      1.2
+    ],
+    "darkness": 0.22
+  },
+  "moles": {
+    "per_100cm2": 0.5,
+    "size_mm": [
+      1.0,
+      3.2
+    ],
+    "darkness": 0.55,
+    "raised_share": 0.3,
+    "height_mm": 0.15
+  },
+  "milia": {
+    "per_100cm2": 0.8,
+    "size_mm": [
+      0.4,
+      0.8
+    ],
+    "lightness": 0.18,
+    "height_mm": 0.05
+  },
+  "mottling": {
+    "size_mm": 26.0,
+    "strength": 1.0,
+    "amount": 0.2,
+    "grain": 0.09,
+    "red_strength": 0.3
+  },
+  "relief": {
+    "normal_scale": 1.3
+  },
+  "zones": {
+    "neck": 1.0,
+    "chest": 1.3,
+    "back": 1.6,
+    "shoulders": 1.5,
+    "abdomen": 0.9,
+    "buttocks": 1.0,
+    "arms": 0.8,
+    "legs": 0.7,
+    "hands": 0.35,
+    "feet": 0.35,
+    "palms_soles": 0.0
+  },
+  "neck": {
+    "full_mm": 5.0,
+    "fade_mm": 45.0,
+    "roughness": 0.51,
+    "normal_scale": 0.5,
+    "tone_blur_mm": 2.0
+  }
+}
